@@ -10,7 +10,7 @@ const BUCKET = "shop-photos";
 export const pictureUrl = (path: string) => `${env.SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
 
 const COLUMNS = `id, name, slug, address, map_url, phone, notice_email, info, hours, photos, kg_small, kg_big, kg_max, big_minutes, xl_minutes, disclaimer, accepts, email_message, allow_biters,
-  capacity, clean_minutes, lead_hours, ahead_days, cutoff_hours, services(*), extras(*), special_days(start_date, end_date, opens, closes)` as const;
+  capacity, clean_minutes, lead_hours, ahead_days, cutoff_hours, moves, services(*), extras(*), special_days(start_date, end_date, opens, closes)` as const;
 
 /** Everything on the settings pages. Only the shop's owner gets it, and staff see "We can't find that page". */
 export async function mySettings(db: SessionDb, branchId: string) {
@@ -34,7 +34,7 @@ export async function mySettings(db: SessionDb, branchId: string) {
     },
     rules: {
       disclaimer: branch.disclaimer, accepts: branch.accepts, email_message: branch.email_message, kg_max: branch.kg_max, allow_biters: branch.allow_biters, capacity: branch.capacity,
-      clean_minutes: branch.clean_minutes, lead_hours: branch.lead_hours, ahead_days: branch.ahead_days, cutoff_hours: branch.cutoff_hours,
+      clean_minutes: branch.clean_minutes, lead_hours: branch.lead_hours, ahead_days: branch.ahead_days, cutoff_hours: branch.cutoff_hours, moves: branch.moves,
     },
     form: { questions: shop.questions as Question[], terms: shop.terms },
   };

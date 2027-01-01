@@ -10,6 +10,7 @@ export default [
     route("book/new", "routes/book.new.tsx"),
     route("book/call", "routes/book.call.tsx"),
     route("booking/:token", "routes/booking.tsx"),
+    route("booking/:token/move/:visit", "routes/booking.move.tsx"),
   ]),
 
   // Logging in
@@ -26,7 +27,9 @@ export default [
     ]),
     route("calendar/:branch/block", "routes/calendar.block.tsx"),
     route("settings/:branch/:tab?", "routes/settings.tsx"),
+    route("requests/:branch", "routes/requests.tsx"),
     route("visit/:id", "routes/visit.tsx"),
+    route("visit/:id/move", "routes/visit.move.tsx"),
   ]),
 
   route("webhooks/paymongo", "routes/webhooks.paymongo.ts"),

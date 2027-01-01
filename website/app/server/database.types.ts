@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"branches": {
                   Row: {
-                    "accepts": string,"address": string,"ahead_days": number,"allow_biters": boolean,"big_minutes": number,"capacity": number,"clean_minutes": number,"created_at": string,"cutoff_hours": number,"disclaimer": string,"email_message": string,"hours": NonNullable<Json>,"id": string,"info": string,"kg_big": number,"kg_max": number | null,"kg_small": number,"lead_hours": number,"map_url": string,"name": string,"notice_email": string,"phone": string,"photos": (string)[],"shop_id": string,"slug": string,"xl_minutes": number
+                    "accepts": string,"address": string,"ahead_days": number,"allow_biters": boolean,"big_minutes": number,"capacity": number,"clean_minutes": number,"created_at": string,"cutoff_hours": number,"disclaimer": string,"email_message": string,"hours": NonNullable<Json>,"id": string,"info": string,"kg_big": number,"kg_max": number | null,"kg_small": number,"lead_hours": number,"map_url": string,"moves": string,"name": string,"notice_email": string,"phone": string,"photos": (string)[],"shop_id": string,"slug": string,"xl_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours": NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"name": string,"notice_email": string,"phone": string,"photos"?: (string)[],"shop_id": string,"slug": string,"xl_minutes"?: number
+                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours": NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"moves"?: string,"name": string,"notice_email": string,"phone": string,"photos"?: (string)[],"shop_id": string,"slug": string,"xl_minutes"?: number
                   }
                   Update: {
-                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours"?: NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"name"?: string,"notice_email"?: string,"phone"?: string,"photos"?: (string)[],"shop_id"?: string,"slug"?: string,"xl_minutes"?: number
+                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours"?: NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"moves"?: string,"name"?: string,"notice_email"?: string,"phone"?: string,"photos"?: (string)[],"shop_id"?: string,"slug"?: string,"xl_minutes"?: number
                   }
                   Relationships: [
                     {
@@ -213,14 +213,14 @@ isOneToOne: false
                   ]
                 },"visits": {
                   Row: {
-                    "answers": NonNullable<Json>,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"ends_at": string,"extras": NonNullable<Json>,"hold_until": string | null,"id": string,"pet_age": string,"pet_breed": string,"pet_gender": string,"pet_kind": string,"pet_name": string,"service_name": string,"size": string,"starts_at": string,"status": string
+                    "answers": NonNullable<Json>,"ask_busy_until": string | null,"ask_ends_at": string | null,"ask_starts_at": string | null,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"ends_at": string,"extras": NonNullable<Json>,"hold_until": string | null,"id": string,"pet_age": string,"pet_breed": string,"pet_gender": string,"pet_kind": string,"pet_name": string,"service_name": string,"size": string,"starts_at": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answers"?: NonNullable<Json>,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"ends_at": string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"service_name": string,"size": string,"starts_at": string,"status": string
+                    "answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"ends_at": string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"service_name": string,"size": string,"starts_at": string,"status": string
                   }
                   Update: {
-                    "answers"?: NonNullable<Json>,"base_price"?: number,"booking_id"?: string,"branch_id"?: string,"busy_until"?: string,"ends_at"?: string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"service_name"?: string,"size"?: string,"starts_at"?: string,"status"?: string
+                    "answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_price"?: number,"booking_id"?: string,"branch_id"?: string,"busy_until"?: string,"ends_at"?: string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"service_name"?: string,"size"?: string,"starts_at"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -249,6 +249,9 @@ isOneToOne: false
 "agree_to_pay":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"answer_move":
+{ Args: { "p_visit": string,"p_yes": boolean }; Returns: undefined
+                           },
 "cancel_visit":
 { Args: { "p_visit": string }; Returns: undefined
                            },
@@ -276,6 +279,12 @@ isOneToOne: false
       } },
 "confirm_payment":
 { Args: { "p_amount": number,"p_provider": string,"p_provider_ref": string }; Returns: string
+                           },
+"customer_move":
+{ Args: { "p_start": string,"p_token": string,"p_visit": string }; Returns: string
+                           },
+"customer_move_times":
+{ Args: { "p_token": string,"p_visit": string }; Returns: string[]
                            },
 "customer_times":
 { Args: { "p_branch": string,"p_from": string,"p_minutes": number,"p_to": string }; Returns: string[]
@@ -315,6 +324,12 @@ isOneToOne: false
                            },
 "set_visit_status":
 { Args: { "p_status": string,"p_visit": string }; Returns: undefined
+                           },
+"staff_move":
+{ Args: { "p_start": string,"p_visit": string }; Returns: undefined
+                           },
+"staff_move_times":
+{ Args: { "p_from": string,"p_to": string,"p_visit": string }; Returns: string[]
                            },
 "staff_times":
 { Args: { "p_day": string,"p_extras": (string)[],"p_service": string,"p_size": string }; Returns: string[]

@@ -2,8 +2,9 @@ import { useState, type ReactNode } from "react";
 import { Form, Link, redirect, useNavigate, useNavigation, useSearchParams, useSubmit } from "react-router";
 import type { Route } from "./+types/book.new";
 import { Summary } from "../lib/booking";
-import { addDays, atManila, dayKey, dayNumber, dayText, lengthText, mondayOf, peso, serviceText, SIZES, sizeText, timeText, visitMinutes, weekday, weekName, whenText, type Size } from "../lib/format";
+import { dayKey, dayText, lengthText, peso, serviceText, SIZES, sizeText, timeText, visitMinutes, whenText, type Size } from "../lib/format";
 import { useWide } from "../lib/screen";
+import { DayTimes, MonthTimes } from "../lib/pick-time";
 import { Pop, Split } from "../lib/ui";
 import { explain, isId, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
 import { findBranch, freeTimes } from "../server/shop";
@@ -147,7 +148,7 @@ function Wide(props: Props) {
       ) : ready && days ? (
         <>
           {wanted && !props.start && <NoFit {...props} />}
-          <DayTimes key={`${service.id}${size}${chosen.length}`} {...props} />
+          <DayTimes key={`${service.id}${size}${chosen.length}`} {...props} days={days} minutes={needs(props)} />
         </>
       ) : <p className="soft">{service ? "Choose your pet’s weight" : size ? "Choose a service" : "Choose a service and your pet’s weight"} to see the available times.</p>}
     </Split>
@@ -160,47 +161,6 @@ function NoFit(props: Props) {
   if (any ? fits.length : fits.some((time) => Date.parse(time) === Date.parse(wanted!))) return null;
   return <p className="soft" role="status"><strong>{dayText(wanted!)}{!any && `, ${timeText(wanted!)}`} does not fit a visit of {lengthText(needs(props))}.</strong> Please choose another time.</p>;
 }
-const NoTimes = ({ branch }: Data) => <p><strong>No available times in the next {branch.ahead_days} days.</strong> Please contact the shop: {branch.phone}</p>;
-
-/** Choosing a day and a time on a computer, one week at a time. */
-function DayTimes(props: Props) {
-  const { branch, days, wanted, start, choose } = props;
-  const open = new Map(days!);
-  const first = days![0]?.[0];
-  const [day, setDay] = useState<string | undefined>(wanted && open.has(dayKey(wanted)) ? dayKey(wanted) : first);
-  const [week, setWeek] = useState<string>(mondayOf(day ?? dayKey()));
-  if (!first) return <NoTimes {...props} />;
-  const thisWeek = mondayOf(dayKey());
-  const show = (monday: string) => { setWeek(monday); setDay(days!.find(([key]) => mondayOf(key) === monday)?.[0]); choose(null); };
-  return (
-    <>
-      <section className="stack" style={{ gap: 12 }}>
-        <div className="row between">
-          <div><h2 className="h">Choose a day</h2><p>{weekName(week)}</p></div>
-          <div className="row">
-            {week > thisWeek && <button type="button" className="alt" onClick={() => show(thisWeek)}>This week</button>}
-            <button type="button" className="alt" disabled={addDays(week, 7) > addDays(dayKey(), branch.ahead_days)} onClick={() => show(addDays(week, 7))}>Next week</button>
-          </div>
-        </div>
-        <div className="seven">
-          {Array.from({ length: 7 }, (_, i) => addDays(week, i)).map((one) => (
-            <button key={one} type="button" className="dayb" aria-label={dayText(atManila(one))} aria-pressed={one === day} disabled={!open.has(one)} onClick={() => { setDay(one); choose(null); }}>{weekday(one)}<br /><strong>{dayNumber(one)}</strong></button>
-          ))}
-        </div>
-      </section>
-      <section className="stack" style={{ gap: 12 }}>
-        {day ? (
-          <>
-            <h2 className="h">Choose a time for {dayText(atManila(day))}</h2>
-            <div className="seven times">{open.get(day)?.map((time) => <button key={time} type="button" aria-pressed={time === start} onClick={() => choose(time)}>{timeText(time)}</button>)}</div>
-            <p>These times fit your visit of {lengthText(needs(props))}.</p>
-          </>
-        ) : <p><strong>No available times this week.</strong></p>}
-      </section>
-    </>
-  );
-}
-
 /* On a phone: one question on each page. */
 
 function Service(props: Props) {
@@ -268,35 +228,14 @@ function Short(props: Props & { home: string }) {
 }
 
 function Time(props: Props) {
-  const { service, chosen, days, wanted, branch, start, choose, hold, error } = props;
+  const { service, chosen, days, start, hold, error } = props;
   const busy = useNavigation().state !== "idle";
-  const open = new Map(days ?? []);
-  const first = days?.[0]?.[0];
-  const [day, setDay] = useState<string | undefined>(wanted && open.has(dayKey(wanted)) ? dayKey(wanted) : first);
-  const [month, setMonth] = useState<string>((day ?? dayKey()).slice(0, 7));
-  if (!first || !day) return <NoTimes {...props} />;
-  const start1 = new Date(`${month}-01`);
-  const count = new Date(Date.UTC(start1.getUTCFullYear(), start1.getUTCMonth() + 1, 0)).getUTCDate();
-  const move = (by: number) => setMonth(new Date(Date.UTC(start1.getUTCFullYear(), start1.getUTCMonth() + by, 1)).toISOString().slice(0, 7));
   return (
     <>
-      <p>{serviceText({ service_name: service!.name, extras: chosen })}, {lengthText(needs(props))}</p>
-      <div className="stack fit">
-        <div className="row between"><h2>{start1.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h2>
-          <div className="row"><button type="button" className="alt" disabled={month <= dayKey().slice(0, 7)} onClick={() => move(-1)}>Previous</button>
-            <button type="button" className="alt" disabled={addDays(`${month}-01`, count) > addDays(dayKey(), branch.ahead_days)} onClick={() => move(1)}>Next</button></div>
-        </div>
-        <div className="month">
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((name) => <b key={name}>{name}</b>)}
-          {Array.from({ length: start1.getUTCDay() }, (_, i) => <span key={i} />)}
-          {Array.from({ length: count }, (_, i) => addDays(`${month}-01`, i)).map((one) => <button key={one} type="button" aria-label={dayText(atManila(one))} aria-pressed={one === day} disabled={!open.has(one)} onClick={() => { setDay(one); choose(null); }}>{dayNumber(one)}</button>)}
-        </div>
-        <h2>{dayText(atManila(day))}</h2>
-        <div className="times">{open.get(day)?.map((time) => <button key={time} type="button" aria-pressed={time === start} onClick={() => choose(time)}>{timeText(time)}</button>)}</div>
-        <p>These times fit your visit of {lengthText(needs(props))}.</p>
-      </div>
+      {!!days?.length && <p>{serviceText({ service_name: service!.name, extras: chosen })}, {lengthText(needs(props))}</p>}
+      <MonthTimes {...props} days={days ?? []} minutes={needs(props)} />
       {error}
-      <div className="go"><button type="button" disabled={!start || busy} onClick={() => hold(start!)}>Continue</button></div>
+      {!!days?.length && <div className="go"><button type="button" disabled={!start || busy} onClick={() => hold(start!)}>Continue</button></div>}
     </>
   );
 }

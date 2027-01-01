@@ -9,13 +9,18 @@ export const middleware: Route.MiddlewareFunction[] = [requireLogin];
 /** Who is logged in and what they may see. The bar and menu in lib/staff.tsx use it. */
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
-  const [members, branches] = await Promise.all([
+  const [members, branches, asks] = await Promise.all([
     db.from("members").select("role, name, shops(name, button_color, button_text, page_color, text_color)").limit(1),
     db.from("branches").select("id, name, shops(name)").order("name"),
+    db.from("visits").select("branch_id").not("ask_starts_at", "is", null).gt("ask_starts_at", new Date().toISOString()),
   ]);
   const member = must(members)[0];
   const { name: shop = "", ...colors } = member?.shops ?? {};
+  const waiting: Record<string, number> = {};
+  must(asks).forEach((ask) => { waiting[ask.branch_id] = (waiting[ask.branch_id] ?? 0) + 1; });
   return {
+    /** How many customers wait for an answer about a new time, by branch. */
+    asks: waiting,
     shop, colors: member ? (colors as Colors) : null, owner: member?.role === "owner", name: member?.name ?? "",
     branches: must(branches).map((branch) => ({ id: branch.id, name: branch.name, title: `${branch.shops.name} ${branch.name}` })),
   };

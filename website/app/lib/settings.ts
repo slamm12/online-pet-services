@@ -10,7 +10,7 @@ export type Business = Colors & { name: string; description: string; logo: strin
 export type Branch = { name: string; address: string; map_url: string; phone: string; notice_email: string; info: string; hours: Hours; special: SpecialDay[]; photos: string[] };
 export type Services = { services: Service[]; extras: ExtraService[]; kg_small: number; kg_big: number; big_minutes: number; xl_minutes: number };
 export type Rules = {
-  disclaimer: string; accepts: string; email_message: string; kg_max: number | null; allow_biters: boolean; capacity: number; clean_minutes: number; lead_hours: number; ahead_days: number; cutoff_hours: number;
+  disclaimer: string; accepts: string; email_message: string; kg_max: number | null; allow_biters: boolean; capacity: number; clean_minutes: number; lead_hours: number; ahead_days: number; cutoff_hours: number; moves: string;
 };
 export type BookingForm = { questions: Question[]; terms: string };
 export type Settings = { business: Business; branch: Branch; services: Services; rules: Rules; form: BookingForm };
@@ -77,7 +77,7 @@ export const clean: { [K in Tab]: (data: Loose) => Settings[K] } = {
   rules: (data) => ({
     disclaimer: words(data.disclaimer, 1000), accepts: ["dogs", "cats"].includes(String(data.accepts)) ? String(data.accepts) : "both", email_message: words(data.email_message, 300),
     kg_max: Number(data.kg_max) > 0 ? whole(data.kg_max, 1, 200) : null, allow_biters: data.allow_biters === true, capacity: whole(data.capacity, 1, 50), clean_minutes: whole(data.clean_minutes, 0, 120),
-    lead_hours: whole(data.lead_hours, 0, 720), ahead_days: whole(data.ahead_days, 1, 120), cutoff_hours: whole(data.cutoff_hours, 0, 720),
+    lead_hours: whole(data.lead_hours, 0, 720), ahead_days: whole(data.ahead_days, 1, 120), cutoff_hours: whole(data.cutoff_hours, 0, 720), moves: data.moves === "approve" ? "approve" : "auto",
   }),
   form: (data) => ({
     terms: words(data.terms, 8000),

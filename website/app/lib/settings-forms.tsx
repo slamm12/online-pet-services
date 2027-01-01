@@ -204,6 +204,7 @@ export function Rules({ data, set }: Edit<RulesData>) {
         <Num label="How many pets at once? *" min={1} max={50} value={data.capacity} change={(capacity) => set({ capacity })} />
         <Num label="Clean-up after a pet (minutes)" max={120} value={data.clean_minutes} change={(clean_minutes) => set({ clean_minutes })} />
         {side(<><Num label="Minimum notice (hours) *" max={720} value={data.lead_hours} change={(lead_hours) => set({ lead_hours })} /><Num label="Book up to (days ahead) *" min={1} max={120} value={data.ahead_days} change={(ahead_days) => set({ ahead_days })} /></>)}
+        <Pick label="When a customer wants a new time *" name="moves" options={[["auto", "Accept automatically"], ["approve", "Ask me first"]]} value={data.moves} change={(moves) => set({ moves })} />
         <Num label="Reschedule cutoff (hours before) *" max={720} value={data.cutoff_hours} change={(cutoff_hours) => set({ cutoff_hours })} />
       </section>
     </div>

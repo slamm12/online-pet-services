@@ -49,7 +49,7 @@ export async function action({ context, params, request }: Route.ActionArgs): Pr
     const now = pictures(data as object);
     waitUntil(deletePictures(pictures(settings[tab] as object).filter((path) => !now.includes(path))));
     const outside = tab === "branch" ? Number(result.data) : 0;
-    return { notice: `Saved. The booking page now shows this.${outside ? ` ${plural(outside, "booking")} ${outside === 1 ? "is" : "are"} now outside your hours. Please call the customer, and cancel ${outside === 1 ? "it" : "them"} if needed.` : ""}` };
+    return { notice: `Saved. The booking page now shows this.${outside ? ` ${plural(outside, "booking")} ${outside === 1 ? "is" : "are"} now outside your hours. Reschedule or cancel ${outside === 1 ? "it" : "them"} yourself.` : ""}` };
   }
 }
 

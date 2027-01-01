@@ -227,7 +227,7 @@ test("only the owner can change a shop's settings", async () => {
   const branch = { name: "Main", address: "1 Street", map_url: "", phone: "0900", notice_email: "a@example.com", info: "", hours: open, special: [{ start_date: DAY, end_date: DAY, opens: 600, closes: 900 }], photos: [] as string[] };
   const service = { name: "Bath", description: "", minutes: 45, price_small: 400, price_big: 500, price_xl: 600, knots_some: 0, knots_heavy: 0, hidden: false };
   const services = { kg_small: 10, kg_big: 25, big_minutes: 30, xl_minutes: 60, extras: [], services: [{ ...service, id: null }, { ...service, id: shop.service, name: "Full groom" }] };
-  const rules = { disclaimer: "x", accepts: "both", email_message: "", kg_max: null, allow_biters: false, capacity: 2, clean_minutes: 0, lead_hours: 1, ahead_days: 30, cutoff_hours: 24 };
+  const rules = { disclaimer: "x", accepts: "both", email_message: "", kg_max: null, allow_biters: false, capacity: 2, clean_minutes: 0, lead_hours: 1, ahead_days: 30, cutoff_hours: 24, moves: "approve" };
   const calls = (db: typeof owner) => [
     db.rpc("save_business", { p_shop: shop.shop, p_data: business }), db.rpc("save_branch", { p_branch: shop.branch, p_data: branch }), db.rpc("save_services", { p_branch: shop.branch, p_data: services }),
     db.rpc("save_rules", { p_branch: shop.branch, p_data: rules }), db.rpc("save_form", { p_shop: shop.shop, p_data: { questions: [], terms: "x" } }),
@@ -251,4 +251,73 @@ test("only the owner can change a shop's settings", async () => {
   expect((await owner.rpc("save_branch", { p_branch: shop.branch, p_data: { ...branch, hours: [[600, 500], ...open.slice(1)] } })).error?.message).toBe("bad_choice");
   // Nobody but the server can add files.
   for (const db of [owner, visitor]) expect((await db.storage.from("shop-photos").upload(`${shop.shop}/${crypto.randomUUID()}.jpg`, new Uint8Array([255, 216, 255]), { contentType: "image/jpeg" })).error).toBeTruthy();
+});
+
+test("customers reschedule by themselves, and never into a taken time", async () => {
+  const shop = await makeShop("imov", 1);
+  const token = (await hold(shop, at("09:00")).throwOnError()).data!;
+  const booking = await toPayment(token);
+  await pay(token, booking.amount).throwOnError();
+  const visit = async () => (await server.from("visits").select("*").eq("booking_id", booking.id).single().throwOnError()).data!;
+  const id = (await visit()).id;
+  const move = (start: string, secret = token) => server.rpc("customer_move", { p_token: secret, p_visit: id, p_start: start });
+  await hold(shop, at("13:00")).throwOnError();
+
+  const free = (await server.rpc("customer_move_times", { p_token: token, p_visit: id }).throwOnError()).data!.map((time) => new Date(time).toISOString());
+  expect(free).toContain(at("09:30")); // its own old time does not stand in the way
+  for (const taken of ["09:00", "12:30", "13:00"]) expect(free).not.toContain(at(taken));
+  expect((await move(at("13:00"))).error?.message).toBe("time_taken");
+  expect((await move(at("10:00"), "wrong")).error?.message).toBe("not_found");
+  expect((await visitor.rpc("customer_move", { p_token: token, p_visit: id, p_start: at("10:00") })).error?.code).toBe("42501");
+  expect((await move(at("09:30")).throwOnError()).data).toBe("moved");
+  expect(new Date((await visit()).ends_at).toISOString()).toBe(at("10:30"));
+  const kinds = (await server.from("emails").select("kind").eq("visit_id", id).throwOnError()).data!.map((email) => email.kind).sort();
+  expect(kinds).toEqual(["moved", "shop_moved"]);
+
+  // Many people after the same time: one move or one booking wins.
+  const race = await Promise.all([move(at("15:00")), ...Array.from({ length: 10 }, () => hold(shop, at("15:00")))]);
+  expect(race.filter((result) => !result.error)).toHaveLength(1);
+
+  // Closer than the cutoff.
+  await server.from("branches").update({ cutoff_hours: 720 }).eq("id", shop.branch).throwOnError();
+  expect((await move(at("11:00"))).error?.message).toBe("too_late");
+});
+
+test("when the shop wants to be asked, both times are kept until it answers", async () => {
+  const shop = await makeShop("jask", 1, { moves: "approve" });
+  const [owner, stranger] = [await person("owner", shop, null), await person("owner", two, null)];
+  const token = (await hold(shop, at("09:00")).throwOnError()).data!;
+  const booking = await toPayment(token);
+  await pay(token, booking.amount).throwOnError();
+  const visit = async () => (await server.from("visits").select("*").eq("booking_id", booking.id).single().throwOnError()).data!;
+  const id = (await visit()).id;
+  const ask = (start: string) => server.rpc("customer_move", { p_token: token, p_visit: id, p_start: start });
+  const answer = (db: typeof owner, yes: boolean) => db.rpc("answer_move", { p_visit: id, p_yes: yes });
+
+  expect((await ask(at("14:00")).throwOnError()).data).toBe("asked");
+  expect((await ask(at("15:30"))).error?.message).toBe("already_asked");
+  const free = await times(shop);
+  for (const kept of ["09:00", "14:00", "13:00"]) expect(free).not.toContain(at(kept));
+  expect((await server.from("visits").update({ starts_at: at("09:30"), ends_at: at("10:30"), busy_until: at("10:45") }).eq("id", id)).error).toBeNull(); // only its own times are near
+
+  expect((await answer(stranger, true)).error?.message).toBe("not_found");
+  for (const db of [visitor, server]) expect((await answer(db, true)).error?.code).toBe("42501");
+  await answer(owner, false).throwOnError();
+  expect(await times(shop)).toContain(at("14:00"));
+  expect((await answer(owner, false)).error?.message).toBe("bad_choice");
+  await ask(at("14:00")).throwOnError();
+  await answer(owner, true).throwOnError();
+  expect(new Date((await visit()).starts_at).toISOString()).toBe(at("14:00"));
+  expect((await visit()).ask_starts_at).toBeNull();
+
+  // The shop cancels, gives a new time, and cancels again. A finished visit cannot move.
+  await ask(at("11:00")).throwOnError();
+  await owner.rpc("cancel_visit", { p_visit: id }).throwOnError();
+  expect(await times(shop)).toEqual(expect.arrayContaining([at("11:00"), at("14:00")]));
+  expect((await stranger.rpc("staff_move", { p_visit: id, p_start: at("10:00") })).error?.message).toBe("not_found");
+  await owner.rpc("staff_move", { p_visit: id, p_start: at("10:00") }).throwOnError();
+  expect((await visit()).status).toBe("booked");
+  await owner.rpc("cancel_visit", { p_visit: id }).throwOnError();
+  await server.from("visits").update({ status: "done" }).eq("id", id).throwOnError();
+  expect((await owner.rpc("staff_move", { p_visit: id, p_start: at("15:00") })).error?.message).toBe("bad_choice");
 });

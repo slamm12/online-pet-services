@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { serviceText, shopTitle, timeText, whenText, peso, dayKey } from "../lib/format";
+import { serviceText, shopTitle, timeText, whenText, peso, dayKey, plural } from "../lib/format";
 import { must, serverDb } from "./db";
 
 export type Message = { to: string; subject: string; text: string; link?: { label: string; url: string } };
@@ -36,7 +36,7 @@ async function bookingForEmail(id: string) {
   return must(
     await serverDb()
       .from("bookings")
-      .select("token, reference, source, customer_name, customer_mobile, amount, visits(id, starts_at, service_name, extras, pet_name), branches(id, name, address, phone, email_message, shops(name, branches(count)))")
+      .select("token, reference, source, customer_name, customer_mobile, amount, visits(id, starts_at, ask_starts_at, service_name, extras, pet_name), branches(id, name, address, phone, email_message, cutoff_hours, shops(name, branches(count)))")
       .eq("id", id)
       .single(),
   );
@@ -59,7 +59,7 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
         to, link, subject: `You are booked, ${booking.reference}`,
         text: `Hi ${booking.customer_name},\n\nYou are booked. Your reference number is ${booking.reference}. Tell us this number when you arrive.\n\n${what}\n\n${where}\n\n${
           booking.source === "online" ? `Paid ${peso(booking.amount)}.` : "You will pay at the shop."
-        } Additional charges could be added for your pet's size and coat. We will ask for your OK before we start.${note}\n\nNeed to reschedule? Please call the shop.`,
+        } Additional charges could be added for your pet's size and coat. We will ask for your OK before we start.${note}\n\nNeed to reschedule? Use your booking page, up to ${plural(branch.cutoff_hours, "hour")} before.`,
       };
     case "shop_new":
       return {
@@ -77,6 +77,26 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
         text: `Hi ${booking.customer_name},\n\nWe are sorry. The shop had to cancel this visit:\n\n${what}\n\n${
           booking.source === "online" ? "You can choose a new time or get a full refund. Please call the shop." : "Please call the shop to choose a new time."
         }\n\n${where}`,
+      };
+    case "moved":
+      return {
+        to, link, subject: `Your new time, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nYour visit has a new time:\n\n${what}\n\n${where}\n\nReference number ${booking.reference}. Tell us this number when you arrive.${note}`,
+      };
+    case "move_declined":
+      return {
+        to, link, subject: `Your time stays the same, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nSorry, the shop cannot take you at the new time you asked for. Your visit stays at the time you have now:\n\n${what}\n\n${where}\n\nYou can choose another time on your booking page, or call the shop.`,
+      };
+    case "shop_moved":
+      return {
+        to, subject: `Booking rescheduled, ${booking.reference}`, link: { label: "Open the calendar", url: `${env.APP_URL}/calendar/${branch.id}?day=${dayKey(first.starts_at)}` },
+        text: `${title}\n\nThe customer chose a new time:\n\n${what}\n\nCustomer: ${booking.customer_name}, ${booking.customer_mobile}`,
+      };
+    case "shop_ask":
+      return {
+        to, subject: `Reschedule request for ${first.pet_name}, ${booking.reference}`, link: { label: "Answer this request", url: `${env.APP_URL}/requests/${branch.id}` },
+        text: `${title}\n\nA customer asked for a new time.\n\n${first.pet_name}, ${serviceText(first)}\nTime now: ${whenText(first.starts_at)}\n${first.ask_starts_at ? `New time: ${whenText(first.ask_starts_at)}\n\nBoth times are kept until you answer.` : "This request was already answered."}`,
       };
     case "reminder":
       return {

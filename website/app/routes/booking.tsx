@@ -279,7 +279,7 @@ const Rules = ({ branch, tooLateToMove }: Data) => tooLateToMove ? (
   <div className="stack tight"><strong>This visit is less than {plural(branch.cutoff_hours, "hour")} away</strong><p>You cannot reschedule it.</p><p>No refund if you cancel or for a no-show.</p>
     <p>If the shop cancels, or in an emergency such as a typhoon, you get a free new time or a full refund.</p></div>
 ) : (
-  <><strong>If plans change</strong><ul><li>Free reschedule up to {branch.cutoff_hours} hours before. Call the shop.</li><li>No refund if you cancel or for a no-show.</li><li>Typhoon, government suspension or other emergency: a free new time or a refund.</li></ul></>
+  <><strong>If plans change</strong><ul><li>{branch.moves === "approve" ? "Ask for a new time for free" : "Free reschedule"} up to {plural(branch.cutoff_hours, "hour")} before, on your booking page.</li><li>No refund if you cancel or for a no-show.</li><li>Typhoon, government suspension or other emergency: a free new time or a refund.</li></ul></>
 );
 /** The price list inside a box, on a phone. */
 const PayLines = ({ visit, amount, service, onlyShop }: Data & { onlyShop?: boolean }) => (
@@ -377,18 +377,22 @@ function Ended({ title, home, branch, waitingForMoney }: Props & { home: string 
   );
 }
 
-function Booked({ reference, branch, customer, visit, amount, paid, title, home }: Props & { home: string }) {
+function Booked({ link, tooLateToMove, reference, branch, customer, visit, amount, paid, title, home }: Props & { home: string }) {
   const wide = useWide();
   const extras = (visit.extras as Extra[]).length > 0;
+  const [query] = useSearchParams();
   const code = <div className="box" style={{ textAlign: "center" }}>Reference number<br /><strong className="refno">{reference}</strong><br />Tell us this number when you arrive.</div>;
   const rest = (
     <>
-      <div className="box stack tight"><h2>{visit.pet_name}, {serviceText(visit)}</h2><p>{whenText(visit.starts_at)}</p></div>
+      {query.has("moved") && <p className="soft" role="status"><strong>Rescheduled.</strong> This is your new time.</p>}
+      <div className="box stack tight"><h2>{visit.pet_name}, {serviceText(visit)}</h2><p>{whenText(visit.starts_at)}</p>
+        {visit.ask_starts_at ? <p>You asked for <strong>{whenText(visit.ask_starts_at)}</strong>. Your time now is still yours until the shop answers.</p>
+          : !tooLateToMove && <div><Link className="btn alt" to={`${link}/move/${visit.id}`}>Reschedule</Link></div>}</div>
       {branch.email_message && <p><strong>From the shop:</strong> {branch.email_message}</p>}
       <p>{paid ? `Paid ${peso(amount)} (base price${extras ? " and extras" : ""}).` : "You will pay at the shop."} Additional charges could be added for your pet's size and coat. We will ask for your OK before we start.</p>
       <p>{branch.address}<br />{branch.map_url && <><a href={branch.map_url} target="_blank" rel="noopener noreferrer">Open the map</a><br /></>}{branch.phone}</p>
       {customer.email && <p style={{ overflowWrap: "anywhere" }}>We sent this to <strong>{customer.email}</strong>. Wrong email? Call the shop: {branch.phone}.</p>}
-      <p>Need to reschedule? Please call the shop.</p>
+      {tooLateToMove && !visit.ask_starts_at && <p>Need to reschedule? Please call the shop.</p>}
       <div className="go row"><Link className="btn" to={home}>Done</Link></div>
     </>
   );

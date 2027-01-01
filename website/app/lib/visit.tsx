@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useFetcher } from "react-router";
+import { Link, useFetcher } from "react-router";
 import type { action, loader } from "../routes/visit";
-import { dayText, peso, serviceText, sizeText, STATUS, timeText } from "./format";
+import { dayText, peso, serviceText, sizeText, STATUS, timeText, whenText } from "./format";
 
 type Data = Awaited<ReturnType<typeof loader>>;
 
@@ -18,6 +18,7 @@ export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
       Reference number {booking.reference}<br />
       {booking.paid_at ? `Paid online ${peso(booking.amount)}` : "Will pay at the shop"}<br />
       Booked {{ online: "online", phone: "by phone", "walk-in": "as a walk-in" }[booking.source]}
+      {visit.ask_starts_at && <><br /><strong>Asked for {whenText(visit.ask_starts_at)}.</strong> <Link to={`/requests/${visit.branch_id}`}>Answer</Link></>}
       {visit.status !== "booked" && <><br /><strong>{STATUS[visit.status]}</strong></>}
     </p>
   );
@@ -54,6 +55,7 @@ export function VisitActions({ visit, started }: Data) {
       ) : (
         <div className="row">
           {visit.status === "booked" && started && <>{button("done", "Mark as done", "")}{button("no_show", "Mark as no-show")}</>}
+          {["booked", "cancelled", "late"].includes(visit.status) && <Link className="btn alt" to={`/visit/${visit.id}/move`}>{visit.status === "booked" ? "Reschedule" : "Pick a new time"}</Link>}
           {visit.status === "booked" && <button type="button" className="alt" onClick={() => setAsking(true)}>Cancel booking</button>}
           {visit.status === "done" && button("booked", "Not done yet")}
           {visit.status === "no_show" && button("booked", "Undo no-show")}

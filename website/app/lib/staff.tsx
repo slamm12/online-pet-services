@@ -13,9 +13,9 @@ const LogOut = () => <Form method="post" action="/logout"><button>Log out</butto
  * or Back and the page's title on the others.
  */
 export function StaffPage({ branch, on, title, back, side, phone, children }: {
-  branch?: string; on?: "Calendar" | "Branches" | "Settings"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
+  branch?: string; on?: "Calendar" | "Branches" | "Requests" | "Settings"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
 }) {
-  const { shop, owner, branches } = useStaff();
+  const { shop, owner, branches, asks } = useStaff();
   const small = usePhone();
   const name = branches.find((one) => one.id === branch)?.title ?? shop;
   const heading = title && <h1 tabIndex={-1}>{title}</h1>;
@@ -30,12 +30,12 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
         {main(<>{!back && heading}{children}</>)}
       </>
     );
-  const link = (to: string, words: string) => <Link to={to} aria-current={words === on || (words === "All branches" && on === "Branches") ? "page" : undefined}>{words}</Link>;
+  const link = (to: string, words: string, count = 0) => <Link to={to} aria-current={words === on || (words === "All branches" && on === "Branches") ? "page" : undefined}>{words}{count > 0 && <strong aria-label={`, ${count} waiting`}>{count}</strong>}</Link>;
   return (
     <>
       <header className="top">
         <Brand />{name && <strong>{name}</strong>}
-        <nav>{owner && link("/branches", branch ? "All branches" : "Branches")}{branch && link(`/calendar/${branch}`, "Calendar")}{owner && branch && link(`/settings/${branch}`, "Settings")}<LogOut /></nav>
+        <nav>{owner && link("/branches", branch ? "All branches" : "Branches")}{branch && link(`/calendar/${branch}`, "Calendar")}{branch && link(`/requests/${branch}`, "Requests", asks[branch])}{owner && branch && link(`/settings/${branch}`, "Settings")}<LogOut /></nav>
       </header>
       {main(<>{side ? <div className="row between">{heading}<div className="row">{side}</div></div> : heading}{children}</>)}
     </>
@@ -43,13 +43,13 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
 }
 
 function Menu({ branch }: { branch?: string }) {
-  const { shop, owner, name, branches } = useStaff();
+  const { shop, owner, name, branches, asks } = useStaff();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const go = useNavigate();
   const now = branch ?? branches[0]?.id;
   const close = () => setOpen(false);
-  const item = (to: string, words: string) => <Link to={to} onClick={close} aria-current={pathname === to ? "page" : undefined}>{words}</Link>;
+  const item = (to: string, words: string, count = 0) => <Link to={to} onClick={close} aria-current={pathname === to ? "page" : undefined}>{words}{count > 0 && <strong aria-label={`, ${count} waiting`}>{count}</strong>}</Link>;
   return (
     <>
       <button type="button" className="ibtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>{BURGER}</button>
@@ -61,7 +61,7 @@ function Menu({ branch }: { branch?: string }) {
           <div className="mbranch"><label className="f">Branch
             <select value={now} onChange={(event) => { close(); go(`/calendar/${event.target.value}`); }}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label></div>
         )}
-        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{owner && item("/branches", "Branches")}{owner && now && item(`/settings/${now}`, "Settings")}<LogOut /></nav>
+        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/branches", "Branches")}{owner && now && item(`/settings/${now}`, "Settings")}<LogOut /></nav>
       </Modal>, document.body)}
     </>
   );

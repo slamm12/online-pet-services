@@ -20,6 +20,8 @@ const MESSAGES: Record<string, string> = {
   shop_paused: "This shop is not taking new online bookings right now.",
   bad_choice: "Something is missing or not allowed here. Please check your choices.",
   not_found: "We cannot find that.",
+  already_asked: "You already asked for a new time. Please wait for the shop's answer.",
+  too_late: "It is too late to reschedule online. Please call the shop.",
 };
 /** Plain words for the errors the database raises on purpose. Anything else is a real fault. */
 export function explain(error: { message: string }): string {
