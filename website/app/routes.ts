@@ -39,9 +39,13 @@ export default [
     route("settings/:branch/:tab?", "routes/settings.tsx"),
     route("check-in/:branch", "routes/desk.tsx"),
     route("requests/:branch", "routes/requests.tsx"),
+    route("notifications", "routes/notifications.tsx"),
+    route("pets/:pet", "routes/pet.tsx"),
+    route("ready/:branch", "routes/ready.tsx"),
     route("visit/:id", "routes/visit.tsx"),
     route("visit/:id/:which", "routes/visit.photo.ts"),
     route("visit/:id/check-in", "routes/visit.check-in.tsx"),
+    route("visit/:id/same-pet", "routes/visit.same.tsx"),
     route("visit/:id/move", "routes/visit.move.tsx"),
   ]),
 

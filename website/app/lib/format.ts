@@ -117,3 +117,13 @@ export const BREEDS = {
   Cat: ["British Shorthair", "Maine Coon", "Persian", "Puspin", "Scottish Fold", "Siamese", "Mixed", "Not sure"],
 };
 export const GENDERS = ["Male", "Female", "Not sure"];
+
+/** "5 minutes ago". Both times come from the server, so the page says the same everywhere. */
+export function ago(time: string, now: number) {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(time)) / 6e4));
+  const days = Math.round((Date.parse(dayKey(now)) - Date.parse(dayKey(time))) / 864e5);
+  return minutes < 1 ? "Just now" : minutes < 60 ? `${plural(minutes, "minute")} ago` : days < 1 || minutes < 360 ? `${plural(Math.floor(minutes / 60), "hour")} ago` : days === 1 ? "Yesterday" : `${plural(days, "day")} ago`;
+}
+
+/** What a shop can answer on Facebook. */
+export const replyOf = (link: string) => `Hi! You can see our prices and available times, and book online here: ${link}\nYou pay with QR Ph. To pay in cash, call or visit us.`;

@@ -1,11 +1,11 @@
-import { Form, useNavigation } from "react-router";
+import { Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/customers";
 import { dayKey, peso, shortDay } from "../lib/format";
 import { usePhone } from "../lib/screen";
 import { PAGE, pageOf, Pages, showing, useSearch } from "../lib/search";
 import { StaffPage, useCan } from "../lib/staff";
 import { myShop } from "../server/branch";
-import { findCustomers } from "../server/customers";
+import { findCustomers, type Customer } from "../server/customers";
 import { signedIn } from "../server/session";
 
 export async function loader({ context, url }: Route.LoaderArgs) {
@@ -34,7 +34,7 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
         <tbody>
           {rows.map((one, i) => (
             <tr key={i}>{contact && <><th scope="row">{one.name}</th>{(one.mobile || !phone) && <td {...line("Mobile number")}>{one.mobile}</td>}{(one.email || !phone) && <td {...line("Email")} style={{ overflowWrap: "anywhere" }}>{one.email}</td>}</>}
-              <td {...line("Pets")}>{one.pets}</td><td {...line("Visits")}>{one.visits}</td><td {...line("Last visit")}>{one.last_visit ? shortDay(dayKey(one.last_visit)) : "None yet"}</td>{can("dash") && <td {...line("Total paid")}>{peso(one.paid ?? 0)}</td>}</tr>
+              <td {...line("Pets")}><span><Pets {...one} /></span></td><td {...line("Visits")}>{one.visits}</td><td {...line("Last visit")}>{one.last_visit ? shortDay(dayKey(one.last_visit)) : "None yet"}</td>{can("dash") && <td {...line("Total paid")}>{peso(one.paid ?? 0)}</td>}</tr>
           ))}
           {rows.length === 0 && <tr><td colSpan={7}><strong>{q ? "No customers match." : "No customers yet."}</strong></td></tr>}
         </tbody>
@@ -44,5 +44,11 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
       <p>Keep the list safe. Ask customers before you send them offers.</p>
     </StaffPage>
   );
+}
+/** Each pet opens its history. A pet that staff still have to confirm has none yet. */
+function Pets({ pets, records }: Pick<Customer, "pets" | "records">) {
+  const known = records.map((one) => one.name.toLowerCase());
+  const rest = pets.split(", ").filter((name) => name && !known.includes(name.toLowerCase()));
+  return <>{records.map((one, i) => <span key={one.id}>{i > 0 && ", "}<Link to={`/pets/${one.id}`}>{one.name}</Link></span>)}{records.length > 0 && rest.length > 0 && ", "}{rest.join(", ")}</>;
 }
 const Download = ({ q }: { q: string }) => <a className="btn" href={`/customers/list.csv${q && `?q=${encodeURIComponent(q)}`}`} download>Download list</a>;

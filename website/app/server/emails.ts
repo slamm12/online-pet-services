@@ -50,6 +50,7 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
   const first = visits[0];
   const what = visits.map((visit) => `${visit.pet_name}, ${serviceText(visit)}\n${whenText(visit.starts_at)}`).join("\n\n");
   const where = [title, branch.address, branch.phone].filter(Boolean).join("\n");
+  const paid = booking.source === "online";
   const note = branch.email_message ? `\n\nFrom the shop: ${branch.email_message}` : "";
   const link = { label: "See your booking", url: `${env.APP_URL}/booking/${booking.token}` };
 
@@ -68,14 +69,14 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
       };
     case "late":
       return {
-        to, link, subject: `Your payment arrived late, ${booking.reference}`,
-        text: `Hi ${booking.customer_name},\n\nYour payment of ${peso(booking.amount)} arrived after your time was given to someone else. Your money is safe.\n\nPlease call the shop to choose a new time or get a full refund. Tell them your reference number: ${booking.reference}.\n\n${where}`,
+        to, link: { ...link, label: "Pick a new time or a refund" }, subject: `Your payment arrived late, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nYour payment of ${peso(booking.amount)} arrived after your time was given to someone else. Your money is safe.\n\nPick a new time, or get a full refund, on your booking page. Your reference number is ${booking.reference}.\n\n${where}`,
       };
     case "cancelled":
       return {
-        to, link, subject: `The shop cancelled your visit, ${booking.reference}`,
-        text: `Hi ${booking.customer_name},\n\nWe are sorry. The shop had to cancel this visit:\n\n${what}\n\n${
-          booking.source === "online" ? "You can choose a new time or get a full refund. Please call the shop." : "Please call the shop to choose a new time."
+        to, link: { ...link, label: paid ? "Pick a new time or a refund" : "Pick a new time" }, subject: `The shop cancelled your visit, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nWe are sorry. The shop had to cancel this visit:\n\n${what}\n\n${first.cancel_reason && `Reason: ${first.cancel_reason}\n\n`}${
+          paid ? "Pick a free new time, or get a full refund, on your booking page." : "You can pick a new time on your booking page."
         }\n\n${where}`,
       };
     case "moved":
@@ -87,6 +88,16 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
       return {
         to, link, subject: `Your time stays the same, ${booking.reference}`,
         text: `Hi ${booking.customer_name},\n\nSorry, the shop cannot take you at the new time you asked for. Your visit stays at the time you have now:\n\n${what}\n\n${where}\n\nYou can choose another time on your booking page, or call the shop.`,
+      };
+    case "refunded":
+      return {
+        to, link, subject: `Your refund was sent, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nThe shop sent your full refund of ${peso(onlinePrice(first))} for this visit:\n\n${what}\n\nQuestions? Contact the shop:\n${where}`,
+      };
+    case "shop_refund":
+      return {
+        to, subject: `Refund request, ${booking.reference}`, link: { label: "Open the booking", url: `${env.APP_URL}/visit/${first.id}` },
+        text: `${title}\n\nA customer wants a full refund of ${peso(onlinePrice(first))} for this visit:\n\n${what}\n\nCustomer: ${booking.customer_name}, ${booking.customer_mobile}\n\nSend the money back, then open the booking and press Refund sent.`,
       };
     case "shop_moved":
       return {

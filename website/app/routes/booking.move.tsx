@@ -19,7 +19,7 @@ async function findVisit(token: string, id: string) {
 export async function loader({ params }: Route.LoaderArgs) {
   const { bookings: booking, ...visit } = await findVisit(params.token, params.visit);
   const link = `/booking/${params.token}`;
-  if (visit.status !== "booked") throw redirect(link);
+  if (!["booked", "cancelled", "late"].includes(visit.status) || visit.refund_asked_at || visit.refunded_at) throw redirect(link);
   const { branch, title } = await findBranch(booking.branches.slug);
   const found = visit.ask_starts_at ? null : await serverDb().rpc("customer_move_times", { p_token: params.token, p_visit: visit.id }).limit(5000);
   const tooLate = found?.error?.message === "too_late";
@@ -33,7 +33,7 @@ export async function action({ params, request }: Route.ActionArgs) {
   if (Number.isNaN(Date.parse(start))) return { error: "Please choose a time." };
   const visit = await findVisit(params.token, params.visit);
   const moved = await serverDb().rpc("customer_move", { p_token: params.token, p_visit: visit.id, p_start: start });
-  if (moved.error) return { error: moved.error.message === "time_taken" ? "That time was just taken. Your time now is still yours. Please choose another one." : explain(moved.error) };
+  if (moved.error) return { error: moved.error.message === "time_taken" ? visit.status === "booked" ? "That time was just taken. Your time now is still yours. Please choose another one." : "That time was just taken. Please choose another one." : explain(moved.error) };
   waitUntil(sendWaiting(visit.booking_id));
   return moved.data === "asked" ? null : redirect(`/booking/${params.token}?moved=1`);
 }
@@ -48,7 +48,8 @@ export default function Move({ loaderData, actionData }: Route.ComponentProps) {
   // A time that someone else took is no longer in the list.
   const start = days.some(([, times]) => times.includes(picked ?? "")) ? picked : null;
   const home = `/book?shop=${branch.slug}`;
-  const now = <div className="soft"><strong>Your booking now</strong><br />{serviceText(visit)}, {visit.pet_name}<br />{whenText(visit.starts_at)}</div>;
+  const booked = visit.status === "booked";
+  const now = <div className="soft"><strong>{booked ? "Your booking now" : visit.status === "late" ? "The time you paid for" : "Cancelled booking"}</strong><br />{serviceText(visit)}, {visit.pet_name}<br />{whenText(visit.starts_at)}</div>;
   const back = <div className="go"><Link className="btn" to={link}>Back to booking</Link></div>;
 
   if (visit.ask_starts_at)
@@ -64,13 +65,13 @@ export default function Move({ loaderData, actionData }: Route.ComponentProps) {
         {now}<p>You can reschedule up to {plural(branch.cutoff_hours, "hour")} before. Please call the shop:</p><p className="big">{branch.phone}</p>{back}
       </Pop>
     );
-  const approve = branch.moves === "approve";
+  const approve = booked && branch.moves === "approve";
   const pick = { branch, days, start, choose: setPicked, wanted: visit.starts_at, minutes: (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4 };
-  const rule = <p className="muted">You can reschedule up to {plural(branch.cutoff_hours, "hour")} before.{approve && " The shop answers by email. Your time now stays yours until then."}</p>;
+  const rule = booked && <p className="muted">You can reschedule up to {plural(branch.cutoff_hours, "hour")} before.{approve && " The shop answers by email. Your time now stays yours until then."}</p>;
   const error = actionData?.error && <p className="err" role="alert">{actionData.error}</p>;
-  const send = <button type="button" disabled={!start || busy} onClick={() => submit({ start: start! }, { method: "post" })}>{approve ? "Ask for this time" : "Reschedule"}</button>;
+  const send = <button type="button" disabled={!start || busy} onClick={() => submit({ start: start! }, { method: "post" })}>{approve ? "Ask for this time" : booked ? "Reschedule" : "Book this time"}</button>;
   return (
-    <Pop title="Reschedule" shop={title} close={home} back={() => go(link)}>
+    <Pop title={booked ? "Reschedule" : "Pick a new time"} shop={title} close={home} back={() => go(link)}>
       {wide ? (
         <Split side={<>{now}<div><strong>New time</strong><br />{start ? whenText(start) : <span className="muted">Not chosen yet</span>}</div>{error}{send}<Link className="btn alt" to={link}>Back</Link></>}>
           <DayTimes {...pick} />{rule}

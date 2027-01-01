@@ -3,10 +3,11 @@ import { createPortal } from "react-dom";
 import { Form, Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/staff";
 import type { Can } from "../server/branch";
+import { Bell } from "./bell";
 import { usePhone } from "./screen";
 import { BACK, Brand, BURGER, CloseIcon, Modal } from "./ui";
 
-const useStaff = () => useRouteLoaderData<typeof loader>("routes/staff")!;
+export const useStaff = () => useRouteLoaderData<typeof loader>("routes/staff")!;
 /** What this person may do. Owners may do everything. */
 export const useCan = () => { const { owner, can } = useStaff(); return (what: Can) => owner || can.includes(what); };
 const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
@@ -18,7 +19,7 @@ const LogOut = () => <Form method="post" action="/logout"><button>Log out</butto
 export function StaffPage({ branch, on, title, back, side, phone, children }: {
   branch?: string; on?: "Calendar" | "Branches" | "Check in" | "Requests" | "Bookings" | "Dashboard" | "Customers" | "Staff" | "Settings" | "Your plan" | "Messages"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
 }) {
-  const { shop, owner, admin, branches, asks, notes, messages } = useStaff();
+  const { shop, owner, admin, branches, asks, notes, messages, bell } = useStaff();
   const small = usePhone();
   const can = useCan();
   const name = (branches.find((one) => one.id === branch) ?? (owner ? undefined : branches[0]))?.title ?? shop;
@@ -36,7 +37,7 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
       <>
         <header className="top">
           {back ? <Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link> : <Menu branch={branch} />}
-          {back && heading ? heading : <strong>{name}</strong>}
+          {back && heading ? heading : <strong>{name}</strong>}{!back && <Bell start={bell} branches={branches} />}
         </header>
         {main(<>{!back && heading}{children}</>)}
       </>
@@ -51,7 +52,7 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
           {!owner && can("dash") && link("/dashboard", "Dashboard")}
           {here && link(`/calendar/${here}`, "Calendar")}{here && can("checkin") && link(`/check-in/${here}`, "Check in")}{here && can("manage") && link(`/requests/${here}`, "Requests", asks[here])}
           {owner && link(branch ? `/bookings?place=${branch}` : "/bookings", "Bookings")}{(owner ? !branch : can("list")) && link("/customers", "Customers")}{owner && !branch && link("/staff", "Staff")}
-          {owner && branches[0] && link(`/settings/${branch ?? branches[0].id}`, "Settings")}{owner && !branch && <>{link("/plan", "Your plan")}{link("/messages", "Messages", messages)}</>}<LogOut />
+          {owner && branches[0] && link(`/settings/${branch ?? branches[0].id}`, "Settings")}{owner && !branch && <>{link("/plan", "Your plan")}{link("/messages", "Messages", messages)}</>}<Bell start={bell} branches={branches} /><LogOut />
         </nav>
       </header>
       {main(<>{side ? <div className="row between">{heading}<div className="row">{side}</div></div> : heading}{children}</>)}

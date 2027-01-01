@@ -20,7 +20,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   return { ...found, tab: (params.tab ?? null) as Page | null, pictures: pictureUrl("") };
 }
 
-export type Saved = { error?: string; notice?: string; picture?: string } | undefined;
+export type Saved = { error?: string; notice?: string; picture?: string; ready?: boolean } | undefined;
 export async function action({ context, params, request }: Route.ActionArgs): Promise<Saved> {
   const { db } = context.get(signedIn);
   const { shop, branch, settings, promos } = await mySettings(db, params.branch);
@@ -51,7 +51,10 @@ export async function action({ context, params, request }: Route.ActionArgs): Pr
     const now = pictures(data as object);
     waitUntil(deletePictures(pictures(settings[tab] as object).filter((path) => !now.includes(path))));
     const outside = tab === "branch" ? Number(result.data) : 0;
-    return { notice: `Saved. The booking page now shows this.${outside ? ` ${plural(outside, "booking")} ${outside === 1 ? "is" : "are"} now outside your hours. Reschedule or cancel ${outside === 1 ? "it" : "them"} yourself.` : ""}` };
+    // The last missing part was just filled in.
+    const needed = (one: Settings) => stillNeeded(one.branch, one.services.services).length > 0;
+    const ready = needed(settings) && !needed((await mySettings(db, params.branch!)).settings);
+    return { ready, notice: `Saved. The booking page now shows this.${outside ? ` ${plural(outside, "booking")} ${outside === 1 ? "is" : "are"} now outside your hours. Reschedule or cancel ${outside === 1 ? "it" : "them"} yourself.` : ""}` };
   }
 }
 
@@ -109,7 +112,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
       )}
       {tab === "promos" ? <Promos action={at(tab)} promos={loaderData.promos} lowest={Math.min(...[settings.services, ...branches].flatMap((one) => one.services).filter((one) => !one.hidden && one.price_small > 0).map((one) => one.price_small).concat(1e9)) % 1e9} />
         : tab === "form" ? <BookingForm key={key} action={at(tab)} start={settings.form} biteNeeded={!settings.rules.allow_biters} />
-        : <Editor key={key} tab={tab} action={at(tab)} start={settings[tab]}>{(edit) => (
+        : <Editor key={key} tab={tab} ready={`/ready/${branch}`} action={at(tab)} start={settings[tab]}>{(edit) => (
           tab === "business" ? <Business {...(edit as Edit<Settings["business"]>)} pictures={loaderData.pictures} />
             : tab === "branch" ? <Branch {...(edit as Edit<Settings["branch"]>)} pictures={loaderData.pictures} slug={slug} calendar={`/calendar/${branch}/block`} />
               : tab === "services" ? <Services {...(edit as Edit<Settings["services"]>)} others={branches.filter((one) => one.services.length > 0)} />
@@ -120,7 +123,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
 }
 
 /** One settings page. It keeps what is typed until Save, and asks before leaving without saving. */
-function Editor<T extends object>({ action: to, start, children }: { tab: Tab; action: string; start: T; children: (edit: Edit<T>) => ReactNode }) {
+function Editor<T extends object>({ action: to, ready, start, children }: { tab: Tab; ready: string; action: string; start: T; children: (edit: Edit<T>) => ReactNode }) {
   const [data, setData] = useState(start);
   const [savedAs, setSavedAs] = useState(() => JSON.stringify(start));
   const fetcher = useFetcher<typeof action>();
@@ -136,6 +139,9 @@ function Editor<T extends object>({ action: to, start, children }: { tab: Tab; a
     setSavedAs(fresh);
     if (now === sent) setData(start);
   }, [fetcher.state, result, sent, now, fresh, start]);
+  const go = useNavigate();
+  const finished = result?.ready && fetcher.state === "idle" && !changed;
+  useEffect(() => { if (finished) go(ready); }, [finished, go, ready]);
   return (
     <fetcher.Form method="post" action={to} className="stack" onSubmit={() => setSent(now)}>
       <input type="hidden" name="data" value={now} />

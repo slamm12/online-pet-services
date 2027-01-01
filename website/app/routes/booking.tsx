@@ -29,7 +29,7 @@ async function findBooking(token: string) {
 }
 
 /** A visit without what only the shop may see. Of the photos, the customer's page needs to know only that they are there. */
-const shown = ({ note: _, photo, card, ...visit }: Awaited<ReturnType<typeof findBooking>>["visits"][number]) => ({ ...visit, photo: !!photo, card: !!card });
+const shown = ({ note: _, pet_id: __, photo, card, ...visit }: Awaited<ReturnType<typeof findBooking>>["visits"][number]) => ({ ...visit, photo: !!photo, card: !!card });
 
 type Step = "details" | "prices" | "pay" | "ended" | "booked" | "late";
 function stepOf(booking: Awaited<ReturnType<typeof findBooking>>): Step {
@@ -154,6 +154,13 @@ export async function action({ params, request }: Route.ActionArgs) {
       if (error && !["hold_ended", "already_paying", "bad_choice"].includes(error.message)) return { error: explain(error) };
       return redirect(here);
     }
+    case "refund": {
+      const { error } = await db.rpc("ask_refund", { p_token: params.token, p_visit: visit.id });
+      // Pressed twice, or a new time was chosen in another window: the page shows what is true now.
+      if (error && !["not_found", "bad_choice", "already_asked", "too_late"].includes(error.message)) return { error: explain(error) };
+      waitUntil(sendWaiting(booking.id));
+      return redirect(here);
+    }
     case "pretend-paid": {
       if (!paymentsArePretend()) throw new Response("Not found", { status: 404 });
       const payment = booking.payments.find((one) => one.provider === "placeholder");
@@ -189,8 +196,9 @@ export default function Booking({ loaderData, actionData }: Route.ComponentProps
   if (step === "late")
     return (
       <Pop title="Your payment arrived late" shop={title} close={home} message>
-        <p>Someone else took your time before your payment arrived. Your money is safe.</p>
-        <p>Please call the shop to choose a new time or get a full refund. Your reference number is <strong>{reference}</strong>.</p>
+        <p>We got your {peso(loaderData.amount)}, but someone else took your time. Your money is safe. Pick a new time, or get a full refund.</p>
+        <p>Reference number <strong>{reference}</strong></p>
+        {loaderData.visits.map((one) => <div key={one.id} className="box stack tight"><h2>{one.pet_name}, {serviceText(one)}</h2><p>{whenText(one.starts_at)}</p><NewTimeOrRefund {...loaderData} visit={one} /></div>)}
         {call}{leave}
       </Pop>
     );
@@ -507,17 +515,29 @@ function Ended({ title, home, branch, waitingForMoney }: Props & { home: string 
 }
 
 /** What a customer needs to know about one pet's visit when it is not simply booked. */
-function stateText(visit: Data["visit"], { paid, source }: Data) {
+function stateText(visit: Data["visit"], { paid }: Data) {
   const name = visit.pet_name;
   switch (visit.status) {
     case "started": case "declined": return `${name} is at the shop now.`;
     case "ready": return `${name} is ready to pick up.${visit.shop_due > 0 ? ` ${visit.shop_paid ? "Paid" : "To pay"} at the shop: ${peso(visit.shop_due)}.` : ""}`;
     case "done": return "This visit is over. Thank you!";
     case "no_show": return "This visit was missed.";
-    case "ended": return `The shop could not groom ${name} at the base price. ${paid ? `You get the full ${peso(onlinePrice(visit))} back. Questions? Please call the shop.` : "You pay nothing."}`;
-    case "cancelled": return `The shop cancelled this visit. ${source === "online" ? "You can choose a new time or get a full refund. " : ""}Please call the shop.`;
+    case "ended": return `The shop could not groom ${name} at the base price. ${paid ? `You get the full ${peso(onlinePrice(visit))} back. ${visit.refunded_at ? "The shop sent it." : "Questions? Please call the shop."}` : "You pay nothing."}`;
+    case "cancelled": return `We are sorry. The shop had to cancel this visit.${visit.cancel_reason ? ` Reason: ${visit.cancel_reason}` : ""}`;
   }
   return "";
+}
+
+/** After the shop cancelled, or after a payment that came too late. */
+function NewTimeOrRefund({ visit, token, paid }: Data) {
+  const busy = useNavigation().state !== "idle";
+  const money = peso(onlinePrice(visit));
+  if (visit.refunded_at) return <p><strong>The shop sent your full refund of {money}.</strong></p>;
+  if (visit.refund_asked_at) return <p><strong>Your refund is coming.</strong> You will get back the full {money}. We will email you when it is on its way.</p>;
+  return (
+    <div className="row"><Link className="btn" to={`/booking/${token}/move/${visit.id}`} aria-label={`Pick a new time for ${visit.pet_name}`}>Pick a new time</Link>
+      {paid && <Form method="post"><input type="hidden" name="visit" value={visit.id} /><button className="alt" name="do" value="refund" aria-label={`Get a full refund for ${visit.pet_name}`} disabled={busy}>Get a full refund</button></Form>}</div>
+  );
 }
 
 function Booked(props: Props & { home: string }) {
@@ -533,7 +553,7 @@ function Booked(props: Props & { home: string }) {
       {query.has("moved") && here && <p className="soft" role="status"><strong>Rescheduled.</strong> This is your new time.</p>}
       {visits.map((visit) => (
         <div key={visit.id} className="box stack tight"><h2>{visit.pet_name}, {serviceText(visit)}</h2><p>{whenText(visit.starts_at)}</p>
-          {visit.status !== "booked" ? <p><strong>{stateText(visit, props)}</strong></p>
+          {visit.status !== "booked" ? <><p><strong>{stateText(visit, props)}</strong></p>{visit.status === "cancelled" && <NewTimeOrRefund {...props} visit={visit} />}</>
             : visit.ask_starts_at ? <p>You asked for <strong>{whenText(visit.ask_starts_at)}</strong>. Your time now is still yours until the shop answers.</p>
             : !tooLate.includes(visit.id) && <div><Link className="btn alt" to={`/booking/${token}/move/${visit.id}`} aria-label={`Reschedule ${visit.pet_name}`}>Reschedule</Link></div>}</div>
       ))}
@@ -545,5 +565,5 @@ function Booked(props: Props & { home: string }) {
       <div className="go row"><Link className="btn" to={home}>Done</Link></div>
     </>
   );
-  return <Pop title={here ? "You are booked" : "Your booking"} shop={title} close={home}>{wide ? <div className="okpage">{code}<div className="stack">{rest}</div></div> : <>{code}{rest}</>}</Pop>;
+  return <Pop title={here ? "You are booked" : visits.every((visit) => visit.status === "cancelled") ? "Your booking was cancelled" : "Your booking"} shop={title} close={home}>{wide ? <div className="okpage">{code}<div className="stack">{rest}</div></div> : <>{code}{rest}</>}</Pop>;
 }

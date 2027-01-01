@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { addDays, atManila, dayKey, LIVE, mondayOf, shopTitle } from "../lib/format";
 import type { Plan } from "../lib/plan";
 import { isId, must } from "./db";
@@ -65,3 +66,15 @@ export async function readMyPlan(db: SessionDb) {
   const mine = must(await db.rpc("my_plan")) as { paused: boolean; plan: Plan; users: number; branches: number; bookings: number } | null;
   return mine && { ...mine, users: { length: mine.users }, branches: { length: mine.branches } };
 }
+
+export type Bell = { unread: number; now: number; rows: { id: string; branch_id: string; visit_id: string; kind: string; pet_name: string; starts_at: string; created_at: string; unread: boolean }[] };
+/** What happened lately at the branches this login may see. */
+export async function myBell(db: SessionDb, limit: number): Promise<Bell> {
+  return { ...(must(await db.rpc("my_notes", { p_limit: limit })) as Pick<Bell, "unread" | "rows">), now: Date.now() };
+}
+
+export type Match = { id: string; name: string; breed: string; gender: string; email: string | null; mobile: string | null; same_email: boolean; same_mobile: boolean; same_name: boolean; same_breed: boolean; same_gender: boolean; last: string | null; came: boolean | null };
+/** Pets that came before and may be the one in this booking. Empty when there is nothing to ask. */
+export const matchesFor = async (db: SessionDb, visit: string) => must(await db.rpc("pet_matches", { p_visit: visit })) as Match[];
+
+export const bookingLink = (slug: string) => `${env.APP_URL}/book?shop=${slug}`;

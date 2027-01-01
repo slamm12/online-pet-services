@@ -7,7 +7,7 @@ import { Pick } from "../lib/settings-forms";
 import { StaffPage, useCan } from "../lib/staff";
 import { Line } from "../lib/ui";
 import { CardLink, PetPhoto } from "../lib/visit";
-import { myShop, withContacts } from "../server/branch";
+import { matchesFor, myShop, withContacts } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { signedIn, type SessionDb } from "../server/session";
@@ -26,13 +26,14 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
   await myShop(db, "checkin");
   const visit = await findVisit(db, params.id);
-  const [near, before] = await Promise.all([
+  const [near, before, same] = await Promise.all([
     // The next bookings that day, to warn when this visit gets longer.
     db.from("visits").select("id, pet_name, starts_at, busy_until").eq("branch_id", visit.branch_id).in("status", LIVE).neq("id", visit.id).gt("busy_until", visit.starts_at)
       .lt("starts_at", new Date(Date.parse(visit.starts_at) + 864e5).toISOString()).order("starts_at"),
     db.rpc("earlier_visits", { p_visits: [visit.id] }),
+    visit.pet_id ? [] : matchesFor(db, visit.id),
   ]);
-  return { visit, near: must(near), before: must(before), today: dayKey() };
+  return { visit, near: must(near), before: must(before), maybe: same[0]?.name ?? null, today: dayKey() };
 }
 
 export async function action({ context, params, request }: Route.ActionArgs) {
@@ -53,7 +54,7 @@ export async function action({ context, params, request }: Route.ActionArgs) {
 type Data = Route.ComponentProps["loaderData"];
 
 export default function CheckIn({ loaderData, actionData }: Route.ComponentProps) {
-  const { visit, before, today } = loaderData;
+  const { visit, before, maybe, today } = loaderData;
   const contact = useCan()("contact");
   const busy = useNavigation().state !== "idle";
   const [size, setSize] = useState(visit.seen_size ?? (visit.size === "unsure" ? "" : visit.size));
@@ -86,8 +87,10 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
           <p><strong>{serviceText(visit)}</strong><br />{details && <>{details}<br /></>}{booking.customer_name}{booking.customer_mobile && <><br />{call}</>}</p>
           <div>{answers.map((one) => <Line key={one.question} name={one.question}><strong>{one.answer || "None"}</strong></Line>)}
             {visit.card && <Line name="Vaccine card"><CardLink visit={visit.id} /></Line>}
-            <Line name="Weight"><strong>{sizeText(visit.size, branch)}</strong></Line><Line name="Been here before"><strong>{before.length ? plural(before.length, "visit") : "First visit"}</strong></Line></div>
+            <Line name="Weight"><strong>{sizeText(visit.size, branch)}</strong></Line><Line name="Been here before"><strong>{maybe ? "Maybe" : before.length ? plural(before.length, "visit") : "First visit"}</strong></Line></div>
           {notes.length > 0 && <div className="soft"><strong>Notes from earlier visits</strong>{notes.map((one) => <span key={one.earlier}><br />{dayText(one.starts_at)}: {one.note}</span>)}</div>}
+          {maybe ? <div className="box stack tight"><strong>This may be a pet that came before.</strong><p>Ask the customer. You can also check in now and choose later.</p><div><Link className="btn" to={`/visit/${visit.id}/same-pet`}>Is this the same {maybe}?</Link></div></div>
+            : visit.pet_id && <div><Link className="btn alt" to={`/pets/${visit.pet_id}?visit=${visit.id}`}>See pet history</Link></div>}
         </section>
         <section className="box stack"><h2>Check the pet</h2>
           <Form method="post" id="check" className="stack" preventScrollReset><input type="hidden" name="do" value="answer" />
@@ -114,7 +117,7 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
             <><p><strong>Customer said no</strong> at {timeText(visit.answered_at!)}. Grooming has not started.</p>
               <p>Groom at the base price if you can. If not, {paid ? "the customer gets their money back" : "the customer pays nothing"}.</p>
               <div className="row">{send("no", "base", "Groom at the base price")}{send("no", "end", paid ? `Cannot do it, return ${peso(base)}` : "Cannot do it, end booking", "alt")}{send("no", "again", "Check again", "link")}</div></>
-          ) : <><p><strong>{STATUS[status]}.</strong>{status === "ended" && paid && ` Please return ${peso(base)} to the customer yourself. Refunds from this page come with PayMongo.`}</p>{paidLine}</>}
+          ) : <><p><strong>{STATUS[status]}.</strong>{status === "ended" && paid && <> {visit.refunded_at ? `You sent ${peso(base)} back.` : <>Please return {peso(base)} to the customer, then press Refund sent on <Link to={`/visit/${visit.id}`}>the booking</Link>.</>}</>}</p>{paidLine}</>}
         </section>
         {status === "started" && (
           <section className="box stack"><h2>Finish {pet}</h2>

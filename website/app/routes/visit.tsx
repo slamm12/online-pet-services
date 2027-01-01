@@ -28,7 +28,11 @@ export async function action({ context, params, request }: Route.ActionArgs) {
   const visit = await findVisit(db, params.id);
   if (form.get("status") === "cancel") {
     if (!form.get("sure")) return { error: "Tick the box first if you want to cancel this booking." };
-    const { error } = await db.rpc("cancel_visit", { p_visit: visit.id });
+    const { error } = await db.rpc("cancel_visit", { p_visit: visit.id, p_reason: text(form, "reason").slice(0, 200) });
+    if (error) return { error: explain(error) };
+    waitUntil(sendWaiting(visit.booking_id));
+  } else if (form.get("status") === "refunded") {
+    const { error } = await db.rpc("refund_sent", { p_visit: visit.id });
     if (error) return { error: explain(error) };
     waitUntil(sendWaiting(visit.booking_id));
   } else {

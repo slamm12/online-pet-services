@@ -171,7 +171,7 @@ p .link{min-height:0;padding:0;margin:0}.dots button{width:40px;min-height:44px}
 
 /* ---------- only on the website ---------- */
 /* Log out is a button, because it changes something. It looks like the links beside it. */
-.top nav form,.mlinks form{display:contents}.top nav button{background:none;border:0;color:inherit;font:inherit;padding:0;min-height:44px}
+.top nav form,.mlinks form{display:contents}.top nav form button{background:none;border:0;color:inherit;font:inherit;padding:0;min-height:44px}
 .mlinks button{width:100%;min-height:46px;padding:0 16px;justify-content:flex-start;background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0;color:inherit;font:inherit}
 /* Shop photos are not built yet, so "About us" uses the whole width. */
 .about.nopics{grid-template-columns:minmax(0,1fr)}

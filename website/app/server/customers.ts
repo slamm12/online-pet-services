@@ -1,7 +1,7 @@
 import { must } from "./db";
 import type { SessionDb } from "./session";
 
-export type Customer = { name: string; mobile: string; email: string; pets: string; visits: number; last_visit: string | null; paid: number | null };
+export type Customer = { name: string; mobile: string; email: string; pets: string; records: { id: string; name: string }[]; visits: number; last_visit: string | null; paid: number | null };
 const plain = (value: string) => value.trim().toLowerCase();
 const digits = (value: string) => value.replace(/\D/g, "").replace(/^63/, "0");
 

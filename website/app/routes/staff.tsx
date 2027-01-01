@@ -2,7 +2,7 @@ import { Outlet } from "react-router";
 import type { Route } from "./+types/staff";
 import { Theme, type Colors } from "../lib/theme";
 import { planNotes } from "../lib/plan";
-import { readMyPlan } from "../server/branch";
+import { myBell, readMyPlan } from "../server/branch";
 import { must } from "../server/db";
 import { requireLogin, signedIn } from "../server/session";
 
@@ -11,11 +11,11 @@ export const middleware: Route.MiddlewareFunction[] = [requireLogin];
 /** Who is logged in and what they may see. The bar and menu in lib/staff.tsx use it. */
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
-  const [members, branches, asks, admin, plan, messages] = await Promise.all([
+  const [members, branches, asks, admin, plan, messages, bell] = await Promise.all([
     db.from("members").select("role, name, can, shops(name, button_color, button_text, page_color, text_color)").limit(1),
     db.from("branches").select("id, name, shops(name)").order("name"),
     db.from("visits").select("branch_id").not("ask_starts_at", "is", null).gt("ask_starts_at", new Date().toISOString()),
-    db.rpc("is_admin"), readMyPlan(db), db.rpc("messages_waiting"),
+    db.rpc("is_admin"), readMyPlan(db), db.rpc("messages_waiting"), myBell(db, 21),
   ]);
   const member = must(members)[0];
   const { name: shop = "", ...colors } = member?.shops ?? {};
@@ -23,7 +23,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   must(asks).forEach((ask) => { waiting[ask.branch_id] = (waiting[ask.branch_id] ?? 0) + 1; });
   return {
     /** How many customers wait for an answer about a new time, by branch. */
-    asks: waiting,
+    asks: waiting, bell,
     admin: must(admin), notes: plan ? planNotes(plan) : [], messages: must(messages),
     shop, colors: member ? (colors as Colors) : null, owner: member?.role === "owner", name: member?.name ?? "", can: member?.can ?? [],
     branches: must(branches).map((branch) => ({ id: branch.id, name: branch.name, title: `${branch.shops.name} ${branch.name}` })),

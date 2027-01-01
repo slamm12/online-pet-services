@@ -6,12 +6,15 @@ The first working version. It uses React Router and TypeScript on Cloudflare Wor
 
 - **Customers:** a shop's page at `/book?shop=happy-paws-makati`, free times, service, extras and weight, a 10-minute hold, details and questions, prices and rules, payment, and a page with the reference number that updates by itself.
 - **Payment is a placeholder.** A button pretends the payment arrived. See `app/server/payments.ts` and `app/routes/webhooks.paymongo.ts` for where PayMongo goes.
-- **Emails:** booking confirmation, notice to the shop, 1-hour reminder, cancellation, late payment, and password reset.
-- **Owners and staff:** log in, reset a password, see branches with totals, a weekly calendar, a booking's details, add phone and walk-in bookings, block time, mark as done or no-show, and cancel.
+- **Emails:** booking confirmation, notices to the shop, 1-hour reminder, new times, cancellation, late payment, refunds, pick-up, invites and password reset.
+- **Owners and staff:** log in, reset a password, branches with totals, a weekly calendar, bookings by phone and walk-ins, blocked time, check-in and prices at the shop, reschedule requests, cancelling with a reason, pet history, the notification bell, lists, the dashboard, settings, promo codes, logins for staff, the shop's plan and messages.
+- **After a shop cancels:** the customer picks a free new time or asks for a full refund. The shop sends the money itself, then presses Refund sent.
+- **Pet photos and vaccine cards:** private. Only the shop's own logins can open them, through `app/routes/visit.photo.ts`.
+- **Administrators:** add shops and logins, change plans, record payments, and answer messages, at `/admin`.
 
 ## Not built yet
 
-PayMongo and refunds, promo codes, pet and vaccine card photos, a page with all visits of one pet, the notification bell, and the administrator's pages. Shops and owners are added directly in the database for now.
+PayMongo: real payments, automatic refunds, and connecting a shop's payment account. Prices and Subscribe on the home page. A page for administrators with the bookings of every shop.
 
 ## Run it on your computer
 
@@ -35,6 +38,12 @@ npm run dev             # http://localhost:5173/book?shop=happy-paws-makati
 npm run add-user -- owner@example.com happy-paws-makati owner
 npm test                # booking rules, including many people pressing one time at once
 npm run typecheck
+```
+
+To make a login an administrator, run this in the database. No page can do it, on purpose:
+
+```
+insert into private.admins (user_id) select id from auth.users where email = 'owner@example.com';
 ```
 
 ## The test website on Cloudflare
