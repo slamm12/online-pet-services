@@ -711,3 +711,14 @@ Customers never see booked or crossed-out times, on any page.
 - D1, 1 and 1 scrolled: no arrows. The photo fills its half of the row (on a phone, the full width). Dots stay, five at most, the same as the photo limit in 13b.
 - Photos change in order by themselves, every 5 seconds, with a fade of about 0.75 seconds, then start again.
 - They pause while someone points at or touches the photo. Pressing a dot shows that photo and restarts its 5 seconds, then the photos carry on changing. On devices set to reduce motion, they stay still and the dots still work.
+
+## Changed on January 1, 2027, 4:45 PM: the eight "Fix first" problems from the user test
+
+1. 5c: "Save QR code to my phone" stays, with "Save the QR code, then upload it in your bank or e-wallet app."
+2. New 5g (and D4 in the same case): when the visit is closer than the shop's reschedule cutoff, the "If plans change" box becomes "This visit is less than 24 hours away": "You cannot reschedule it online." "No refund if you cancel or for a no-show." "If the shop cancels, or in an emergency such as a typhoon, you get a free new time or a full refund."
+3. 5a, 5d, 5e, 5f, 5g, D4, D5: "Expected total for your pet's size", "Pay now", "Expected to pay at the shop", "Knots could add more." 5c shows "Expected to pay at the shop". The total is after the promo discount. For "Not sure", show a range from small to very big. If nothing is left to pay, show ₱0.
+4. 8a: "Mark as no-show" appears only after the start time. New 8d asks "Mark Choco as a no-show?" with Go back and "Yes, mark as no-show". New 8e shows "Marked as no-show" and "Undo no-show".
+5. New 9j: leaving any settings or setup page with unsaved changes opens "Save your changes?": Save and continue, Do not save, Stay on this page.
+6. 7: "Copy link" and "Copy Facebook reply" for each branch. New 13f at the end of setup, opened by Save on 13e, with both buttons and the reply text: "Hi! You can see our prices and available times, and book online here: [link] You pay with QR Ph. To pay in cash, call or visit us."
+7. 5a, 5d to 5g, D4: "We will send your booking to [email]. Change". 6, D6: "We sent this to [email]. Wrong email? Call the shop: phone number."
+8. 12a: Pause opens new 12i: "Pause Shop 2?" with Reason (Payment is late, The owner asked for it, Other), an optional message, Go back, and "Pause and email the owner". New 12j is the email "Online booking is paused for Shop 2".
