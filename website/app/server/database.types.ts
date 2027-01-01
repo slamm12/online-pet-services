@@ -213,14 +213,14 @@ isOneToOne: false
                   ]
                 },"visits": {
                   Row: {
-                    "answered_at": string | null,"answers": NonNullable<Json>,"ask_busy_until": string | null,"ask_ends_at": string | null,"ask_starts_at": string | null,"base_only": boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"ends_at": string,"extras": NonNullable<Json>,"hold_until": string | null,"id": string,"knots_charge": number,"knots_heavy": number,"knots_some": number,"note": string,"pet_age": string,"pet_breed": string,"pet_gender": string,"pet_kind": string,"pet_name": string,"price_big": number,"price_xl": number,"seen_knots": string | null,"seen_size": string | null,"service_name": string,"shop_due": number,"shop_paid": string | null,"shop_paid_at": string | null,"size": string,"size_charge": number,"starts_at": string,"status": string,"told_at": string | null
+                    "answered_at": string | null,"answers": NonNullable<Json>,"ask_busy_until": string | null,"ask_ends_at": string | null,"ask_starts_at": string | null,"base_only": boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"created_at": string,"ends_at": string,"extras": NonNullable<Json>,"hold_until": string | null,"id": string,"knots_charge": number,"knots_heavy": number,"knots_some": number,"note": string,"pet_age": string,"pet_breed": string,"pet_gender": string,"pet_kind": string,"pet_name": string,"price_big": number,"price_xl": number,"seen_knots": string | null,"seen_size": string | null,"service_name": string,"shop_due": number,"shop_paid": string | null,"shop_paid_at": string | null,"size": string,"size_charge": number,"starts_at": string,"status": string,"told_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"ends_at": string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"price_big"?: number,"price_xl"?: number,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name": string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size": string,"size_charge"?: number,"starts_at": string,"status": string,"told_at"?: string | null
+                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"created_at"?: string,"ends_at": string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"price_big"?: number,"price_xl"?: number,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name": string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size": string,"size_charge"?: number,"starts_at": string,"status": string,"told_at"?: string | null
                   }
                   Update: {
-                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price"?: number,"booking_id"?: string,"branch_id"?: string,"busy_until"?: string,"ends_at"?: string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"price_big"?: number,"price_xl"?: number,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name"?: string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size"?: string,"size_charge"?: number,"starts_at"?: string,"status"?: string,"told_at"?: string | null
+                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price"?: number,"booking_id"?: string,"branch_id"?: string,"busy_until"?: string,"created_at"?: string,"ends_at"?: string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"price_big"?: number,"price_xl"?: number,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name"?: string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size"?: string,"size_charge"?: number,"starts_at"?: string,"status"?: string,"told_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -245,6 +245,9 @@ isOneToOne: false
           Functions: {
             "add_booking":
 { Args: { "p_email": string,"p_extras": (string)[],"p_mobile": string,"p_name": string,"p_pet_kind": string,"p_pet_name": string,"p_service": string,"p_size": string,"p_source": string,"p_start": string }; Returns: string
+                           },
+"add_pet":
+{ Args: { "p_extras": (string)[],"p_service": string,"p_size": string,"p_start": string,"p_token": string }; Returns: undefined
                            },
 "after_no":
 { Args: { "p_do": string,"p_visit": string }; Returns: undefined
@@ -298,6 +301,9 @@ isOneToOne: false
 "delete_old_holds":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"drop_pet":
+{ Args: { "p_token": string,"p_visit": string }; Returns: undefined
+                           },
 "email_result":
 { Args: { "p_error": string,"p_id": string }; Returns: undefined
                            },
@@ -320,7 +326,7 @@ isOneToOne: false
 { Args: { "p_data": Json,"p_shop": string }; Returns: undefined
                            },
 "save_details":
-{ Args: { "p_answers": Json,"p_email": string,"p_mobile": string,"p_name": string,"p_pet_age": string,"p_pet_breed": string,"p_pet_gender": string,"p_pet_kind": string,"p_pet_name": string,"p_token": string }; Returns: undefined
+{ Args: { "p_answers": Json,"p_email": string,"p_mobile": string,"p_name": string,"p_pet_age": string,"p_pet_breed": string,"p_pet_gender": string,"p_pet_kind": string,"p_pet_name": string,"p_token": string,"p_visit"?: string }; Returns: undefined
                            },
 "save_form":
 { Args: { "p_data": Json,"p_shop": string }; Returns: undefined

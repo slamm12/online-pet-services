@@ -21,6 +21,7 @@ const MESSAGES: Record<string, string> = {
   bad_choice: "Something is missing or not allowed here. Please check your choices.",
   not_found: "We cannot find that.",
   already_asked: "You already asked for a new time. Please wait for the shop's answer.",
+  too_many_pets: "One booking can have up to five pets. Please make another booking for the next one.",
   too_late: "It is too late to reschedule online. Please call the shop.",
 };
 /** Plain words for the errors the database raises on purpose. Anything else is a real fault. */

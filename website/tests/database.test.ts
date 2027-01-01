@@ -360,3 +360,32 @@ test("check-in: charges, a longer visit, a no, and what was paid", async () => {
   await owner.rpc("after_no", { p_visit: last, p_do: "end" }).throwOnError();
   expect(await times(shop)).toContain(at("14:00"));
 });
+
+test("several pets in one booking: each has its own time, and one payment covers all", async () => {
+  const shop = await makeShop("lpet", 1);
+  const token = (await hold(shop, at("09:00")).throwOnError()).data!;
+  const add = (start: string) => server.rpc("add_pet", { p_token: token, p_service: shop.service, p_extras: [shop.extra], p_size: "small", p_start: start });
+  expect((await add(at("09:30"))).error?.message).toBe("time_taken"); // the first pet is there, and the shop takes one
+  await details(token).throwOnError();
+  await add(at("10:30")).throwOnError();
+  await add(at("13:00")).throwOnError();
+  const pets = async () => (await server.from("visits").select("*, bookings!inner(token, amount)").eq("bookings.token", token).order("created_at").throwOnError()).data!;
+  let list = await pets();
+  expect(list.map((one) => one.pet_name)).toEqual(["Choco", "", ""]);
+  expect(list[0].bookings.amount).toBe(700 + 900 + 900);
+  expect(new Set(list.map((one) => one.hold_until)).size).toBe(1);
+  expect((await server.rpc("agree_to_pay", { p_token: token })).error?.message).toBe("no_details");
+  await server.rpc("drop_pet", { p_token: token, p_visit: list[2].id }).throwOnError();
+  expect(await times(shop)).toContain(at("13:00"));
+  expect((await pets())[0].bookings.amount).toBe(1600);
+  await server.rpc("save_details", { p_token: token, p_visit: list[1].id, p_name: "Ana", p_email: "ana@example.com", p_mobile: "0900", p_pet_name: "Mochi", p_pet_kind: "Cat", p_pet_breed: "Puspin", p_pet_gender: "Male", p_pet_age: "", p_answers: [] }).throwOnError();
+  expect((await pets()).map((one) => one.pet_name)).toEqual(["Choco", "Mochi"]);
+  for (const call of [visitor.rpc("drop_pet", { p_token: token, p_visit: list[1].id }), visitor.rpc("add_pet", { p_token: token, p_service: shop.service, p_extras: [], p_size: "small", p_start: at("15:00") })]) expect((await call).error?.code).toBe("42501");
+  await server.rpc("agree_to_pay", { p_token: token }).throwOnError();
+  expect((await add(at("15:00"))).error?.message).toBe("already_paying");
+  const booking = (await server.from("bookings").select().eq("token", token).single().throwOnError()).data!;
+  await server.from("payments").insert({ booking_id: booking.id, provider: "test", provider_ref: token, amount: booking.amount }).throwOnError();
+  expect((await pay(token, 1600).throwOnError()).data).toBe("booked");
+  list = await pets();
+  expect(list.map((one) => one.status)).toEqual(["booked", "booked"]);
+});

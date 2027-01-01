@@ -6,7 +6,7 @@ import { dayKey, dayText, lengthText, peso, serviceText, SIZES, sizeText, timeTe
 import { useWide } from "../lib/screen";
 import { DayTimes, MonthTimes } from "../lib/pick-time";
 import { Pop, Split } from "../lib/ui";
-import { explain, isId, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
+import { explain, isId, must, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
 import { findBranch, freeTimes } from "../server/shop";
 
 const isSize = (value: string | null): value is Size => SIZES.includes(value as Size);
@@ -29,7 +29,11 @@ export async function loader({ url }: Route.LoaderArgs) {
     const times = wanted ? (days.find(([day]) => day === dayKey(wanted))?.[1] ?? []) : [];
     start = (any ? (times.find((time) => Date.parse(time) >= Date.parse(wanted!)) ?? times[0]) : times.find((time) => Date.parse(time) === Date.parse(wanted ?? ""))) ?? null;
   }
-  return { branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, start };
+  // One more pet for a booking that is being made.
+  const token = query.get("more");
+  const more = token ? must(await serverDb().from("bookings").select("token, agreed_at, visits(pet_name)").eq("token", token).eq("branch_id", branch.id).limit(1))[0] : null;
+  if (token && (!more || more.agreed_at)) throw redirect(more ? `/booking/${token}` : `/book?shop=${branch.slug}`);
+  return { more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, start };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -39,6 +43,13 @@ export async function action({ request }: Route.ActionArgs) {
   if (!open) return { error: "This shop is not taking new online bookings right now.", taken: null };
   const [service, size, start, extras] = [text(form, "service"), text(form, "size"), text(form, "start"), form.getAll("extra").map(String)];
   if (!isId(service) || !extras.every(isId) || !isSize(size) || Number.isNaN(Date.parse(start))) return { error: "Please check your choices.", taken: null };
+  const more = text(form, "more");
+  if (more) {
+    const added = await serverDb().rpc("add_pet", { p_token: more, p_service: service, p_extras: extras, p_size: size, p_start: start });
+    if (added.error?.message === "time_taken") return { error: null, taken: start };
+    if (added.error && !["hold_ended", "not_found", "already_paying"].includes(added.error.message)) return { error: explain(added.error), taken: null };
+    return redirect(`/booking/${more}`);
+  }
   const held = await serverDb().rpc("hold_time", { p_branch: branch.id, p_service: service, p_extras: extras, p_size: size, p_start: start });
   if (held.error?.message === "time_taken") return { error: null, taken: start };
   if (held.error) return { error: explain(held.error), taken: null };
@@ -66,7 +77,7 @@ export default function NewBooking({ loaderData, actionData }: Route.ComponentPr
   const step = wide || !service ? "" : loaderData.size ? query.get("step") ?? "" : query.get("step") ? "extras" : "";
   const hold = (time: string) => {
     const form = new FormData();
-    Object.entries({ shop: branch.slug, service: service!.id, size: loaderData.size!, start: time }).forEach(([name, value]) => form.set(name, value));
+    Object.entries({ shop: branch.slug, service: service!.id, size: loaderData.size!, start: time, ...(loaderData.more && { more: loaderData.more.token }) }).forEach(([name, value]) => form.set(name, value));
     loaderData.chosen.forEach((extra) => form.append("extra", extra.id));
     submit(form, { method: "post" });
   };
@@ -89,15 +100,16 @@ export default function NewBooking({ loaderData, actionData }: Route.ComponentPr
   if (step === "extras") return <Pop title="Extras and pet size" step={1} shop={title} close={home} back={() => go(to(""))}><Extras {...pass} /></Pop>;
   if (step === "short") return <Short {...pass} home={home} />;
   if (step === "time") return <Pop title="Pick a day and time" step={1} shop={title} close={home} back={() => go(to("extras"))}><Time {...pass} /></Pop>;
-  return <Pop title="Choose a service" step={1} shop={title} close={home} back={() => go(home)}><Service {...pass} /></Pop>;
+  return <Pop title="Choose a service" step={1} shop={title} close={home} back={() => go(loaderData.more ? `/booking/${loaderData.more.token}` : home)}><Service {...pass} /></Pop>;
 }
 
 type Props = Data & Picker & { hold: (time: string) => void; error: ReactNode; to: (step: string) => string };
 
 /** What was chosen before this step, sent again with the form. */
-const Hidden = ({ branch, wanted, any }: Data) => (
-  <><input type="hidden" name="shop" value={branch.slug} />{wanted && <input type="hidden" name="time" value={wanted} />}{any && <input type="hidden" name="any" value="1" />}</>
+const Hidden = ({ branch, wanted, any, more }: Data) => (
+  <><input type="hidden" name="shop" value={branch.slug} />{more && <input type="hidden" name="more" value={more.token} />}{wanted && <input type="hidden" name="time" value={wanted} />}{any && <input type="hidden" name="any" value="1" />}</>
 );
+const Count = ({ more }: Data) => more && <p><strong>Pet {more.pet} of this booking</strong></p>;
 const ServiceCards = ({ services, service }: Data) => services.map((one) => (
   <label key={one.id} className="svc">
     <input type="radio" name="service" value={one.id} defaultChecked={one.id === service?.id} required />
@@ -124,8 +136,10 @@ function Wide(props: Props) {
           : <><h2>Your booking</h2><p className="muted">Nothing chosen yet.</p></>}
         {error}
         <button type="button" disabled={!start || busy} onClick={() => hold(start!)}>Continue</button>
+        {props.more && <Link className="btn alt" to={`/booking/${props.more.token}`}>Back</Link>}
       </>
     )}>
+      <Count {...props} />
       {wanted && !ready && <p><strong>Your time:</strong> {dayText(wanted)}, {any && "from "}{timeText(wanted)}</p>}
       <Form method="get" className="stack" style={{ gap: 22 }} onChange={(event) => submit(event.currentTarget, { replace: true, preventScrollReset: true })}>
         <Hidden {...props} />
@@ -166,6 +180,7 @@ function NoFit(props: Props) {
 function Service(props: Props) {
   return (
     <>
+      <Count {...props} />
       {props.wanted && <p className="yourtime"><span>Your time</span><strong>{whenText(props.wanted)}</strong></p>}
       <Form method="get" className="stack">
         <Hidden {...props} /><input type="hidden" name="step" value="extras" />

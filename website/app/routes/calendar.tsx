@@ -17,8 +17,10 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   const branch = await myBranch(db, params.branch);
   const find = url.searchParams.get("find")?.trim().toUpperCase().slice(0, 20);
   if (find) {
-    const found = must(await db.from("visits").select("id, bookings!inner(reference)").eq("branch_id", branch.id).eq("bookings.reference", find).limit(1))[0];
-    if (found) throw redirect(`/visit/${found.id}`);
+    const found = must(await db.from("visits").select("id, bookings!inner(reference)").eq("branch_id", branch.id).eq("bookings.reference", find));
+    // Several pets in one booking: the check-in page lists them.
+    if (found.length > 1) throw redirect(`/check-in/${branch.id}?find=${encodeURIComponent(find)}`);
+    if (found[0]) throw redirect(`/visit/${found[0].id}`);
   }
   const asked = url.searchParams.get("day");
   const day = isDay(asked) ? asked : null;

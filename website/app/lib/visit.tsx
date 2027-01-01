@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useFetcher } from "react-router";
 import type { action, loader } from "../routes/visit";
-import { dayText, LIVE, peso, serviceText, sizeText, STATUS, timeText, whenText } from "./format";
+import { dayText, LIVE, peso, serviceText, sizeText, STATUS, timeText, whenText, type Extra } from "./format";
 
 type Data = Awaited<ReturnType<typeof loader>>;
 
@@ -16,7 +16,7 @@ export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
       {serviceText(visit)}<br />
       {live && visit.busy_until !== visit.ends_at && <>Clean-up until {timeText(visit.busy_until)}<br /></>}
       Reference number {booking.reference}<br />
-      {booking.paid_at ? `Paid online ${peso(booking.amount)}` : visit.status === "no_show" || visit.status === "ended" ? "Not paid" : "Will pay at the shop"}<br />
+      {booking.paid_at ? `Paid online ${peso((visit.extras as Extra[]).reduce((sum, extra) => sum + extra.price, visit.base_price))}` : visit.status === "no_show" || visit.status === "ended" ? "Not paid" : "Will pay at the shop"}<br />
       {visit.shop_paid && <>Paid at the shop: {peso(visit.shop_due)} {visit.shop_paid === "qr" ? "by QR Ph" : "in cash"}<br /></>}
       Booked {{ online: "online", phone: "by phone", "walk-in": "as a walk-in" }[booking.source]}
       {visit.ask_starts_at && <><br /><strong>Asked for {whenText(visit.ask_starts_at)}.</strong> <Link to={`/requests/${visit.branch_id}`}>Answer</Link></>}
