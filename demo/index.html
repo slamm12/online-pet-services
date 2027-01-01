@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Pet grooming booking demo</title>
-<meta name="claude:search" content="A clickable demo of a booking website for pet groomers. See a shop's prices and available times, then book a time with extras and pay by pretend QR Ph, then see it on the calendar. Has a dashboard, check-in, pet history, a customer list to download, promo codes with a first and last day, staff permissions, rescheduling, shop settings with a booking form the owner sets up, and a bookings table. The administrator sets each shop's plan, logins and prices. Owners and the administrator write to each other on a Messages page. Opens on a home page with a pretend login. Made-up shops.">
+<meta name="claude:search" content="A clickable demo of a booking website for pet groomers. See a shop's prices and available times, then book a time with extras and pay by pretend QR Ph, then see it on the calendar. Has a dashboard, check-in, pet history, a customer list to download, promo codes with a start and end date, staff permissions, rescheduling, a notification bell, shop settings with a booking form the owner sets up, and a bookings table. The administrator sets each shop's plan. Owners and the administrator write to each other. Opens on a home page with a pretend login. Made-up shops.">
 <style>
 /* RESTYLE HERE: change these values to change the whole site. Each shop's own colour replaces --brand on its pages. */
 :root{
@@ -39,7 +39,9 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:700;font-size:15px;paddi
 .demo{background:#111;color:#fff;font-size:14px;padding:4px max(16px,3vw);display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
 .demo nav{display:flex;flex-wrap:wrap;gap:0 16px}.demo a,.demo button{color:#fff;font:14px var(--font);min-height:40px;display:inline-flex;align-items:center;background:none;border:0;padding:0;text-decoration:underline}
 .demo a[aria-current]{font-weight:700;text-decoration:none}
-.top{border-bottom:1.5px solid var(--line);padding:8px max(16px,3vw);display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;min-height:62px}
+.bell{display:inline-flex}.bell>button{background:none;border:0;color:var(--ink);padding:0 8px;min-height:44px;display:inline-flex;gap:6px;align-items:center}.bell>button[aria-expanded=true]{background:var(--ink);color:var(--bg)}.top .bell strong{margin:0;font-size:13px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;justify-content:center}.top .bell [aria-expanded=true] strong{background:var(--bg);color:var(--ink)}
+.notes{position:absolute;right:max(16px,3vw);top:100%;z-index:8;width:min(420px,calc(100vw - 32px));max-height:min(70vh,620px);overflow:auto;background:var(--bg);border:1.5px solid var(--line);border-radius:var(--radius)}.notes>.row{padding:12px 16px}.notes>.row button{min-height:40px;padding:4px 12px}.notes>p{padding:0 16px 16px}.notes>button{display:block;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-top:1px solid var(--hair);border-radius:0;padding:12px 16px 12px 38px;font-weight:400;position:relative}.notes>button b{font-weight:400}.notes>button.new b{font-weight:700}.notes>button.new::before{content:'';position:absolute;left:16px;top:18px;width:11px;height:11px;border-radius:50%;background:var(--ink)}.notes>button:hover{background:var(--soft)}.notes small{font-size:14px;color:var(--muted)}
+.top{position:relative;border-bottom:1.5px solid var(--line);padding:8px max(16px,3vw);display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;min-height:62px}
 .top strong{font-size:19px;margin-right:auto}.top nav{display:flex;flex-wrap:wrap;gap:0 18px}.top nav a{min-height:44px;display:flex;align-items:center;text-decoration:none}.top nav a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:5px}
 main{padding:26px max(16px,3vw) 64px;max-width:1280px;margin:auto}.phone{max-width:540px}
 .home{font-weight:700;font-size:19px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.home+strong{font-weight:400;border-left:1.5px solid var(--hair);padding-left:16px;margin-left:-8px}.top .out{margin-left:auto}.top strong a{text-decoration:none}.logins button{justify-content:space-between;width:100%;gap:12px;text-align:left}.logins small{font-weight:400;font-size:14px;overflow-wrap:anywhere}
@@ -71,6 +73,7 @@ main{padding:26px max(16px,3vw) 64px;max-width:1280px;margin:auto}.phone{max-wid
 .mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.mini .g span{height:40px;background:var(--soft);font-size:13px;display:grid;place-items:center}.mini .g .on{background:var(--ink);color:#fff;font-weight:700}
 .more{display:none}fieldset:has(input[value=Yes]:checked) .more{display:block;margin-top:4px}
 dialog{border:1.5px solid var(--line);border-radius:var(--radius);padding:22px;width:min(480px,calc(100vw - 24px));max-height:88vh;overflow:auto;color:var(--ink);background:var(--bg)}dialog::backdrop{background:#0008}
+.unit{display:flex}.unit span{flex:none;width:46px;display:grid;place-items:center;font-weight:700;border:1.5px solid #767676;background:var(--soft)}.unit span:first-child{border-right:0;border-radius:var(--radius) 0 0 var(--radius)}.unit span:last-child{border-left:0;border-radius:0 var(--radius) var(--radius) 0}.unit span+input{border-radius:0 var(--radius) var(--radius) 0}.unit input:first-child{border-radius:var(--radius) 0 0 var(--radius)}.unit input{min-width:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;border:1px solid #fff;padding:12px 18px;border-radius:var(--radius);width:max-content;max-width:calc(100vw - 32px);z-index:9}
 .toast:empty{display:none}
 [hidden]{display:none!important}
@@ -90,28 +93,30 @@ dialog{border:1.5px solid var(--line);border-radius:var(--radius);padding:22px;w
 html:has(.shead){scroll-padding:96px 0}body:has(.last) .toast{bottom:100px}
 .shop{display:grid;gap:36px;grid-template-columns:minmax(0,1fr);max-width:600px;padding-top:24px;padding-bottom:0}.shop.noweb{padding-bottom:40px}.about,.offer{display:grid;gap:14px;min-width:0}
 .lead{display:grid;gap:12px;align-content:start}.lead>*,.offer p{min-width:0;max-width:none;overflow-wrap:anywhere}
-.pics{--n:1;--ph:210px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px 10px}.track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--radius)}.track::-webkit-scrollbar{display:none}.track>*{flex:0 0 calc((100% - (var(--n) - 1)*10px)/var(--n));min-width:0;height:var(--ph);object-fit:cover;scroll-snap-align:start;border-radius:var(--radius)}.track .ph{border:1.5px solid var(--line)}
-.arr{display:none;width:44px;min-height:0;height:var(--ph);padding:0;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}.arr:disabled{color:var(--muted);border-style:dashed;opacity:.6}.dots{grid-column:1/-1;display:flex;justify-content:center}.dots button{width:28px;min-height:28px;padding:0;border:0;background:none;display:grid;place-items:center}.dots button::before{content:'';width:12px;height:12px;border:1.5px solid var(--line);border-radius:50%}.dots [aria-current]::before{background:var(--ink)}.few{grid-template-columns:minmax(0,1fr)}.few .arr,.few .dots{display:none}.few .track{justify-content:center}
+.pics{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px;min-width:0}.track{position:relative;overflow:hidden;min-height:230px;border-radius:var(--radius);touch-action:pan-y}.track>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--radius);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}.track>.on{opacity:1;visibility:visible;transition:opacity .9s ease}.track .ph{border:1.5px solid var(--line)}
+.dots{display:flex;justify-content:center}.dots button{width:28px;min-height:28px;padding:0;border:0;background:none;display:grid;place-items:center}.dots button::before{content:'';width:12px;height:12px;border:1.5px solid var(--line);border-radius:50%}.dots [aria-current]::before{background:var(--ink)}.few .dots{display:none}
+@media(prefers-reduced-motion:reduce){.track>*,.track>.on{transition:none}}
 .strip{list-style:none;margin:0;padding:0;border:3px solid var(--line);border-radius:var(--radius);overflow:hidden}.strip li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 14px;font-size:18px;font-weight:700}.strip li+li{border-top:1px solid var(--line)}.strip strong{white-space:nowrap;font-size:22px}.strip small{font-size:16px;font-weight:400}.strip span{min-width:0;overflow-wrap:anywhere}
 .weekcal{min-width:0}.calhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}.calhead>div:first-child{flex:1 1 190px}.calhead .row{gap:8px}.calhead button{min-height:44px;padding:4px 14px}.open .muted{color:inherit}.calhead>.open{max-width:none}.hd{margin:18px 0 10px;font-size:18px}.weekcal>.open{margin-top:16px}.weekcal .seven{gap:4px}.weekcal .times{gap:10px}
-.wk{--rh:clamp(44px,calc((86vh - 424px)/var(--hours)),72px);--wh:30px;display:grid;grid-template-columns:60px repeat(7,minmax(0,1fr));padding-bottom:8px}.wh{height:var(--wh);line-height:1.3;text-align:center}.wd.now .wh{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.wk{--rh:clamp(44px,calc((86vh - 474px)/var(--hours)),72px);--wh:30px;display:grid;grid-template-columns:60px repeat(7,minmax(0,1fr));padding-bottom:8px}.wh{height:var(--wh);line-height:1.3;text-align:center}.wd.now .wh{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .ax{position:relative;margin-top:var(--wh);height:calc(var(--hours)*var(--rh));font-size:15px}.ax span{position:absolute;right:9px;transform:translateY(-50%);white-space:nowrap}
 .wb{position:relative;height:calc(var(--hours)*var(--rh));border:1.5px solid var(--line);border-right:0;overflow:hidden;background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - 1px),var(--hair) calc(var(--rh) - 1px) var(--rh))}.wd:last-child .wb{border-right:1.5px solid var(--line)}
 .free{position:absolute;left:5px;right:5px;padding:0;min-height:0;border:2.5px solid var(--line);background:var(--bg);color:var(--ink);line-height:1.25;box-shadow:0 0 0 2px var(--bg);overflow:hidden}.free.tiny{border-width:1.5px;font-size:14px;line-height:1}.free:hover,.free:focus-visible{background:var(--brand);color:var(--on-brand)}
 .last{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1.5px solid var(--line);padding:12px max(16px,3vw) 16px;margin-inline:calc(50% - 50vw)}.last .ready{width:100%;max-width:600px;display:flex;margin:auto}
 @media(max-height:420px){.shead{position:static}}
 @media(min-width:960px){.shead{gap:16px;min-height:76px}.shead h1{font-size:26px}.shead .logo{width:58px;height:58px;font-size:22px}
-.shop{gap:28px;max-width:1600px;padding-bottom:28px}.shop.noweb{padding-bottom:28px}.about{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}.lead{font-size:18px}.pics{--ph:200px;grid-template-columns:44px minmax(0,1fr) 44px}.arr{display:block}.offer{gap:12px}
+.shop{gap:28px;max-width:1600px;padding-bottom:28px}.shop.noweb{padding-bottom:28px}.about{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:stretch}.lead{font-size:18px}.track{min-height:250px}.pics{max-height:440px}.offer{gap:12px}
 .strip{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr))}.strip li,.strip li+li{display:block;padding:14px 16px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;font-weight:400}.strip li>*{display:block}.strip strong{font-size:28px;line-height:1.3}
 .calhead>div:first-child{flex:none;display:flex;align-items:baseline;gap:16px}.calhead>.open{flex:1 1 0;min-width:0}.calhead>.row{order:1}.shead p{font-size:16px}.shead{padding-inline:calc(3vw + max(0px,(100vw - 1600px)/2))}
 }
 @media(min-width:960px) and (max-width:1219px){.calhead{flex-wrap:wrap}.calhead>div:first-child{flex:1 1 auto}.calhead>.open{order:2;flex:1 1 100%}}
 .seven{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}.seven.times{gap:10px}.dayb{display:block;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);font-weight:400;min-height:64px;padding:0;line-height:1.3}.dayb strong{font-size:19px}.dayb[aria-pressed=true]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}.dayb:disabled{border-color:transparent;color:var(--muted);opacity:1}.fit .month button:disabled{text-decoration:none;opacity:.75}.seven.times button{font-size:clamp(13px,1.25vw,16px);white-space:nowrap}
 .three{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}.pair{display:grid;gap:18px 24px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.blk:has(.bt[hidden]){grid-template-columns:minmax(0,1fr)}
 .qlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}.qitem{display:grid;grid-template-columns:96px minmax(0,1fr) 150px 90px 170px;gap:4px 18px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair)}.qmove{display:flex;gap:6px}.qmove button{width:44px;min-height:44px;padding:0}.qitem .link{padding:4px 8px 4px 0}.qch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
 @media(max-width:959px){.qitem{grid-template-columns:repeat(2,minmax(0,1fr))}.qitem>.qname{grid-column:1/-1;grid-row:1}}
 .wait{text-align:center;padding:12px 14px}.payrow{display:flex;flex-wrap:wrap;gap:32px;align-items:center}.payrow .qr{width:280px;height:280px;margin:0}.form{max-width:760px}
-.okpage{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px;align-items:start}
+.refno{display:inline-block;font-size:clamp(40px,12vw,54px);line-height:1.3;overflow-wrap:anywhere}.okpage{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px;align-items:start}
 /* Messages */
 .chat{display:grid;gap:12px}.bub{border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 14px;max-width:min(520px,90%);justify-self:start;overflow-wrap:anywhere}.bub.me{justify-self:end;background:var(--soft)}
 .inbox{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}.inbox nav{align-content:start;align-self:start}.inbox nav a{display:block;border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 14px;text-decoration:none}.inbox nav a[aria-current]{background:var(--ink);color:#fff}.inbox .new{border:1px solid currentColor;border-radius:4px;padding:0 6px;font-size:13px}.inbox .cut{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
@@ -209,6 +214,8 @@ function upgrade(){
     {id:'ttub-and-tail',shop:'tub-and-tail',newUs:false,newShop:false,items:[{from:'shop',text:'How do I change my open hours?',at:T(-3,600)},{from:'us',text:'Open Settings, then Branch.',at:T(-3,630)},{from:'shop',text:'Thank you!',at:T(-2,560)}]}].filter(c=>!c.shop||shop(c.shop))}
   S.shops.forEach(s=>{if(s.terms==='1. Please arrive 10 minutes before your slot.\n2. Tell us about any health problem before we start.\n3. Pets not picked up by closing time may be charged for extra care.\n(Sample terms, not legal advice.)')s.terms='1. Please arrive 10 minutes before your time.\n2. Tell us about any health problem before we start.\n3. Pets not picked up by closing time may be charged for extra care.\n(Sample terms, not legal advice.)';
     s.promos.forEach(p=>{p.first??=p.last<today()?plus(p.last,-24):today()})});
+  if(!S.promoAmt){S.promoAmt=true;const h=S.shops.find(s=>s.id==='happy-paws');if(h?.promos.length&&!h.promos.some(p=>p.code==='PAWS'))h.promos.splice(1,0,{code:'PAWS',pct:0,amt:100,first:today(),last:plus(today(),60),on:true})}
+  if(!S.notes)firstNotes();
   if(!S.promoFirst){S.promoFirst=true;const l=S.shops.find(s=>s.id==='happy-paws')?.promos;if(l?.length&&!l.some(p=>p.code==='SUMMER20')){const n=l.findIndex(p=>p.code==='XMAS15');l.splice(n<0?l.length:n,0,{code:'SUMMER20',pct:20,first:plus(today(),91),last:plus(today(),151),on:true})}}
 }
 /* ---------- what each staff member may do. Off means hidden, and the page cannot be opened. ---------- */
@@ -217,11 +224,24 @@ const CAN=()=>({checkin:true,manage:true,contact:true,dash:false,list:false});
 const can=k=>{const u=me();return u?.role!=='Staff'||!!u.can?.[k]};
 const OWNERS_ONLY=['messages','inbox','owner','staff','setup','bookings','list','your-plan','permissions','admin','plan','lower','users','default-plan','all-bookings'];
 function blocked(r,x,y){
-  const u=me();if(u?.role!=='Staff')return false;const shopMove=r==='move'&&y==='shop',k=shopMove?'manage':{checkin:'checkin','check-in':'checkin',match:'checkin',requests:'manage',dashboard:'dash',customers:'list'}[r];
-  return OWNERS_ONLY.includes(r)||k&&!can(k)||['calendar','check-in','requests'].includes(r)&&x!==u.slug||(['checkin','finish','match'].includes(r)||shopMove)&&item(x)&&item(x).slug!==u.slug||['dashboard','customers'].includes(r)&&x!==userShop(u.id).id||r==='history'&&petOf(x)&&petOf(x).s!==userShop(u.id);
+  const u=me();if(u?.role!=='Staff')return false;const shopMove=r==='move'&&y==='shop',k=shopMove?'manage':{checkin:'checkin','check-in':'checkin',match:'checkin',requests:'manage','block-time':'manage',dashboard:'dash',customers:'list'}[r];
+  return OWNERS_ONLY.includes(r)||k&&!can(k)||['calendar','check-in','requests','block-time'].includes(r)&&x!==u.slug||(['checkin','finish','match'].includes(r)||shopMove)&&item(x)&&item(x).slug!==u.slug||['dashboard','customers'].includes(r)&&x!==userShop(u.id).id||r==='history'&&petOf(x)&&petOf(x).s!==userShop(u.id);
 }
 const noAccess=()=>{const u=me();return wrap(owner(u.slug,''),`${h1('You cannot open this page')}<p>Ask the owner if you need it.</p><div class="row">${a('calendar--'+u.slug,'Back to your calendar')}</div>`,'phone')};
-/* ---------- promo codes: a percent off the price paid online. The first and last day count when the customer books, not when they visit. ---------- */
+/* ---------- promo codes: a percentage or a fixed amount off the price paid online. The start and end dates count when the customer books, not when they visit. ---------- */
+const offText=p=>p.amt?peso(p.amt)+' off':p.pct+'% off';
+/* A fixed amount comes off once for the whole booking, so only the first pet gets it. */
+const offFrom=(gross,p,n=0)=>!p?0:p.amt?n?0:Math.min(p.amt,Math.max(0,gross-1)):Math.round(gross*p.pct/100);
+const lowest=s=>{const l=s.branches.flatMap(b=>b.services.filter(v=>!v.hide&&v.small>0).map(v=>v.small));return l.length?Math.min(...l):0};
+const PTYPE=['Percentage','Fixed amount'];
+/* The field for the discount follows the discount type. Changing the type starts it empty again. */
+const offField=(id,s,amt,val='')=>{const low=lowest(s);return `<div><label class="f" for="${id}" style="margin-bottom:4px">${amt?'Amount off':'Percentage off'}</label><div class="unit">${amt?'<span>₱</span>':''}<input id="${id}" name="${id}" type="number" inputmode="numeric" step="1" min="1" ${amt?'':'max="99"'} required value="${esc(val)}" aria-describedby="${id}-h">${amt?'':'<span>%</span>'}</div><span id="${id}-h" class="small">${amt?low?'Less than your lowest base price, '+peso(low):'Add a service with a price first':'From 1 to 99'}</span></div>`};
+function readOff(v,id,type){
+  const amt=v(type)===PTYPE[1],n=Number(v(id)),low=lowest(shopOf(route()[1]));
+  if(!Number.isInteger(n)||n<1)return{err:'Type a whole number, 1 or more.'};
+  if(!amt)return n>99?{err:'The percentage must be from 1 to 99.'}:{pct:n,amt:0};
+  return !low?{err:'Add a service with a price first.'}:n>=low?{err:'The amount must be less than '+peso(low)+', your lowest base price.'}:{pct:0,amt:n};
+}
 const endedCode=p=>p.last<today(), earlyCode=p=>p.first>today();
 const dayName=(k,m='long')=>fmt(k,{month:m,day:'numeric',...(k.slice(0,4)===today().slice(0,4)?{}:{year:'numeric'})});
 function promoFor(s,code){
@@ -300,7 +320,7 @@ const shopOf=slug=>S.shops.find(s=>s.branches.some(b=>b.slug===slug));
 const title=slug=>{const s=shopOf(slug),b=branchOf(slug);return s.branches.length>1?s.name+' '+b.name:s.name};
 const item=id=>S.bookings.find(b=>b.id===id);
 const live=b=>!['cancelled','refunded','ended'].includes(b.status);
-const missing=(s,b)=>[!s.pay&&['the payment account','business'],!b.address&&['the address','branch'],!b.phone&&['the phone number','branch'],!b.email&&['the email for new bookings','branch'],!b.hours.some(Boolean)&&['open hours','branch'],!b.services.some(v=>!v.hide)&&['at least one service to show','services']].filter(Boolean);
+const missing=(s,b)=>[!s.pay&&['the payment account','business'],!b.address&&['the address','branch'],!b.phone&&['the phone number','branch'],!b.email&&['the email for notifications','branch'],!b.hours.some(Boolean)&&['open hours','branch'],!b.services.some(v=>!v.hide)&&['at least one service to show','services']].filter(Boolean);
 const hits=(a,al,b,bl)=>a<b+bl&&b<a+al;
 /* How long a visit takes: the service, its add-ons, extra time for size and knots, then clean-up.
    Weight answers: s, b and x are the three sizes, o is over the shop's limit, n is not sure (we save time for a big pet). */
@@ -316,7 +336,20 @@ const onl=i=>i.svc.small+sumOf(i.adds,'price')-(i.promo?.off||0);
 const full=i=>{const l=[i.svc.name,...(i.adds||[]).map(x=>x.name.toLowerCase())];return l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l.at(-1)};
 const span=(t,m)=>{const[x,y]=[clock(t),clock(t+m)];return (x.slice(-2)===y.slice(-2)?x.slice(0,-3):x)+' to '+y};
 /* A holiday or special hours win over the normal week. */
-const hoursOn=(b,date)=>{const x=b.days.find(d=>d.date===date);return x?x.h:b.hours[dt(date).getDay()]};
+/* A holiday or special day can last several days. Older ones have no end date, so they last one day. */
+const inDays=(d,k)=>k>=d.date&&k<=(d.end||d.date);
+const dayRange=(x,z,o={month:'long',day:'numeric'})=>!z||z===x?fmt(x,o):fmt(x,o)+' to '+fmt(z,o);
+/* ---------- blocked time: when customers cannot book. Returns [block, start, end] for one day, in minutes. ---------- */
+const DAYLONG=1440;
+const daysApart=(x,z)=>Math.round((dt(z)-dt(x))/864e5);
+function blockParts(x,date){
+  const n=daysApart(x.date,x.end||x.date),out=[];
+  for(let k=0;k<=n;k++){const o=plus(date,-k);if(o<x.date||x.skip?.includes(o))continue;
+    if(x.repeat==='day'||(x.repeat==='week'?dt(o).getDay()===dt(x.date).getDay():o===x.date)){const s=k?0:x.t,e=k<n?DAYLONG:x.to??x.t+x.mins;if(e>s)out.push([x,s,e,o])}}
+  return out;
+}
+const blocksOn=(slug,date)=>S.blocks.filter(x=>x.slug===slug).flatMap(x=>blockParts(x,date));
+const hoursOn=(b,date)=>{const x=b.days.find(d=>inDays(d,date));return x?x.h:b.hours[dt(date).getDay()]};
 /* A slot is open when the shop has room for the whole visit, clean-up included. */
 function taken(slug,date,skip,mode){
   const out=[],b=branchOf(slug),c=b.clean;
@@ -336,7 +369,7 @@ function clash(b,date,t,m,skip,mode){
 function roomAt(b,date,t,m,skip,mode){
   const h=hoursOn(b,date); if(!h||t<h[0]||t+m>h[1])return false;
   if(b.lunch&&hits(t,m,720,60))return false;
-  if(S.blocks.some(x=>x.slug===b.slug&&x.date===date&&hits(t,m,x.t,x.mins)))return false;
+  if(blocksOn(b.slug,date).some(([,s,e])=>hits(t,m,s,e-s)))return false;
   return !clash(b,date,t,m,skip,mode);
 }
 /* Start times are offered every 30 minutes. */
@@ -405,7 +438,7 @@ function sampleDay(){
   [[M,540,'s1',p('Peanut','Dog','Beagle','Male'),c('Pat','pat'),'done',1],[M,630,'s2',p('Mocha','Dog','Shih Tzu','Female'),{name:'Sample Customer Bea',email:'bea@example.com',mobile:'0900 000 0202'},'',0],[C,600,'s1',p('Nala','Cat','Persian','Female'),c('Noel','noel1'),'noshow',0],[C,780,'s2',p('Simba','Dog','Poodle','Male'),c('Sam','samuel'),'',0],[M,840,'s1',p('Max','Dog','Pug','Male'),c('Max','maxine12'),'',0]].forEach(([slug,t,sv,pet,cust,st,deal],n)=>{
     const b=sh.branches.find(x=>x.slug===slug),v=b?.services.find(x=>x.id===sv);if(!v||!roomAt(b,today(),t,v.mins))return;
     const past=at(today(),t+v.mins)<Date.now(),i={id:'d'+today().replace(/-/g,'')+n,ref:pre(sh)+'-'+(++S.n),slug,date:today(),t,svc:{...v},adds:[],kg:'s',mins:v.mins,pet,cust,how:n===4?'Phone':'Online',base:n===4?'':'QR Ph',status:past&&st||'booked'};
-    if(deal&&sh.promos[0])i.promo={code:sh.promos[0].code,pct:sh.promos[0].pct,off:Math.round(v.small*sh.promos[0].pct/100)};
+    if(deal&&sh.promos[0]){const x=sh.promos[0];i.promo={code:x.code,pct:x.pct,amt:x.amt||0,off:offFrom(v.small,x)}}
     if(i.status==='done')Object.assign(i,{size:'Big',knots:'None',extra:v.big-v.small,extraBy:'cash',note:''});
     S.bookings.push(i);link(i)});
 }
@@ -458,7 +491,7 @@ const mustCall=(b,p)=>p.kg==='o'||b.noBite&&p.pet.bite==='Yes';
 const ready=p=>p.svc&&p.t!=null&&p.pet.name&&(p.pet.told||p.pet.vax)&&!mustCall(branchOf(S.draft.slug),p);
 const weights=b=>[['s',`Up to ${b.kgS} kg`],['b',`${b.kgS} to ${b.kgB} kg`],...(b.kgMax?[['x',`${b.kgB} to ${b.kgMax} kg`],['o',`Over ${b.kgMax} kg`]]:[['x',`Over ${b.kgB} kg`]]),['n','Not sure']];
 const mapLink=b=>/^https?:\/\//i.test(b.map)?`<a href="${esc(b.map)}" target="_blank" rel="noopener noreferrer">Open the map</a><br>`:'';
-const grossOf=(b,p)=>onl({svc:svcOf(b,p),adds:addsOf(b,p)}), offOf=(b,p,deal)=>deal?Math.round(grossOf(b,p)*deal.pct/100):0;
+const grossOf=(b,p)=>onl({svc:svcOf(b,p),adds:addsOf(b,p)}), offOf=(b,p,deal,n=0)=>offFrom(grossOf(b,p),deal,n);
 const timeNeed=(b,p)=>`Your visit takes ${len(needs(b,p))}`;
 const done=()=>S.draft.pets.filter(ready);
 const svcOf=(b,p)=>b.services.find(x=>x.id===p.svc&&!x.hide);
@@ -524,8 +557,8 @@ const shopCard=slug=>{const b=branchOf(slug);return `<h2>${esc(title(slug))}</h2
 const roomy=(slug,head,body,links)=>wideOn()?wideWrap(slug,0,split(body,shopCard(slug)),links):wrap(head,body,'phone');
 /* The box that stays beside every step. */
 function sumBox(b,l,deal,drop){
-  const d=S.draft,gross=l.reduce((n,p)=>n+grossOf(b,p),0),off=l.reduce((n,p)=>n+offOf(b,p,deal),0);
-  return `<h2>Your booking</h2>${l.map(p=>`<div class="stack tight"><p>${p.pet.name?`<strong>${esc(p.pet.name)}</strong>, `:''}<strong>${esc(svcOf(b,p).name)}</strong>${addsOf(b,p).map(x=>'<br>'+esc(x.name)).join('')}</p><p>${p.t==null?'<span class="muted">No time chosen yet</span>':fmt(p.date)+', '+clock(p.t)+'<br>'+len(needs(b,{...p,kg:p.kg||'n'}))}</p><div>${line('Base price',peso(svcOf(b,p).small))}${addsOf(b,p).map(x=>line(esc(x.name),peso(x.price))).join('')}</div>${drop&&l.length>1?`<div>${act('dropPet','Remove '+esc(p.pet.name),'link',`data-i="${d.pets.indexOf(p)}"`)}</div>`:''}</div>`).join('<hr>')}<div>${off?line(`Promo ${esc(deal.code)}, ${deal.pct}% off`,'less '+peso(off)):''}${line('Pay now',peso(gross-off),'total')}</div>`;
+  const d=S.draft,gross=l.reduce((n,p)=>n+grossOf(b,p),0),off=l.reduce((n,p,i)=>n+offOf(b,p,deal,i),0);
+  return `<h2>Your booking</h2>${l.map(p=>`<div class="stack tight"><p>${p.pet.name?`<strong>${esc(p.pet.name)}</strong>, `:''}<strong>${esc(svcOf(b,p).name)}</strong>${addsOf(b,p).map(x=>'<br>'+esc(x.name)).join('')}</p><p>${p.t==null?'<span class="muted">No time chosen yet</span>':fmt(p.date)+', '+clock(p.t)+'<br>'+len(needs(b,{...p,kg:p.kg||'n'}))}</p><div>${line('Base price',peso(svcOf(b,p).small))}${addsOf(b,p).map(x=>line(esc(x.name),peso(x.price))).join('')}</div>${drop&&l.length>1?`<div>${act('dropPet','Remove '+esc(p.pet.name),'link',`data-i="${d.pets.indexOf(p)}"`)}</div>`:''}</div>`).join('<hr>')}<div>${off?line(`Promo ${esc(deal.code)}, ${offText(deal)}`,'less '+peso(off)):''}${line('Pay now',peso(gross-off),'total')}</div>`;
 }
 /* The pets in the box: the finished ones, and the one being booked now. */
 const inBox=b=>S.draft.pets.filter((p,i)=>svcOf(b,p)&&(i===S.draft.i||ready(p)));
@@ -553,16 +586,23 @@ function freeWeek(b){
   return `${head}${l.some(x=>x.length)?'':'<p class="hd"><strong>No available times this week.</strong></p>'}<div class="wk" style="--hours:${H}"><div class="ax" aria-hidden="true">${Array.from({length:H+1},(_,i)=>`<span style="top:${100*i/H}%">${ck(from+i*60)}</span>`).join('')}</div>${days.map((k,i)=>`<div class="wd ${k===today()?'now':''}"><div class="wh">${fmt(k,{weekday:'short'})} <strong>${dt(k).getDate()}</strong></div><div class="wb">${l[i].map(x=>`<button type="button" class="free ${x.e-x.t<45?'tiny':''}" data-act="want" data-d="${k}" data-t="${x.t}" aria-label="${fmt(k)}, ${clock(x.t)} to ${clock(x.e)}" style="top:${pc(x.t)}%;height:${pc(x.e)-pc(x.t)}%">${ck(x.t)}${x.e-x.t<75?'':'<br>to '+ck(x.e)}</button>`).join('')}</div></div>`).join('')}</div>`;
 }
 /* Shop photos: the customer moves them with the arrows or by swiping. They never move by themselves. */
-const arrow=(n,t,d)=>`<button type="button" class="arr" data-act="pic" data-n="${n}" aria-label="${t}"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="${d}"/></svg></button>`;
-const carousel=l=>`<div class="pics" role="group" aria-label="Shop photos">${arrow(-1,'Previous photos','M14 3 L6 11 L14 19')}<div class="track" tabindex="0" role="group" aria-label="Photos">${l.length?l.map((x,i)=>img(x,'Shop photo '+(i+1),'')).join(''):[1,2,3,4,5].map(i=>`<div class="ph">Photo ${i}</div>`).join('')}</div>${arrow(1,'Next photos','M8 3 L16 11 L8 19')}<div class="dots"></div></div>`;
-function picSpot(back){
-  const k=$('.track');if(!k)return;const w=k.clientWidth+10,n=Math.max(1,Math.round((k.scrollWidth+10)/w+.49)),max=k.scrollWidth-k.clientWidth;
-  if(back)k.scrollLeft=(ui.pic||0)*w;
-  const i=max<2?0:k.scrollLeft>=max-2?n-1:Math.min(n-1,Math.round(k.scrollLeft/w)),[a,z]=document.querySelectorAll('.arr');ui.pic=i;
-  k.parentNode.classList.toggle('few',max<2);a.disabled=k.scrollLeft<2;z.disabled=k.scrollLeft>=max-2;
-  const o=$('.dots');if(o.children.length!==n)o.innerHTML=Array.from({length:n},(_,x)=>`<button type="button" data-act="pic" data-i="${x}" aria-label="Photo ${x+1} of ${n}"></button>`).join('');
-  [...o.children].forEach((e,x)=>x===i?e.setAttribute('aria-current','true'):e.removeAttribute('aria-current'));
+/* Shop photos change by themselves, in order, every 5 seconds. They wait while someone points at or touches them. */
+const carousel=l=>{const all=l.length?l.map((x,i)=>img(x,'Shop photo '+(i+1),'')):[1,2,3,4,5].map(i=>`<div class="ph">Photo ${i}</div>`);ui.pic=Math.min(ui.pic||0,all.length-1);
+  return `<div class="pics ${all.length<2?'few':''}" role="group" aria-label="Shop photos"><div class="track">${all.join('')}</div><div class="dots">${all.map((_,i)=>`<button type="button" data-act="pic" data-i="${i}" aria-label="Photo ${i+1} of ${all.length}"></button>`).join('')}</div></div>`};
+const PIC_TIME=5000,calm=matchMedia('(prefers-reduced-motion:reduce)');let picTimer=0,picHold=false;
+function showPic(n){
+  const k=$('.track');clearTimeout(picTimer);if(!k){picHold=false;return}const l=[...k.children];ui.pic=(n+l.length)%l.length;
+  l.forEach((x,i)=>x.classList.toggle('on',i===ui.pic));$$('.dots button').forEach((x,i)=>i===ui.pic?x.setAttribute('aria-current','true'):x.removeAttribute('aria-current'));
+  if(l.length>1&&!picHold&&!calm.matches&&!document.hidden)picTimer=setTimeout(()=>showPic(ui.pic+1),PIC_TIME);
 }
+const holdPics=on=>{if(on!==picHold){picHold=on;showPic(ui.pic||0)}};
+document.addEventListener('mouseover',e=>{if(!matchMedia('(hover:hover)').matches)return;holdPics(!!e.target.closest?.('.track'))});
+document.documentElement.addEventListener('mouseleave',()=>holdPics(false));
+let swipeX=null;
+document.addEventListener('touchstart',e=>{if(e.target.closest('.track')){swipeX=e.touches[0].clientX;holdPics(true)}},{passive:true});
+document.addEventListener('touchend',e=>{if(swipeX==null)return;const d=e.changedTouches[0].clientX-swipeX;swipeX=null;picHold=false;showPic((ui.pic||0)+(d<-40?1:d>40?-1:0))});
+document.addEventListener('touchcancel',()=>{swipeX=null;holdPics(false)});
+document.addEventListener('visibilitychange',()=>showPic(ui.pic||0));calm.addEventListener('change',()=>showPic(ui.pic||0));
 const openHours=b=>{const h=hoursHtml(b);return DAYS.reduce((x,d)=>x.replace(new RegExp('\\b'+d.slice(0,3)+'\\b','g'),d),h).replace('>','><b>Open</b> ')};
 function shopHome(slug,shut){
   const b=branchOf(slug),s=shopOf(slug),W=wideOn(),l=b.services.filter(x=>!x.hide),from=x=>new Set([x.small,x.big,x.xl]).size>1||x.some||x.heavy?'<small>from</small> ':'',
@@ -609,7 +649,6 @@ function wideDetails(slug,samples){
 /* Typed text stays when the window changes between the phone and the computer layout. */
 const grab=()=>$$('#app input[id],#app textarea,#app select,#app .edit').filter(e=>!['file','password'].includes(e.type)).map(e=>[e.id,e.isContentEditable?e.innerHTML:/radio|checkbox/.test(e.type)?e.checked:e.value]);
 const put=l=>l.forEach(([i,v])=>{const e=document.getElementById(i);if(!e)return;if(e.isContentEditable)e.innerHTML=clean(v);else if(typeof v==='boolean')e.checked=v;else if(!e.dataset.breeds)e.value=v;else{e.value=v;fillBreeds(e)}});
-addEventListener('resize',()=>picSpot(true));document.addEventListener('scroll',e=>{if(e.target.className==='track')picSpot()},true);
 WIDE.addEventListener('change',()=>{if(branchOf(route()[0])||['booking','move','choose'].includes(route()[0])){const l=grab().filter(([i])=>!/^(wkg|kg-|svc-|add-)/.test(i));ui.cweek=null;render();put(l)}});
 /* ---------- messages: everything stays inside the website ----------
    A thread belongs to a shop, or to a groomer who asked for a demo and has no login yet. */
@@ -619,19 +658,19 @@ const chatName=c=>c.shop?S.shops.find(s=>s.id===c.shop)?.name||'Shop':c.name;
 const bubbles=(c,mine)=>c.items.map(x=>`<div class="bub ${x.from===mine?'me':''}"><strong>${x.from===mine?'You':x.from==='us'?'<span class="brand"></span>':esc(chatName(c))}</strong> <span class="small muted">${when(x.at)}</span><p class="pre">${esc(x.text)}</p></div>`).join('')||'<p class="muted">No messages yet.</p>';
 const chatForm=(c,from)=>{const t=ui.msg?.id===c.id&&ui.msg.from===from?ui.msg.text:'';return `<form class="stack" data-form="chat" data-id="${esc(c.id)}" data-from="${from}">${area('mtext','Your message',t,'required maxlength="2000"')}<div><button>Send</button></div></form>`};
 function messagesPage(id){
-  const s=S.shops.find(x=>x.id===id);if(!s)return notFound();const c=chatOf(s);c.newShop=false;
+  const s=S.shops.find(x=>x.id===id);if(!s)return notFound();const c=chatOf(s);c.newShop=false;readNotes(s.id,n=>n.kind==='message');
   return wrap(ownerTop(s,'Messages'),`<div>${h1('Messages')}<p>Ask us anything about your shop or your plan.</p></div><div class="stack" style="max-width:760px"><div class="chat">${bubbles(c,'shop')}</div>${chatForm(c,'shop')}</div><div class="soft"><strong>Demo:</strong> <a href="#inbox--${esc(c.id)}">answer as the administrator</a></div>`);
 }
 const lastAt=c=>c.items.at(-1)?.at||0;
 function inboxPage(id){
-  const l=S.chats.filter(c=>c.items.length).sort((x,y)=>lastAt(y)-lastAt(x)),c=l.find(x=>x.id===id)||(WIDE.matches?l[0]:null);if(id&&!l.some(x=>x.id===id))return notFound();if(c)c.newUs=false;
+  const l=S.chats.filter(c=>c.items.length).sort((x,y)=>lastAt(y)-lastAt(x)),c=l.find(x=>x.id===id)||(WIDE.matches?l[0]:null);if(id&&!l.some(x=>x.id===id))return notFound();if(c){c.newUs=false;readNotes('',n=>n.chat===c.id)}
   const s=c?.shop&&S.shops.find(x=>x.id===c.shop);
   return wrap(adminTop('Messages'),`<div>${h1('Messages')}<p>From shops, and from groomers who request a demo.</p></div>${l.length?`<div class="inbox"><nav aria-label="Messages" class="stack" style="gap:8px">${l.map(x=>`<a href="#inbox--${esc(x.id)}" ${x===c?'aria-current="page"':''}><strong>${esc(chatName(x))}</strong>${x.newUs?' <b class="new">New</b>':''}<br><span class="cut">${x.shop?esc(x.items.at(-1).text):'Request a demo'}</span><br><span class="small">${x.shop?'Shop':esc(x.city)||'Demo'}, ${when(lastAt(x))}</span></a>`).join('')}</nav>
     ${c?`<section class="stack"><div class="row between"><h2>${esc(chatName(c))}</h2>${s?a('plan--'+s.id,'Open plan','alt'):a('new-shop','Add a shop','alt')}</div>${s?'':`<p class="soft">Request a demo<br><strong>${esc(c.person)}</strong><br>${[c.email,c.mobile,c.city].filter(Boolean).map(esc).join('<br>')}</p>`}<div class="chat">${bubbles(c,'us')}</div>${chatForm(c,'us')}${s?'':'<p class="muted">This groomer has no login yet, so your answer goes to their email.</p>'}</section>`:''}</div>`:'<p><strong>No messages yet.</strong></p>'}`);
 }
 const demoPage=()=>wrap(siteTop(),`${h1('Request a demo')}<p>Tell us how to reach you, and we will show you how it works.</p><p class="soft">This is a pretend form, so please use made-up details.</p><form class="stack" data-form="demo"><div class="two w">${f('dname','Your name','','required')}${f('dshop','Shop name','','required')}${f('demail','Email','','type="email" required placeholder="made-up@example.com"')}${f('dmob','Mobile number','','type="tel"')}</div>${f('dcity','City')}${area('dask','Anything you want to ask?','','maxlength="2000"')}<p class="muted">We use these details only to contact you about the demo.</p><div><button>Send request</button></div></form>`,'form');
 const demoSent=()=>wrap(siteTop(),`${h1('Thank you')}<p>We got your request. We will email you to set a time.</p><div class="row">${a('home','Back to home page')}${a('inbox','Demo: see it as the administrator','alt')}</div>`,'form');
-const hoursHtml=b=>`<span class="muted">${DAYS.map((x,i)=>[x,b.hours[i]]).filter(x=>x[1]).map(x=>x[0].slice(0,3)+' '+clock(x[1][0]).replace(':00','')+' to '+clock(x[1][1]).replace(':00','')).reduce((o,x)=>{const g=x.slice(4),l=o.at(-1);if(l&&l.g===g)l.b=x.slice(0,3);else o.push({a:x.slice(0,3),g});return o},[]).map(x=>(x.a==='Sun'&&x.b==='Sat'?'Every day':x.a+(x.b?' to '+x.b:''))+', '+x.g).join('<br>')}</span>${b.days.filter(x=>x.date>=today()&&x.date<=plus(today(),b.ahead)).map(x=>`<br><strong>${fmt(x.date,{month:'long',day:'numeric'})}:</strong> ${x.h?clock(x.h[0]).replace(':00','')+' to '+clock(x.h[1]).replace(':00',''):'Closed'}`).join('')}`;
+const hoursHtml=b=>`<span class="muted">${DAYS.map((x,i)=>[x,b.hours[i]]).filter(x=>x[1]).map(x=>x[0].slice(0,3)+' '+clock(x[1][0]).replace(':00','')+' to '+clock(x[1][1]).replace(':00','')).reduce((o,x)=>{const g=x.slice(4),l=o.at(-1);if(l&&l.g===g)l.b=x.slice(0,3);else o.push({a:x.slice(0,3),g});return o},[]).map(x=>(x.a==='Sun'&&x.b==='Sat'?'Every day':x.a+(x.b?' to '+x.b:''))+', '+x.g).join('<br>')}</span>${b.days.filter(x=>(x.end||x.date)>=today()&&x.date<=plus(today(),b.ahead)).map(x=>`<br><strong>${dayRange(x.date,x.end)}:</strong> ${x.h?clock(x.h[0]).replace(':00','')+' to '+clock(x.h[1]).replace(':00',''):'Closed'}`).join('')}`;
 function customer(slug,step){
   const b=branchOf(slug); if(!b)return notFound();
   const s=shopOf(slug); S.last=slug;
@@ -687,9 +726,9 @@ function customer(slug,step){
       <div class="row go"><button value="next">Continue</button><button class="alt" value="more">Add another pet</button></div></form>`,'phone');
   }
   const ps=done(); if(!ps.length){setTimeout(()=>go(base+'--details'));return ''}
-  const deal=step==='pay'?d.deal:promoFor(s,d.promo).p,gross=ps.reduce((x,q)=>x+grossOf(b,q),0),off=ps.reduce((x,q)=>x+offOf(b,q,deal),0),sum=gross-off,names=[...new Map(ps.map(q=>[q.svc,svcOf(b,q)])).values()];
-  const list=ps.map(q=>`<p><strong>${esc(q.pet.name)}</strong>, ${fmt(q.date)}, ${clock(q.t)}</p>${line(esc(svcOf(b,q).name)+', base price',peso(svcOf(b,q).small))}${addsOf(b,q).map(x=>line(esc(x.name),peso(x.price))).join('')}`).join('')+(off?line(`Promo ${esc(deal.code)}, ${deal.pct}% off`,'less '+peso(off)):'');
-  const promoForm=`<form class="stack tight" data-form="promo"><div class="row" style="align-items:end"><div style="flex:1 1 180px">${deal?f('pcode',`Promo code: ${deal.pct}% off added`,deal.code,'readonly'):f('pcode','Promo code',d.promo||'','autocomplete="off" maxlength="20"')}</div><button class="alt">${deal?'Remove':'Add'}</button></div>${!deal&&d.promo?`<p role="alert">${promoFor(s,d.promo).err.replace(/^[^.]*\./,'<strong>$&</strong>')}</p>`:''}${s.promos.length?`<p class="small muted">Demo codes: ${s.promos.map(x=>esc(x.code)+(endedCode(x)?' (ended)':!x.on?' (off)':earlyCode(x)?' (starts '+dayName(x.first,'short')+')':'')).join(', ')}</p>`:''}</form>`,agreeForm=`<form class="stack" data-form="agree" id="agreeform"><label class="check"><input type="checkbox" id="agree" required><span>${tickHtml(slug,tickOf(s))}</span></label>`;
+  const deal=step==='pay'?d.deal:promoFor(s,d.promo).p,gross=ps.reduce((x,q)=>x+grossOf(b,q),0),off=ps.reduce((x,q,i)=>x+offOf(b,q,deal,i),0),sum=gross-off,names=[...new Map(ps.map(q=>[q.svc,svcOf(b,q)])).values()];
+  const list=ps.map(q=>`<p><strong>${esc(q.pet.name)}</strong>, ${fmt(q.date)}, ${clock(q.t)}</p>${line(esc(svcOf(b,q).name)+', base price',peso(svcOf(b,q).small))}${addsOf(b,q).map(x=>line(esc(x.name),peso(x.price))).join('')}`).join('')+(off?line(`Promo ${esc(deal.code)}, ${offText(deal)}`,'less '+peso(off)):'');
+  const promoForm=`<form class="stack tight" data-form="promo"><div class="row" style="align-items:end"><div style="flex:1 1 180px">${deal?f('pcode',`Promo code: ${offText(deal)} added`,deal.code,'readonly'):f('pcode','Promo code',d.promo||'','autocomplete="off" maxlength="20"')}</div><button class="alt">${deal?'Remove':'Add'}</button></div>${!deal&&d.promo?`<p role="alert">${promoFor(s,d.promo).err.replace(/^[^.]*\./,'<strong>$&</strong>')}</p>`:''}${s.promos.length?`<p class="small muted">Demo codes: ${s.promos.map(x=>esc(x.code)+(endedCode(x)?' (ended)':!x.on?' (off)':earlyCode(x)?' (starts '+dayName(x.first,'short')+')':'')).join(', ')}</p>`:''}</form>`,agreeForm=`<form class="stack" data-form="agree" id="agreeform"><label class="check"><input type="checkbox" id="agree" required><span>${tickHtml(slug,tickOf(s))}</span></label>`;
   const note=`<p class="pre">${esc(noteNow(b,ps.some(q=>addsOf(b,q).length))).replace(/^[^.]*\./,'<strong>$&</strong>')}</p>`;
   if(W&&step==='prices')return wideWrap(slug,3,`<h1 tabindex="-1" class="sr">Prices and rules</h1>${split(`<div class="cols">${names.map(x=>`<section class="box stack tight"><h2>${esc(x.name)} prices</h2>${prices(x,b)}</section>`).join('')}<section class="box">${rules(b)}</section></div>${note}<div style="max-width:460px">${promoForm}</div>${agreeForm}</form>`,`${sumBox(b,ps,deal,true)}<button form="agreeform">Continue to payment</button>${act('morePet','Add another pet','alt')}${a(base+'--details','Back','alt')}`)}`);
   if(step==='prices')return wrap(head(base+'--pet'),`${h1('Prices and rules')}${names.map(x=>`<section><h2>${esc(x.name)}</h2>${prices(x,b)}</section>`).join('')}
@@ -725,7 +764,7 @@ const STATUS={booked:'Booked',started:'Grooming started',ready:'Ready to pick up
 function bookingPage(ref){
   const its=S.bookings.filter(b=>b.ref===ref); if(!its.length)return notFound();
   const b=branchOf(its[0].slug),paid=its.filter(i=>i.base==='QR Ph').reduce((n,i)=>n+onl(i),0),ok=its.some(i=>i.status==='booked');
-  const code=`<div class="box" style="text-align:center">Reference number<br><strong style="font-size:32px">${esc(ref)}</strong><br><div class="qr" style="width:130px;height:130px;padding:8px;font-size:12px;margin-top:10px"><i></i><i></i><i></i><span>Pretend code</span></div>Show this at the shop</div>`,main=`    ${its.map(i=>`<div class="box stack tight"><h2>${esc(i.pet.name)}, ${esc(full(i))}</h2><p>${fmt(i.date)}, ${clock(i.t)}</p>${i.status!=='booked'?`<p><strong>${STATUS[i.status]}</strong></p>`:''}
+  const code=`<div class="box" style="text-align:center">Reference number<br><strong class="refno">${esc(ref)}</strong><br>Tell us this number when you arrive.</div>`,main=`    ${its.map(i=>`<div class="box stack tight"><h2>${esc(i.pet.name)}, ${esc(full(i))}</h2><p>${fmt(i.date)}, ${clock(i.t)}</p>${i.status!=='booked'?`<p><strong>${STATUS[i.status]}</strong></p>`:''}
       ${i.req?`<p>You asked for <strong>${fmt(i.req.date)}, ${clock(i.req.t)}</strong>. Your time now is still yours until the shop answers.</p>`:''}
       <div>${i.status==='cancelled'?a('choose--'+i.id,'Pick a new time or a refund'):i.status==='booked'&&!i.req?a('move--'+i.id,'Reschedule','alt'):''}</div></div>`).join('')}
     ${ok&&b.msg?`<p><strong>From the shop:</strong> ${esc(b.msg)}</p>`:''}<p>${paid?'Paid '+peso(paid)+(its.some(i=>i.adds?.length)?' (base price and extras)':' (base price)')+(its[0].promo?', with promo '+esc(its[0].promo.code):'')+'.':'You will pay at the shop.'} ${esc(noteLater(b))}</p><p>${esc(b.address)}<br>${mapLink(b)}${esc(b.phone)}</p>${its[0].terms?`<div>${act('terms','Terms you agreed to','link',`data-ref="${esc(ref)}"`)}</div>`:''}`,other=`<div class="soft stack tight"><strong>Demo: see the other side</strong><div class="row">${act('seeCal',"Open the owner's calendar",'alt',`data-id="${its[0].id}"`)}${a('emails','See the emails sent','alt')}${its.some(i=>i.status==='booked'&&i.cust.email)?act('remind','See the reminder email','alt',`data-ref="${esc(ref)}"`):''}</div></div>`,t=h1(ok?'You are booked':'Your booking');
@@ -752,15 +791,44 @@ function choosePage(id){
   return roomy(b.slug,head,`${h1(i.late?'Your payment arrived late':'Your booking was cancelled')}<p>${i.late?'We got your '+peso(onl(i))+', but someone else took your time. Your money is safe. Pick a new time, or get a full refund.':'We are sorry. '+esc(title(b.slug))+' had to cancel.'}</p>${i.why?`<p>Reason: ${esc(i.why)}</p>`:''}
     <div class="soft">${esc(full(i))}, ${esc(i.pet.name)}<br>${fmt(i.date)}, ${clock(i.t)}<br>${pd?'Paid '+peso(onl(i)):'Nothing paid yet'}<br>Reference number ${esc(i.ref)}</div>${i.late||!pd?'':'<p><strong>What would you like to do?</strong></p>'}<div class="row go">${a('move--'+id,'Pick a new time')}${pd?act('refund','Get a full refund','alt',`data-id="${id}"`):''}</div>`);
 }
+const visitText=i=>fmt(i.date)+', '+clock(i.t)+'\n'+title(i.slug)+'\n'+full(i)+'\nReference number '+i.ref;
+/* ---------- notification bell ----------
+   Each note says what happened and where. Every login has its own read marks. Owners see every branch, staff see what they may open. */
+const NOTES={request:'Reschedule request',booking:'New booking',moved:'Booking rescheduled',cancel:'Booking cancelled',message:'New message',demo:'Demo request'};
+const noteKey=sid=>{const u=me();return !sid?'admin':u&&u.role!=='Admin'?u.id:'o:'+sid};
+function addNote(x){S.notes.unshift({id:'e'+Date.now()+'-'+S.notes.length,at:Date.now(),read:[],...x});S.notes.length=Math.min(S.notes.length,200)}
+/* mine: someone at the shop did it, so it is not news to them. */
+function notify(slug,kind,i,mine){const s=shopOf(slug),d=kind==='request'?i.req:i;addNote({shop:s.id,slug,kind,ref:i.id,text:i.pet.name+(kind==='request'||kind==='moved'?', to ':', ')+fmt(d.date)+', '+clock(d.t),day:i.date,read:mine&&me()?[me().id]:[]})}
+const doneReq=i=>S.notes.forEach(n=>{if(n.kind==='request'&&n.ref===i.id)n.done=true});
+function notesFor(sid){
+  if(!sid)return S.notes.filter(n=>n.admin);const u=me(),staff=u?.role==='Staff';
+  return S.notes.filter(n=>n.shop===sid&&!n.admin&&(!staff||n.slug===u.slug&&(n.kind==='booking'||can('manage'))));
+}
+const isNew=(n,k)=>!n.done&&!n.read.includes(k);
+const readNotes=(sid,test=()=>true)=>{const k=noteKey(sid);notesFor(sid).forEach(n=>{if(test(n)&&!n.read.includes(k))n.read.push(k)})};
+const ago=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/6e4)),d=daysApart(key(new Date(t)),today());return m<1?'Just now':m<60?plural(m,'minute')+' ago':d<1||m<360?plural(Math.floor(m/60),'hour')+' ago':d===1?'Yesterday':plural(d,'day')+' ago'};
+function bellBox(sid){
+  const k=noteKey(sid),l=notesFor(sid).sort((x,y)=>y.at-x.at),n=l.filter(x=>isNew(x,k)).length,s=sid&&S.shops.find(x=>x.id===sid),many=s&&me()?.role!=='Staff'&&s.branches.length>1;
+  return `<span class="bell" data-s="${esc(sid)}"><button type="button" data-act="bell" id="bellbtn" aria-expanded="${!!ui.bell}" aria-label="Notifications, ${n} unread"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V11a7 7 0 0 1 14 0v6l2 2H3z"/><path d="M10 22h4"/></svg>${n?`<strong>${n>99?'99+':n}</strong>`:''}</button>${ui.bell?`<div class="notes" role="region" aria-label="Notifications"><div class="row between"><h2>Notifications</h2>${n?act('readAll','Mark all as read','alt'):''}</div>${l.slice(0,20).map(x=>{const on=isNew(x,k),b=many&&x.slug&&branchOf(x.slug);return `<button type="button" data-act="note" data-id="${esc(x.id)}" class="${on?'new':''}"><span><b>${NOTES[x.kind]}</b>${on?'<span class="sr">, unread</span>':''}<br>${b?esc(b.name)+': ':''}${esc(x.text)}<br><small>${ago(x.at)}</small></span></button>`}).join('')||'<p>No notifications yet.</p>'}</div>`:''}</span>`;
+}
+const withBell=(links,sid)=>links.replace('<a href="#sign-out"',bellBox(sid)+'$&');
+const showBell=()=>{const b=$('.bell');if(b)b.outerHTML=bellBox(b.dataset.s)};
+/* Saved demos from before the bell get notes for what is already waiting. */
+function firstNotes(){
+  S.notes=[];const H=36e5,now=Date.now();
+  S.bookings.filter(i=>i.req&&i.status==='booked'&&branchOf(i.slug)).forEach((i,n)=>addNote({shop:shopOf(i.slug).id,slug:i.slug,kind:'request',ref:i.id,day:i.date,text:i.pet.name+', to '+fmt(i.req.date)+', '+clock(i.req.t),at:now-(n*15+20)*6e4}));
+  S.shops.forEach(s=>S.bookings.filter(i=>i.how==='Online'&&i.status==='booked'&&i.date>today()&&!i.req&&s.branches.some(b=>b.slug===i.slug)).slice(-2).forEach((i,n)=>addNote({shop:s.id,slug:i.slug,kind:'booking',ref:i.id,day:i.date,text:i.pet.name+', '+fmt(i.date)+', '+clock(i.t),at:now-(n*3+1)*H})));
+  S.chats.forEach(c=>{const x=c.items.filter(z=>z.from==='shop').at(-1),y=c.items.at(-1);if(x)addNote({admin:true,kind:c.shop?'message':'demo',chat:c.id,text:chatName(c)+(c.shop?': '+x.text:c.city?', '+c.city:''),at:x.at,read:c.newUs?[]:['admin']});if(c.shop&&c.newShop&&y.from==='us')addNote({shop:c.shop,kind:'message',text:'We answered you: '+y.text,at:y.at})});
+}
 /* ---------- shop owner pages ---------- */
 const owner=(slug,on)=>{const s=shopOf(slug),n='Requests ('+S.bookings.filter(b=>b.slug===slug&&b.req&&b.status==='booked').length+')',staff=me()?.role==='Staff';
-  return top(esc(title(slug)),nav([!staff&&['owner--'+s.id,'All branches'],staff&&can('dash')&&['dashboard--'+s.id,'Dashboard'],['calendar--'+slug,'Calendar'],can('checkin')&&['check-in--'+slug,'Check in'],can('manage')&&['requests--'+slug,n],staff&&can('list')&&['customers--'+s.id,'Customers'],!staff&&['list--'+slug,'Bookings'],!staff&&['setup--'+slug+'--business','Settings'],['sign-out','Log out']].filter(Boolean),on==='Requests'?n:on))};
+  return top(esc(title(slug)),withBell(nav([!staff&&['owner--'+s.id,'All branches'],staff&&can('dash')&&['dashboard--'+s.id,'Dashboard'],['calendar--'+slug,'Calendar'],can('checkin')&&['check-in--'+slug,'Check in'],can('manage')&&['requests--'+slug,n],staff&&can('list')&&['customers--'+s.id,'Customers'],!staff&&['list--'+slug,'Bookings'],!staff&&['setup--'+slug+'--business','Settings'],['sign-out','Log out']].filter(Boolean),on==='Requests'?n:on),s.id))};
 const count=(slug,from,to)=>S.bookings.filter(b=>b.slug===slug&&live(b)&&b.date>=from&&b.date<=to).length;
 const stats=slug=>{const m=monday(today()),d=new Date(),y=key(new Date(d.getFullYear(),d.getMonth(),1)),z=key(new Date(d.getFullYear(),d.getMonth()+1,0));return `<div class="stat"><div>Bookings this week<strong>${count(slug,m,plus(m,6))}</strong></div><div>Bookings this month<strong>${count(slug,y,z)}</strong></div></div>`};
 /* Messages from the platform that the owner must see on every page. */
 const ownerNote=s=>[isOver(s)&&`You use more than your plan includes: ${['login','branch'].filter(k=>overBy(s,k)).map(k=>`${used(s,k)} of ${limit(s,k)} ${k==='login'?'logins':'branches'}`).join(', ')}. ${s.overUntil>=today()?'Please fix this by '+long(s.overUntil)+'.':'The 14 days are over, so we will contact you.'} Everyone can still log in and all bookings stay.`,s.paused?'New online bookings are stopped for now. Paid bookings stay.':s.due<today()&&`Your payment was due ${long(s.due)}. ${graceEnd(s)>=today()?'We may stop new bookings after '+long(graceEnd(s))+'.':'We may stop new bookings at any time.'}`].filter(Boolean).map(t=>`<p><strong>${t}</strong> <a href="#your-plan--${esc(s.id)}">See your plan</a></p>`).join('');
-const ownerTop=(s,on)=>{const n=ownerNote(s);return top(esc(s.name),nav([['dashboard--'+s.id,'Dashboard'],['owner--'+s.id,'Branches'],['bookings--'+s.id,'Bookings'],['customers--'+s.id,'Customers'],['staff--'+s.id,'Staff'],['setup--'+s.branches[0].slug+'--business','Settings'],['your-plan--'+s.id,'Your plan'],['messages--'+s.id,chatOf(s).newShop?'Messages (1)':'Messages'],['sign-out','Log out']],on==='Messages'&&chatOf(s).newShop?'Messages (1)':on))+(n?`<div class="bar" role="status">${n}</div>`:'')};
-const adminTop=on=>{const n=S.chats.filter(c=>c.newUs).length,t='Messages'+(n?' ('+n+')':'');return top('System administrator',nav([['default-plan','Default plan'],['admin','Shops'],['all-bookings','Bookings'],['inbox',t],['sign-out','Log out']],on==='Messages'?t:on))};
+const ownerTop=(s,on)=>{const n=ownerNote(s);return top(esc(s.name),withBell(nav([['dashboard--'+s.id,'Dashboard'],['owner--'+s.id,'Branches'],['bookings--'+s.id,'Bookings'],['customers--'+s.id,'Customers'],['staff--'+s.id,'Staff'],['setup--'+s.branches[0].slug+'--business','Settings'],['your-plan--'+s.id,'Your plan'],['messages--'+s.id,chatOf(s).newShop?'Messages (1)':'Messages'],['sign-out','Log out']],on==='Messages'&&chatOf(s).newShop?'Messages (1)':on),s.id))+(n?`<div class="bar" role="status">${n}</div>`:'')};
+const adminTop=on=>{const n=S.chats.filter(c=>c.newUs).length,t='Messages'+(n?' ('+n+')':'');return top('System administrator',withBell(nav([['default-plan','Default plan'],['admin','Shops'],['all-bookings','Bookings'],['inbox',t],['sign-out','Log out']],on==='Messages'?t:on),''))};
 const linkText=slug=>`<span style="overflow-wrap:anywhere">yoursite.com/book?shop=${esc(slug)}</span>`;
 function ownerPage(id){
   const s=S.shops.find(x=>x.id===id); if(!s)return notFound();
@@ -857,10 +925,10 @@ function custFile(s){
 function deskPage(slug){
   const b=branchOf(slug);if(!b)return notFound();S.last=slug;const l=S.bookings.filter(i=>i.slug===slug&&i.date===today()&&live(i)).sort((x,y)=>x.t-y.t),next=l.find(i=>i.status==='booked'),hit=ui.desk?.slug===slug?ui.desk.ids.map(item).filter(Boolean):[];
   const row=(i,main)=>`<div class="line" style="align-items:center"><span><strong>${i.date===today()?'':fmt(i.date,{month:'short',day:'numeric'})+', '}${clock(i.t)}</strong><br>${esc(i.pet.name)}, ${esc(full(i))}<br><span class="small muted">${esc(i.ref)}${can('contact')?', '+esc(i.cust.name):''}</span></span><span class="row" style="justify-content:flex-end">${i.status==='booked'?a('checkin--'+i.id,'Check in',main?'':'alt')+(at(i.date,i.t)<Date.now()?act('noshow','Mark as no-show','link',`data-id="${i.id}"`):''):['started','ready','declined'].includes(i.status)?a('checkin--'+i.id,stateOf(i),'alt'):stateOf(i)}</span></div>`;
-  return wrap(owner(slug,'Check in'),`<div class="row between"><div>${h1('Check in')}<p>Scan the customer's QR code, or search.</p></div>${can('manage')?act('walkIn','Add a walk-in','alt'):''}</div>
-    <div class="cols"><section class="box stack"><h2>Find the booking</h2><div class="soft" style="text-align:center;padding:34px 16px;border:2px dashed var(--line)"><p style="margin:auto">Camera</p>${next?`<div>${act('scan','Demo: pretend to scan '+esc(next.pet.name)+"'s code",'link',`data-id="${next.id}"`)}</div>`:''}</div>
-      <form class="row" data-form="desk" data-id="${esc(slug)}" style="align-items:end"><div style="flex:1 1 220px">${f('dq2',can('contact')?'Or type a name or reference number':'Or type a pet name or reference number',ui.desk?.slug===slug?ui.desk.q:'','required autocomplete="off"')}</div><button>Find</button></form>
-      ${ui.desk?.slug===slug?hit.length?`<div><strong>${plural(hit.length,'booking')} found</strong>${hit.map(i=>row(i,true)).join('')}</div>`:'<p role="status"><strong>No booking found at this branch.</strong> Check the spelling, or add a walk-in.</p>':''}</section>
+  return wrap(owner(slug,'Check in'),`<div class="row between"><div>${h1('Check in')}<p>Type the reference number, or pick the pet from today's list.</p></div>${can('manage')?act('walkIn','Add a walk-in','alt'):''}</div>
+    <div class="cols"><section class="box stack"><h2>Find the booking</h2>
+      <form class="row" data-form="desk" data-id="${esc(slug)}" style="align-items:end"><div style="flex:1 1 220px">${f('dq2','Reference number',ui.desk?.slug===slug?ui.desk.q:'',`required autocomplete="off" autocapitalize="characters" placeholder="${esc(pre(shopOf(slug)))}-1005"`)}</div><button>Find</button></form><p>The customer has this number in their email. It starts with ${esc(pre(shopOf(slug)))}.</p>${next?`<p class="small muted">Demo: try ${esc(next.ref)}.</p>`:''}
+      ${ui.desk?.slug===slug?hit.length?`<div><strong>${plural(hit.length,'booking')} found</strong>${hit.map(i=>row(i,true)).join('')}</div>`:'<p role="status"><strong>No booking at this branch has that number.</strong> Check the number, or pick the pet from the list of today.</p>':''}</section>
     <section class="box stack"><h2>Today at ${esc(b.name)}</h2><div>${l.map(i=>row(i,i===next)).join('')||'<p>No bookings today.</p>'}</div></section></div>`);
 }
 /* ---------- the owner's plan ---------- */
@@ -880,16 +948,16 @@ function calendarPage(slug){
   g+=`<div>${Array.from({length:to-from},(_,i)=>`<div class="hr">${clock((from+i)*60).replace(':00','')}</div>`).join('')}</div>`;
   for(let i=0;i<7;i++){
     const k=plus(w,i),h=hoursOn(b,k); c=h?'':'<span class="shut">Closed</span>';
-    for(let t=from*60;t<to*60;t+=60){const shut=!h||t<h[0]||t>=h[1]||(b.lunch&&t===720);c+=!shut&&!can('manage')?'<span class="cell"></span>':shut?`<span class="cell off">${h&&b.lunch&&t===720?'Break':''}</span>`:`<button type="button" class="cell" data-act="cell" data-d="${k}" data-t="${t}" aria-label="${fmt(k)}, ${clock(t)}, add a booking or close this time"></button>`}
-    const evs=[...S.bookings.filter(x=>x.slug===slug&&live(x)&&x.date===k).map(x=>({x,t:x.t,m:durOf(x)})),...S.bookings.filter(x=>x.slug===slug&&live(x)&&x.req?.date===k).map(x=>({x,t:x.req.t,m:durOf(x),wait:1})),...S.blocks.filter(x=>x.slug===slug&&x.date===k).map(x=>({bl:x,t:x.t,m:x.mins}))].sort((p,q)=>p.t-q.t);
+    for(let t=from*60;t<to*60;t+=60){const shut=!h||t<h[0]||t>=h[1]||(b.lunch&&t===720);c+=!shut&&!can('manage')?'<span class="cell"></span>':shut?`<span class="cell off">${h&&b.lunch&&t===720?'Break':''}</span>`:`<button type="button" class="cell" data-act="cell" data-d="${k}" data-t="${t}" aria-label="${fmt(k)}, ${clock(t)}, add a booking or block this time"></button>`}
+    const evs=[...S.bookings.filter(x=>x.slug===slug&&live(x)&&x.date===k).map(x=>({x,t:x.t,m:durOf(x)})),...S.bookings.filter(x=>x.slug===slug&&live(x)&&x.req?.date===k).map(x=>({x,t:x.req.t,m:durOf(x),wait:1})),...(h?blocksOn(slug,k):[]).map(([x,s,e,o])=>{const q=Math.max(s,h[0]);return{bl:x,o,t:q,m:Math.min(e,h[1])-q}}).filter(e=>e.m>0)].sort((p,q)=>p.t-q.t);
     const lanes=[];evs.forEach(e=>{let l=lanes.findIndex(z=>z<=e.t);if(l<0)l=lanes.length;e.c=e.bl?0:b.clean;lanes[l]=e.t+e.m+e.c;e.l=l});
     c+=evs.map(e=>{const n=evs.filter(z=>hits(z.t,z.m+z.c,e.t,e.m+e.c)).reduce((q,z)=>Math.max(q,z.l+1),1),side=`left:calc(${100*e.l/n}% + 2px);width:calc(${100/n}% - 4px)`,st=`top:${(e.t-from*60)*H+1}px;height:${Math.max(20,e.m*H-3)}px;${side}`;
-      return e.bl?`<button type="button" class="ev block" style="${st}" ${can('manage')?'':'disabled'} data-act="unblock" data-id="${esc(e.bl.id)}"><strong>Closed</strong></button>`:`<button type="button" class="ev ${ui.sel===e.x.id?'sel':''} ${e.wait?'wait':''} ${['ready','done','noshow'].includes(e.x.status)?'past':''} ${e.m<30?'thin':''}" style="${st}" data-act="open" data-id="${e.x.id}"><strong>${esc(e.x.pet.name)}</strong>${e.wait?'Asked for this time':esc(full(e.x))+(e.x.how!=='Online'?' ('+e.x.how+')':'')}</button>${e.c>=10?`<span class="clean" style="top:${(e.t+e.m-from*60)*H-2}px;height:${e.c*H}px;${side}">Clean-up</span>`:''}`}).join('');
+      return e.bl?`<button type="button" class="ev block" style="${st}" ${can('manage')?'':'disabled'} data-act="unblock" data-id="${esc(e.bl.id)}" data-d="${e.o}"><strong>Blocked</strong>${esc(e.bl.why||'')}</button>`:`<button type="button" class="ev ${ui.sel===e.x.id?'sel':''} ${e.wait?'wait':''} ${['ready','done','noshow'].includes(e.x.status)?'past':''} ${e.m<30?'thin':''}" style="${st}" data-act="open" data-id="${e.x.id}"><strong>${esc(e.x.pet.name)}</strong>${e.wait?'Asked for this time':esc(full(e.x))+(e.x.how!=='Online'?' ('+e.x.how+')':'')}</button>${e.c>=10?`<span class="clean" style="top:${(e.t+e.m-from*60)*H-2}px;height:${e.c*H}px;${side}">Clean-up</span>`:''}`}).join('');
     g+=`<div class="col ${h?'':'off'}">${c}</div>`;
   }
   return wrap(owner(slug,'Calendar'),`<div class="row between">${stats(slug)}<form class="row" data-form="find"><label for="find" class="small">Reference number</label><input id="find" name="find" placeholder="${esc(pre(shopOf(slug)))}-1005" style="width:140px" required><button class="alt">Find</button></form></div>
-    <div class="row between">${h1(fmt(w,{month:'long',day:'numeric'})+' to '+fmt(plus(w,6),{month:'long',day:'numeric',year:'numeric'}))}<div class="row">${act('week','Last week','alt','data-n="-7"')}${act('week','Today','alt','data-n="0"')}${act('week','Next week','alt','data-n="7"')}${can('manage')?act('blockDay','Close a time','alt')+act('addBooking','Add booking'):''}</div></div>
-    <p class="muted">Tap a booking to open it${can('manage')?', or an empty hour to add a booking or close it':''}.</p><div class="scroll" id="calbox"><div class="cal">${g}</div></div>`);
+    <div class="row between">${h1(fmt(w,{month:'long',day:'numeric'})+' to '+fmt(plus(w,6),{month:'long',day:'numeric',year:'numeric'}))}<div class="row">${act('week','Last week','alt','data-n="-7"')}${act('week','Today','alt','data-n="0"')}${act('week','Next week','alt','data-n="7"')}${can('manage')?act('blockDay','Block time','alt')+act('addBooking','Add booking'):''}</div></div>
+    <p class="muted">Tap a booking to open it${can('manage')?', or an empty hour to add a booking or block it. Tap a blocked time to change or remove it':''}.</p><div class="scroll" id="calbox"><div class="cal">${g}</div></div>`);
 }
 function bookingDialog(id,ro){
   const i=item(id),p=i.pet; ui.sel=id;
@@ -912,9 +980,41 @@ function fillTimes(){
   if(d===today()&&!l.some(x=>String(x.t)===String(want))){const now=new Date(),x=l.find(x=>x.t>=now.getHours()*60+now.getMinutes()-30);if(x)s.value=x.t}
   S.formHold=s.value?{slug:b.slug,date:d,t:+s.value,m,until:Date.now()+6e5}:null;save();
 }
-function blockDialog(slug,date,t){
-  const b=branchOf(slug);
-  openDlg(`<form class="stack" data-form="block" data-id="${slug}"><h2>Close a time</h2><p>Customers cannot book this time.</p>${f('bdate','Date',date||today(),`type="date" required min="${today()}"`)}${sel('btime','Time',[['all','Whole day'],...Array.from({length:14},(_,i)=>[(i+7)*60,clock((i+7)*60)+' to '+clock((i+8)*60)])],t??'all')}<p class="err" id="berr" role="alert"></p><div class="row"><button>Close this time</button>${act('close','Go back','link')}</div></form>`);
+/* ---------- block time. ui.bd holds what is typed until it is saved. ---------- */
+const REPEATS=[['','Does not repeat'],['day','Every day'],['week','Every week']];
+const blockEnd=d=>{const l=blockTimes(branchOf(d.slug));d.end=d.date;d.to=Math.min(d.t+60,Math.max(l.at(-1),d.t+30))};
+function blockTimes(b,...more){const h=[...b.hours,...b.days.map(d=>d.h)].filter(Boolean),lo=Math.min(540,...h.map(x=>x[0])),hi=Math.max(1020,...h.map(x=>x[1])),l=[];for(let t=lo;t<=hi;t+=30)l.push(t);return [...new Set([...l,...more])].sort((x,y)=>x-y)}
+const timeText=t=>t===DAYLONG?'12:00 AM (midnight)':clock(t);
+const blockWhen=x=>{const z=x.end||x.date,to=x.to??x.t+x.mins,one=z===x.date;return x.repeat?(x.repeat==='day'?'Every day':'Every '+fmt(x.date,{weekday:'long'}))+(x.all?', all day':', '+(one?clock(x.t)+' to '+timeText(to):'from '+clock(x.t)+' to '+fmt(z,{weekday:'long'})+', '+timeText(to)))+', starting '+fmt(x.date):x.all?dayRange(x.date,z,undefined)+', all day':one?fmt(x.date)+', '+clock(x.t)+' to '+timeText(to):fmt(x.date)+', '+clock(x.t)+' to '+fmt(z)+', '+timeText(to)};
+/* Bookings that are already in the time. They are only listed, never cancelled. */
+const inBlock=d=>d.end<d.date||daysApart(d.date,d.end)>366?[]:S.bookings.filter(i=>i.slug===d.slug&&i.status==='booked'&&i.date>=today()&&blockParts({...d,t:d.all?0:d.t,to:d.all?DAYLONG:d.to},i.date).some(([,s,e])=>hits(i.t,durOf(i),s,e-s))).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:x.t-y.t);
+function blockList(d){
+  const l=inBlock(d),n=l.length;
+  return `<h2>${n?plural(n,'booking')+(n===1?' is':' are')+' in this time':'No bookings are in this time'}</h2>${n?`<p>${n===1?'It stays':'They stay'} booked. Reschedule or cancel ${n===1?'it if you cannot take it':'them if you cannot take them'}.</p>`:''}${l.slice(0,8).map(i=>`<div class="box stack tight"><div><strong>${esc(i.pet.name)}, ${esc(i.svc.name)}</strong><br>${fmt(i.date)}, ${clock(i.t)}</div><div class="row">${act('blockMove','Reschedule','alt',`data-id="${esc(i.id)}"`)}${act('askCancel','Cancel booking','alt',`data-id="${esc(i.id)}"`)}</div></div>`).join('')}${n>8?`<p>And ${n-8} more. You can find them on the calendar.</p>`:''}<p class="muted">To change or remove blocked time later, press it on the calendar.</p>`;
+}
+function blockPage(slug,y){
+  const b=branchOf(slug);if(!b)return notFound();
+  if(ui.bd&&ui.bd.slug===slug&&(ui.bd.key===(y||'')||ui.bd.keep&&!y)){ui.bd.keep=false;ui.bd.key=y||''}
+  else{
+    const old=S.blocks.find(x=>x.id===y&&x.slug===slug),at=/^(\d{4}-\d\d-\d\d)-(\d+)$/.exec(y||'');if(y&&!old&&!at)return notFound();
+    if(old)ui.bd={repeat:'',why:'',all:false,end:old.date,to:old.t+old.mins,...structuredClone(old)};
+    else{const now=new Date(),l=blockTimes(b),d=ui.bd={slug,date:at?at[1]:today(),t:at?+at[2]:l.find(t=>t>now.getHours()*60+now.getMinutes()&&t%60===0)??l[0],all:false,repeat:'',why:''};if(!at&&d.t>=l.at(-1)||!at&&now.getHours()*60>=l.at(-1)-60){d.date=plus(today(),1);d.t=l[0]}blockEnd(d)}
+    ui.bd.key=y||'';
+  }
+  const d=ui.bd,T=blockTimes(b,...(d.all?[]:[d.t,d.to])),t0=d.all?T[0]:d.t,t1=d.all?T.at(-1):d.to,min=d.id&&d.date<today()?d.date:today();
+  return wrap(owner(slug,'Calendar'),`<div>${h1(d.id?'Change blocked time':'Block time')}<p>Customers cannot book during this time.</p></div><div class="cols"><form class="stack" data-form="block">
+    <label class="check"><input type="checkbox" id="ball" name="ball" ${d.all?'checked':''}>All day</label>
+    <div class="two blk">${f('bsd','Start date',d.date,`type="date" required min="${min}"`)}<div class="bt" ${d.all?'hidden':''}>${sel('bst','Start time',T.filter(t=>t<DAYLONG).map(t=>[t,clock(t)]),t0)}</div>${f('bed','End date',d.end,`type="date" required min="${min}"`)}<div class="bt" ${d.all?'hidden':''}>${sel('bet','End time',T.map(t=>[t,timeText(t)]),t1)}</div></div>
+    ${sel('brp','Repeat',REPEATS,d.repeat)}${f('brs','Reason (optional, only your shop sees it)',d.why,'maxlength="80" autocomplete="off"')}<p class="err" id="berr" role="alert"></p>
+    <div class="row"><button>${d.id?'Save':'Block time'}</button>${a('calendar--'+slug,'Cancel','alt')}</div></form><section class="stack" id="bkin" aria-live="polite">${blockList(d)}</section></div>`);
+}
+function readBlock(id){
+  const d=ui.bd,k=$('[data-form=block]').elements,start=d.date+' '+d.t;
+  d.all=k.ball.checked;d.date=k.bsd.value||d.date;d.t=+k.bst.value;d.end=k.bed.value||d.date;d.to=+k.bet.value;d.repeat=k.brp.value;d.why=k.brs.value.trim();
+  /* A new start moves the end to one hour later, unless the end was already chosen and still fits. */
+  if(['bed','bet'].includes(id))d.set=true;
+  if(['bsd','bst'].includes(id)&&start!==d.date+' '+d.t&&(!d.set&&!d.id||d.end<d.date||!d.all&&d.end===d.date&&d.to<=d.t)){blockEnd(d);k.bed.value=d.end;if(![...k.bet.options].some(o=>+o.value===d.to))d.to=+k.bet.options[k.bet.options.length-1].value;k.bet.value=d.to}
+  return d;
 }
 const ck={id:null};
 /* Size and knots seen at the shop can make the visit longer. Say so before grooming starts. */
@@ -966,7 +1066,7 @@ function finishPage(id){
 }
 function requestsPage(slug){
   if(!branchOf(slug))return notFound(); const l=S.bookings.filter(b=>b.slug===slug&&b.req&&b.status==='booked');
-  return wrap(owner(slug,'Requests'),`${h1('Reschedule requests')}<p>If you decline, the customer keeps the old time.</p>${l.length?`<div class="cols">${l.map(i=>`<section class="box stack"><h2>${esc(i.pet.name)}, ${esc(full(i))}</h2><div>${line('Time now',`<strong>${fmt(i.date)}, ${clock(i.t)}</strong>`)}${line('New time',`<strong>${fmt(i.req.date)}, ${clock(i.req.t)}</strong>`)}</div><div class="row">${act('accept','Accept','',`data-id="${i.id}"`)}${act('decline','Decline','alt',`data-id="${i.id}"`)}</div></section>`).join('')}</div>`:`<p><strong>No requests right now.</strong>${branchOf(slug).moves==='auto'?' At this branch, customers can reschedule without asking.':''}</p>`}`);
+  return wrap(owner(slug,'Requests'),`${h1('Reschedule requests')}<p>We email the customer your answer. If you decline, they keep the old time.</p>${l.length?`<div class="cols">${l.map(i=>`<section class="box stack"><h2>${esc(i.pet.name)}, ${esc(full(i))}</h2><div>${line('Time now',`<strong>${fmt(i.date)}, ${clock(i.t)}</strong>`)}${line('New time',`<strong>${fmt(i.req.date)}, ${clock(i.req.t)}</strong>`)}</div><div class="row">${act('accept','Accept','',`data-id="${i.id}"`)}${act('decline','Decline','alt',`data-id="${i.id}"`)}</div></section>`).join('')}</div>`:`<p><strong>No requests right now.</strong>${branchOf(slug).moves==='auto'?' At this branch, customers can reschedule without asking.':''}</p>`}`);
 }
 /* One table for a branch, a whole shop, or every shop. Search and filters work together. */
 const flt=()=>ui.f[location.hash]??={sort:'date',dir:-1,page:0};
@@ -1009,8 +1109,8 @@ function termsDlg(s,old){
 }
 /* ---------- shop setup: what is saved here is what the booking page shows ---------- */
 function themeWarn(btn,on,bg,ink){return [contrast(ink,bg)<4.5&&'The page words are hard to read on that background.',contrast(on,btn)<4.5&&'The button words are hard to read on that color.',contrast(btn,bg)<1.3&&'The buttons blend into the page background.'].filter(Boolean).join(' ')}
-const promoBody=s=>`${s.promos.length?`<div class="scroll"><table style="min-width:720px"><thead><tr><th>Code</th><th>Discount</th><th>First day</th><th>Last day</th><th>Status</th><th></th></tr></thead><tbody>${s.promos.map((p,i)=>`<tr><th scope="row">${esc(p.code)}</th><td>${p.pct}% off</td>${[p.first,p.last].map(k=>`<td>${fmt(k,{month:'short',day:'numeric',year:'numeric'})}</td>`).join('')}<td>${endedCode(p)?'Ended':p.on&&earlyCode(p)?'Starts '+dayName(p.first,'short'):`<label class="check" style="min-height:0"><input type="checkbox" id="pon${i}" data-promo="${i}" aria-label="${esc(p.code)} is on" ${p.on?'checked':''}>${p.on?'On':'Off'}</label>`}</td><td>${act('editPromo','Edit','alt',`data-i="${i}" aria-label="Edit ${esc(p.code)}"`)}</td></tr>`).join('')}</tbody></table></div>`:'<p>No promo codes yet.</p>'}
-    <form class="box stack" data-form="newpromo" style="max-width:640px"><h2>Make a promo code</h2><div class="two w">${f('pk','Code customers will type','','required maxlength="20" pattern="[A-Za-z0-9]{3,20}" title="3 to 20 letters and numbers, no spaces" autocomplete="off"')}${f('pv','Discount (%)','','type="number" min="1" max="99" required')}${f('pf','First day',today(),`type="date" required min="${today()}"`)}${f('pl','Last day','',`type="date" required min="${today()}"`)}</div><p class="err" id="prerr" role="alert"></p><div><button>Make code</button></div><p class="muted">Customers can use the code when they book on these days. It lowers the price they pay online, not additional charges at the shop.</p></form>`;
+const promoBody=s=>`${s.promos.length?`<div class="scroll"><table style="min-width:720px"><thead><tr><th>Code</th><th>Discount</th><th>Start date</th><th>End date</th><th>Status</th><th></th></tr></thead><tbody>${s.promos.map((p,i)=>`<tr><th scope="row">${esc(p.code)}</th><td>${offText(p)}</td>${[p.first,p.last].map(k=>`<td>${fmt(k,{month:'short',day:'numeric',year:'numeric'})}</td>`).join('')}<td>${endedCode(p)?'Ended':p.on&&earlyCode(p)?'Starts '+dayName(p.first,'short'):`<label class="check" style="min-height:0"><input type="checkbox" id="pon${i}" data-promo="${i}" aria-label="${esc(p.code)} is on" ${p.on?'checked':''}>${p.on?'On':'Off'}</label>`}</td><td>${act('editPromo','Edit','alt',`data-i="${i}" aria-label="Edit ${esc(p.code)}"`)}</td></tr>`).join('')}</tbody></table></div>`:'<p>No promo codes yet.</p>'}
+    <form class="box stack" data-form="newpromo" style="max-width:640px"><h2>Make a promo code</h2>${pick('pt','Discount type',PTYPE,PTYPE[0])}<div class="two w">${f('pk','Code customers will type','','required maxlength="20" pattern="[A-Za-z0-9]{3,20}" title="3 to 20 letters and numbers, no spaces" autocomplete="off"')}<div id="pvbox">${offField('pv',s,false)}</div>${f('pf','Start date',today(),`type="date" required min="${today()}"`)}${f('pl','End date','',`type="date" required min="${today()}"`)}</div><p class="err" id="prerr" role="alert"></p><div><button>Make code</button></div><p class="muted">Customers can use the code when they book on these days. It lowers the price they pay online, not additional charges at the shop.</p></form>`;
 function formBody(slug,s,b){
   const l=formOf(s);
   return `<section class="stack"><div class="row between"><div><h2>Questions customers answer</h2><p>Ask only what you need. Each question makes booking longer.</p></div><div class="row">${act('seeForm','Preview questions','alt')}${act('editQ','Add a question','','data-id="new"')}</div></div>
@@ -1047,9 +1147,9 @@ function setupPage(slug,tab){
   if(tab==='business')body=`<div class="cols"><section class="stack"><h2>Your shop</h2>${f('sname','Shop name *',s.name,'required')}${rich('sdesc','About your shop',s.desc)}${photo('slogo','Logo',s.logo)}</section>${!has(s,'theme')?'<section class="stack"><h2>Theme colors</h2><p>Not in this plan, so your pages are black and white.</p></section></div>':`<section class="stack"><h2>Theme colors</h2><div class="colors">${[['scolor','Buttons',s.color],['son','Button text',s.on],['sbg','Page background',s.bg],['sink','Page text',s.ink]].map(([k,l,v])=>f(k,l,v,'type="color" data-theme')).join('')}</div><div class="preview" id="preview" style="background:${esc(s.bg)};color:${esc(s.ink)}"><strong>Preview: Full groom</strong><span style="background:${esc(s.color)};color:${esc(s.on)}">Choose a time</span></div><p class="err" id="themewarn" role="status">${themeWarn(s.color,s.on,s.bg,s.ink)}</p><p class="muted">We will tell you if the words are hard to read.</p><div>${act('plainTheme','Back to black and white','link')}</div></section></div>`}
     <div class="cols"><section class="stack"><h2>Payment account *</h2><p>Customers pay straight to your account. ${s.pay?'It is set up (pretend).':'It is not set up yet.'}</p><div>${act('connect',s.pay?'Disconnect':'Pretend to connect','alt',`data-id="${s.id}"`)}</div><p>${s.plan.books===''?'There is no fee for online bookings in your plan.':`We charge you ${peso(s.plan.bookP)} for each online booking above the ${s.plan.books} a month in your plan. Customers pay no fee.`}</p></section></div>`;
   if(tab==='form')body=formBody(slug,s,b);
-  if(tab==='branch')body=`<div class="cols"><section class="stack"><h2>Branch details</h2>${f('bname','Branch name *',b.name,'required')}${f('baddr','Address *',b.address,'required')}${f('bmap','Google Maps link',b.map,'type="url" placeholder="https://"')}<div class="two w">${f('bphone','Phone number *',b.phone,'required')}${f('bfb','Facebook page',b.fb)}</div>${f('bemail','Email for new bookings *',b.email,'type="email" required')}${area('binfo','Good to know, such as parking',b.info)}
+  if(tab==='branch')body=`<div class="cols"><section class="stack"><h2>Branch details</h2>${f('bname','Branch name *',b.name,'required')}${f('baddr','Address *',b.address,'required')}${f('bmap','Google Maps link',b.map,'type="url" placeholder="https://"')}<div class="two w">${f('bphone','Phone number *',b.phone,'required')}${f('bfb','Facebook page',b.fb)}</div>${f('bemail','Email for notifications *',b.email,'type="email" required')}${area('binfo','Good to know, such as parking',b.info)}
     <div><strong>Photos, up to five</strong><div class="row">${b.photos.map((x,i)=>`<span>${img(x,'Shop photo '+(i+1))}<br>${act('unphoto','Remove','link',`data-i="${i}"`)}</span>`).join('')}</div>${b.photos.length<5?photo('bphoto','Add a photo',''):''}</div></section>
-    <section class="stack"><h2>Open hours *</h2>${[1,2,3,4,5,6,0].map(i=>{const h=b.hours[i];return `<div class="row" style="gap:8px"><label class="check" style="width:125px"><input type="checkbox" id="on${i}" name="on${i}" ${h?'checked':''}>${DAYS[i]}</label><input type="time" step="3600" aria-label="${DAYS[i]} opens" id="o${i}" name="o${i}" value="${hm(h?h[0]:540)}" style="width:125px"><input type="time" step="3600" aria-label="${DAYS[i]} closes" id="c${i}" name="c${i}" value="${hm(h?h[1]:1020)}" style="width:125px"></div>`}).join('')}<label class="check"><input type="checkbox" id="lunch" name="lunch" ${b.lunch?'checked':''}>Close for lunch, 12 PM to 1 PM</label><p>For other breaks, use Close a time on the calendar.</p><h2>Holidays and special days</h2>${b.days.map((d,i)=>`<div class="box stack tight"><div class="row" style="gap:8px"><input type="date" aria-label="Date" id="dd${i}" name="dd${i}" value="${esc(d.date)}" required style="width:160px"><select aria-label="Closed or special hours" id="dk${i}" name="dk${i}" style="width:150px"><option value="closed" ${d.h?'':'selected'}>Closed</option><option value="open" ${d.h?'selected':''}>Special hours</option></select></div><div class="row" style="gap:8px"><span class="row hrs" style="gap:8px" ${d.h?'':'hidden'}><input type="time" aria-label="Opens" id="do${i}" name="do${i}" value="${hm(d.h?d.h[0]:540)}" style="width:125px"><input type="time" aria-label="Closes" id="dc${i}" name="dc${i}" value="${hm(d.h?d.h[1]:900)}" style="width:125px"></span>${act('delDay','Remove','link',`data-i="${i}"`)}</div></div>`).join('')||'<p class="muted">None yet.</p>'}<div>${act('addDay','Add a date','alt')}</div><p><strong>Booking link</strong><br>${linkText(slug)}</p></section></div>`;
+    <section class="stack"><h2>Open hours *</h2>${[1,2,3,4,5,6,0].map(i=>{const h=b.hours[i];return `<div class="row" style="gap:8px"><label class="check" style="width:125px"><input type="checkbox" id="on${i}" name="on${i}" ${h?'checked':''}>${DAYS[i]}</label><input type="time" step="3600" aria-label="${DAYS[i]} opens" id="o${i}" name="o${i}" value="${hm(h?h[0]:540)}" style="width:125px"><input type="time" step="3600" aria-label="${DAYS[i]} closes" id="c${i}" name="c${i}" value="${hm(h?h[1]:1020)}" style="width:125px"></div>`}).join('')}<label class="check"><input type="checkbox" id="lunch" name="lunch" ${b.lunch?'checked':''}>Close for lunch, 12 PM to 1 PM</label><p>For other breaks, use Block time on the calendar and repeat it every day.</p><h2>Holidays and special days</h2>${b.days.map((d,i)=>`<div class="box stack" style="gap:12px"><div class="two">${f('dd'+i,'Start date',d.date,'type="date" required')}${f('de'+i,'End date',d.end||d.date,'type="date" required')}</div>${sel('dk'+i,'On these days',[['closed','Closed all day'],['open','Special hours']],d.h?'open':'closed')}<div class="two hrs" ${d.h?'':'hidden'}>${f('do'+i,'Opens',hm(d.h?d.h[0]:540),'type="time" step="3600"')}${f('dc'+i,'Closes',hm(d.h?d.h[1]:900),'type="time" step="3600"')}</div><div>${act('delDay','Remove','link',`data-i="${i}"`)}</div></div>`).join('')||'<p class="muted">None yet.</p>'}<div>${act('addDay','Add days','alt')}</div><p><strong>Booking link</strong><br>${linkText(slug)}</p></section></div>`;
   if(tab==='services')body=`<p>Customers see all these prices. They pay the base price online, and any additional charges at the shop.</p>${b.services.map((v,i)=>`<section class="box stack"><div class="two w">${f('n'+i,'Service name *',v.name,'required')}${sel('m'+i,'How long *',[...new Set([15,30,45,60,75,90,120,150,180,240,v.mins])].sort((x,y)=>x-y).map(x=>[x,len(x)]),v.mins)}</div>${rich('d'+i,'What is included',v.desc)}<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${num('small'+i,'Small (base) *',v.small)}${num('big'+i,'Big *',v.big)}${num('xl'+i,'Very big *',v.xl)}${num('some'+i,'Add for some knots',v.some)}${num('heavy'+i,'Add for heavy knots',v.heavy)}</div><div class="row between"><label class="check"><input type="checkbox" id="show${i}" name="show${i}" ${v.hide?'':'checked'}>Show on the booking page</label>${act('delSvc','Remove this service','link',`data-i="${i}"`)}</div></section>`).join('')}
     <div class="row">${act('addSvc','Add a service','alt')}${s.branches.filter(x=>x!==b&&x.services.length).map(x=>act('copySvc','Copy from '+esc(x.name),'alt',`data-from="${esc(x.slug)}"`)).join('')}</div><h2>Pet sizes *</h2><p>Customers see these weights beside the prices.</p><div class="two" style="max-width:480px">${num('kgS','Small, up to (kg)',b.kgS,'min="1"')}${num('kgB','Big, up to (kg)',b.kgB,'min="1"')}</div>
     <h2>Extra minutes for</h2><div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));max-width:720px">${num('xBig','Big',b.xBig)}${num('xXl','Very big',b.xXl)}${num('xSome','Some knots',b.xSome)}${num('xHeavy','Heavy knots',b.xHeavy)}</div>
@@ -1105,13 +1205,13 @@ const signIn=()=>wrap(siteTop(),`<div class="cols"><section class="stack">${h1('
 const signOut=()=>{S.me=null;setTimeout(()=>location.replace('#home'));return ''};
 const emailsPage=()=>wrap(top('Pretend emails'),`${h1('Emails the site would send')}<p>Nothing is really sent.</p>${S.mail.length?S.mail.slice(0,40).map(m=>`<article class="box stack tight"><p class="small muted">To ${esc(m.to)}</p><h2>${esc(m.subject)}</h2><p class="pre">${esc(m.text)}</p>${m.hash?`<div>${a(m.hash,esc(m.label),'alt')}</div>`:''}</article>`).join(''):`<p><strong>No emails yet.</strong> Book a time on a shop page to see the first one.</p><div>${a('happy-paws-makati','Open a shop page')}</div>`}`,'phone');
 /* ---------- routing: the part after # says which page and which shop ---------- */
-const ROUTES={messages:messagesPage,inbox:inboxPage,'request-demo':demoPage,'demo-sent':demoSent,dashboard:dashPage,customers:custPage,'check-in':deskPage,permissions:permPage,'admin-requests':()=>{setTimeout(()=>go('admin'));return ''},'default-plan':defaultPlan,plan:planPage,lower:lowerPage,'your-plan':yourPlan,match:matchPage,history:historyPage,finish:finishPage,start:homePage,home:homePage,'sign-out':signOut,forgot:forgotPage,'check-email':checkEmail,reset:resetPage,'password-saved':passwordSaved,'signed-in':signedIn,'sign-in':signIn,emails:emailsPage,admin:adminPage,'new-shop':newShop,booking:bookingPage,move:movePage,choose:choosePage,owner:ownerPage,staff:staffPage,calendar:calendarPage,checkin:checkinPage,requests:requestsPage,list:listPage,bookings:shopBookings,'all-bookings':allBookings,users:usersPage,welcome:welcomePage,setup:setupPage};
-const SHOPPISH=['check-in','match','finish','booking','move','choose','calendar','checkin','requests','list','setup'];
+const ROUTES={'block-time':blockPage,messages:messagesPage,inbox:inboxPage,'request-demo':demoPage,'demo-sent':demoSent,dashboard:dashPage,customers:custPage,'check-in':deskPage,permissions:permPage,'admin-requests':()=>{setTimeout(()=>go('admin'));return ''},'default-plan':defaultPlan,plan:planPage,lower:lowerPage,'your-plan':yourPlan,match:matchPage,history:historyPage,finish:finishPage,start:homePage,home:homePage,'sign-out':signOut,forgot:forgotPage,'check-email':checkEmail,reset:resetPage,'password-saved':passwordSaved,'signed-in':signedIn,'sign-in':signIn,emails:emailsPage,admin:adminPage,'new-shop':newShop,booking:bookingPage,move:movePage,choose:choosePage,owner:ownerPage,staff:staffPage,calendar:calendarPage,checkin:checkinPage,requests:requestsPage,list:listPage,bookings:shopBookings,'all-bookings':allBookings,users:usersPage,welcome:welcomePage,setup:setupPage};
+const SHOPPISH=['block-time','check-in','match','finish','booking','move','choose','calendar','checkin','requests','list','setup'];
 let photos={};
 function render(moved){
   const parts=(location.hash.slice(1)||'home').split('--'),[r,x,y]=parts;
   let html; tick(); const fn=Object.hasOwn(ROUTES,r)?ROUTES[r]:null;
-  if(moved){photos={};ui.cweek=ui.hweek=ui.hday=null;ui.pic=0;ui.qd=null;if(!['messages','inbox'].includes(r))ui.msg=null;if($('#dlg').open)$('#dlg').close()}
+  if(moved){photos={};ui.cweek=ui.hweek=ui.hday=null;ui.pic=0;ui.bell=false;ui.qd=null;if(!ui.bd?.keep)ui.bd=null;if(!['messages','inbox'].includes(r))ui.msg=null;if($('#dlg').open)$('#dlg').close()}
   html=blocked(r,x,y)?noAccess():fn?fn(x,y):customer(r,x);
   const slug=branchOf(r)?r:SHOPPISH.includes(r)?(branchOf(x)?x:(item(x)||S.bookings.find(b=>b.ref===x))?.slug):null,s=slug?shopOf(slug):['users','plan','lower'].includes(r)?null:r==='history'?petOf(x)?.s:r==='permissions'?userShop(x):S.shops.find(z=>z.id===x);
   /* Shop colors: buttons on every page of the shop, background and text only on pages customers see. */
@@ -1123,7 +1223,7 @@ function render(moved){
   const last=branchOf(S.last)?S.last:S.shops[0].branches[0].slug;
   $('#demonav').innerHTML=[['home','Home',r==='home'],[last,'Customer page',!!branchOf(r)],['calendar--'+last,'Owner calendar',r==='calendar'],['admin','Administrator',r==='admin'],['emails','Emails ('+S.mail.length+')',r==='emails']].map(([h,t,on])=>`<a href="#${esc(h)}" ${on?'aria-current="page"':''}>${esc(t)}</a>`).join('')+'<button type="button" data-act="askReset">Start over</button>';
   if($('#calbox')){if(moved||box==null){const e=$('.ev.sel')||$('.h.now');if(e)$('#calbox').scrollLeft=(e.closest('.col')||e).offsetLeft-70}else $('#calbox').scrollLeft=box}
-  picSpot(true);
+  if(moved)picHold=false;showPic(ui.pic||0);
   if(moved){scrollTo(0,0);$('h1')?.focus({preventScroll:true})}
   if(r==='home'&&['how','price'].includes(x))document.getElementById(x)?.scrollIntoView();
   save();
@@ -1142,7 +1242,7 @@ function arrive(late){
 function finish(late){
   const d=S.draft,b=branchOf(d.slug),s=shopOf(d.slug),ps=done(),ref=pre(s)+'-'+(++S.n);let first;
   ps.forEach((p,k)=>{
-    const i={id:'n'+S.n+'x'+k,ref,slug:d.slug,date:p.date,t:p.t,svc:{...svcOf(b,p)},adds:addsOf(b,p).map(x=>({...x})),kg:p.kg,mins:needs(b,p),...(d.deal?{promo:{code:d.deal.code,pct:d.deal.pct,off:offOf(b,p,d.deal)}}:{}),pet:{...p.pet},cust:{...d.cust},how:'Online',base:'QR Ph',status:late?'cancelled':'booked',late,terms:termsOf(s),consent:d.consent}; setRemind(i); S.bookings.push(i); link(i); first??=i;
+    const i={id:'n'+S.n+'x'+k,ref,slug:d.slug,date:p.date,t:p.t,svc:{...svcOf(b,p)},adds:addsOf(b,p).map(x=>({...x})),kg:p.kg,mins:needs(b,p),...(d.deal?{promo:{code:d.deal.code,pct:d.deal.pct,amt:d.deal.amt||0,off:offOf(b,p,d.deal,k)}}:{}),pet:{...p.pet},cust:{...d.cust},how:'Online',base:'QR Ph',status:late?'cancelled':'booked',late,terms:termsOf(s),consent:d.consent}; setRemind(i); S.bookings.push(i); link(i); first??=i; if(!late)notify(d.slug,'booking',i);
   });
   const what=ps.map(p=>p.pet.name+', '+full({svc:svcOf(b,p),adds:addsOf(b,p)})+': '+fmt(p.date)+', '+clock(p.t)).join('\n');
   if(late)mail(d.cust.email,'Your payment arrived late','Someone else took your time before your payment arrived.\n'+what+'\nYour money is safe. Pick a new time, or get a full refund.','booking--'+ref,'Choose what to do');
@@ -1155,7 +1255,7 @@ const HOUR=36e5;
 const setRemind=i=>{i.remind=at(i.date,i.t)-HOUR>Date.now()};
 function sendReminder(i){
   const b=branchOf(i.slug);i.remind=false;
-  mail(i.cust.email,'See you at '+clock(i.t)+' today','Hi '+i.cust.name+',\n'+i.pet.name+'’s visit is in 1 hour.\n\n'+fmt(i.date)+', '+clock(i.t)+'\n'+title(i.slug)+(b.address?'\n'+b.address:'')+'\n'+b.phone+'\n'+full(i)+'\nReference number '+i.ref+(b.msg?'\n\nFrom the shop: '+b.msg:'')+'\n\nRunning late or cannot make it? Please call the shop.','booking--'+i.ref,'View booking');
+  mail(i.cust.email,'See you at '+clock(i.t)+' today','Hi '+i.cust.name+',\n'+i.pet.name+'’s visit is in 1 hour.\n\n'+fmt(i.date)+', '+clock(i.t)+'\n'+title(i.slug)+(b.address?'\n'+b.address:'')+'\n'+b.phone+'\n'+full(i)+'\nReference number '+i.ref+'. Tell us this number when you arrive.'+(b.msg?'\n\nFrom the shop: '+b.msg:'')+'\n\nRunning late or cannot make it? Please call the shop.','booking--'+i.ref,'View booking');
 }
 const tick=()=>S.bookings.filter(i=>{const t=at(i.date,i.t);return i.remind&&t-HOUR<=Date.now()&&t>Date.now()&&i.status==='booked'&&i.cust.email&&branchOf(i.slug)}).map(sendReminder).length;
 /* Saves a shop's new plan and tells its owners when the total changes. */
@@ -1190,7 +1290,7 @@ const ACT={
   /* Demo only: made-up customers take every free place at this time. */
   steal(){const d=S.draft,b=branchOf(d.slug),p=cur(),m=needs(b,p);for(let n=0;n<b.cap&&roomAt(b,p.date,p.t,m,null,'draft');n++)S.holds.push({slug:d.slug,date:p.date,t:p.t,m,until:Date.now()+6e5});ACT.toDetails()},
   actAs(e){S.me=e.dataset.id;go(landing(me()))},
-  scan(e){go('checkin--'+e.dataset.id)},
+
   walkIn(){const s=route()[1];branchOf(s).services.length?addDialog(s,today(),null,'Walk-in'):say('Add a service in Settings first.')},
   custPage(e){ui.cp=(ui.cp||0)+ +e.dataset.n;custRows()},
   custPets(e){const l=e.dataset.p.split(' ').map(petOf).filter(Boolean);if(l.length===1)return go('history--'+l[0].p.id);openDlg(`<h2>Which pet?</h2><div class="row">${l.map(o=>a('history--'+o.p.id,esc(o.p.name),'alt')).join('')}${act('close','Close','link')}</div>`)},
@@ -1200,7 +1300,7 @@ const ACT={
     else if(!window.claude){const u=URL.createObjectURL(new Blob([text],{type:'text/csv'})),x=document.createElement('a');x.href=u;x.download=name;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return ok()}
     openDlg(`<h2>The file was not saved</h2><p>Copy the list and paste it into a file named ${esc(name)}.</p><textarea id="csv" readonly aria-label="Customer list" style="min-height:180px">${esc(text.slice(1))}</textarea><div class="row">${act('copyList','Copy the list')}${act('close','Close','link')}</div>`)},
   async copyList(){const t=$('#csv');try{await navigator.clipboard.writeText(t.value);say('Copied.')}catch{t.select();say('Press Ctrl+C or Cmd+C to copy.')}},
-  editPromo(e){const s=shopOf(route()[1]),p=s.promos[+e.dataset.i];openDlg(`<form class="stack" data-form="editpromo" data-i="${+e.dataset.i}"><h2>Edit ${esc(p.code)}</h2><div class="two">${f('epv','Discount (%)',p.pct,'type="number" min="1" max="99" required')}</div><div class="two">${f('epf','First day',p.first,'type="date" required')}${f('epl','Last day',p.last,'type="date" required')}</div><p>Bookings already paid keep their price.</p><p class="err" id="eprerr" role="alert"></p><div class="row"><button>Save</button>${act('close','Close','link')}</div></form>`)},
+  editPromo(e){const s=shopOf(route()[1]),p=s.promos[+e.dataset.i];openDlg(`<form class="stack" data-form="editpromo" data-i="${+e.dataset.i}"><h2>Edit ${esc(p.code)}</h2>${pick('ept','Discount type',PTYPE,PTYPE[p.amt?1:0])}<div id="epvbox" style="max-width:230px">${offField('epv',s,!!p.amt,p.amt||p.pct)}</div><div class="two">${f('epf','Start date',p.first,'type="date" required')}${f('epl','End date',p.last,'type="date" required')}</div><p>Bookings already paid keep their price.</p><p class="err" id="eprerr" role="alert"></p><div class="row"><button>Save</button>${act('close','Close','link')}</div></form>`)},
   sample(e){const k=e.dataset.k,v=S.draft.i?{petname:'Biscuit',kind:'Dog',breed:'Shih Tzu',gender:'Female',age:'3 years'}:k?{name:'Sample Customer Ana',email:'ana@example.com',mobile:'0900 000 0201',petname:'Choco',kind:'Dog',breed:k==='same'?'Shih Tzu':'Mixed',gender:'Male',age:'3 years'}:{name:'Sample Customer',email:'customer@example.com',mobile:'0900 000 0000',petname:'Brownie',kind:'Dog',breed:'Poodle',gender:'Female',age:'3 years'};
     const kd=$('#kind');if([...kd.options].some(o=>o.value===v.kind)){kd.value=v.kind;fillBreeds(kd)}for(const x in v)if($('#'+x)&&x!=='kind')$('#'+x).value=v[x];if(!$('#breed').value)$('#breed').value='Not sure';
     for(const q of asked(branchOf(S.draft.slug))){const n=fid(q),o=q.opts[['sick','bite','touch'].includes(q.id)?1:0];if(q.type==='radio'){const x=$$(`#app input[type=radio]`).find(x=>x.name===n&&x.value===o);if(x)x.checked=true}else{const x=document.getElementById(n);if(x)x.value=q.type==='list'?o:x.value||(q.must?'Sample answer':'')}}
@@ -1217,10 +1317,10 @@ const ACT={
   payDlg(e){const s=S.shops.find(x=>x.id===e.dataset.id);openDlg(`<form class="stack" data-form="payment" data-id="${esc(s.id)}"><h2>Record a payment</h2><p>Payment from ${esc(s.name)} for the month due ${long(s.due)}.</p>${f('pamt','Amount (₱)',total(s),'type="number" min="0" required')}${sel('phow','How they paid',['Bank transfer','QR Ph','Cash'].map(x=>[x,x]))}<p class="muted">The due date moves forward one month.${s.paused?' The shop takes new bookings again.':''} Unsaved changes on this page are lost.</p><div class="row"><button>Save payment</button>${act('close','Close','link')}</div></form>`)},
   message(e){const c=chatOf(S.shops.find(x=>x.id===e.dataset.id));ui.msg={id:c.id,from:'shop',text:e.dataset.t};go('messages--'+c.shop)},
   cweek(e){ui.cweek=+e.dataset.n?plus(ui.cweek,7):monday(today());const x=picked();x.date=x.t=null;render()},
-  pic(e){const k=$('.track');k.scrollTo({left:e.dataset.i!=null?e.dataset.i*(k.clientWidth+10):k.scrollLeft+e.dataset.n*(k.clientWidth+10),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},
+  pic(e){showPic(+e.dataset.i)},
   hweek(e){ui.hweek=+e.dataset.n?plus(ui.hweek,7):monday(today());ui.hday=null;render()},
   fmt(e){useChosen(e);document.execCommand('styleWithCSS',false,false);document.execCommand(e.dataset.c);fmtState()},
-  addDay(){if(!readSetup())return;const b=branchOf(route()[1]);let d=plus(today(),1);while(b.days.some(x=>x.date===d))d=plus(d,1);b.days.push({date:d,h:null});render();$('#dd'+(b.days.length-1)).focus();say('Choose the date, then press Save.')},
+  addDay(){if(!readSetup())return;const b=branchOf(route()[1]);let d=plus(today(),1);while(b.days.some(x=>inDays(x,d)))d=plus(d,1);b.days.push({date:d,end:d,h:null});render();$('#dd'+(b.days.length-1)).focus();say('Choose the dates, then press Save.')},
   delDay(e){if(!readSetup())return;branchOf(route()[1]).days.splice(+e.dataset.i,1);render()},
   addAdd(){if(!readSetup())return;const b=branchOf(route()[1]);b.addons.push({id:'a'+Date.now(),name:'New extra',price:0,mins:15});render();$('#an'+(b.addons.length-1)).select();say('Fill it in, then press Save.')},
   delAdd(e){if(!readSetup())return;branchOf(route()[1]).addons.splice(+e.dataset.i,1);render()},
@@ -1228,17 +1328,25 @@ const ACT={
   /* The real website hears from the payment company and then changes the page. The demo waits a moment, then does the same. */
   paid:()=>arrive(false),late:()=>arrive(true),expire(){S.draft.held=0;go(S.draft.slug+'--expired')},
   move(e){const shop=route()[2]==='shop',i=item(e.dataset.id),b=branchOf(i.slug),to=fmt(mv.date)+', '+clock(mv.t);if(!roomAt(b,mv.date,mv.t,durOf(i),i.id)){say('That time was just taken. Pick another one.');return render()}
-    if(!shop&&i.status==='booked'&&b.moves==='approve'){i.req={date:mv.date,t:mv.t};mail(b.email,'Reschedule request, '+i.ref,'The owner of '+i.pet.name+' would like '+to+'.','requests--'+b.slug,'Answer the request');render(true)}
-    else{Object.assign(i,{date:mv.date,t:mv.t,status:'booked',late:false,why:'',req:null});setRemind(i);if(i.cust.email)mail(i.cust.email,'Your new time, '+i.ref,i.pet.name+' is now booked for '+to+'.','booking--'+i.ref,'View booking');mail(b.email,'Booking rescheduled, '+i.ref,i.pet.name+' is now booked for '+to+'.','calendar--'+b.slug,'Open calendar');say('Rescheduled to '+to+'.');if(shop)ACT.seeCal(e);else go('booking--'+i.ref)}
+    if(!shop&&i.status==='booked'&&b.moves==='approve'){i.req={date:mv.date,t:mv.t};i.req.at=Date.now();mail(b.email,'Reschedule request for '+i.pet.name,'Hi,\nA customer of '+title(b.slug)+' asked for a new time.\n\n'+i.pet.name+', '+full(i)+'\nReference number '+i.ref+'\nTime now: '+fmt(i.date)+', '+clock(i.t)+'\nNew time: '+to+'\n\nBoth times are held until you answer.','requests--'+b.slug,'Answer this request');notify(b.slug,'request',i);render(true)}
+    else{const was=i.status;Object.assign(i,{date:mv.date,t:mv.t,status:'booked',late:false,why:'',req:null});setRemind(i);if(i.cust.email)mail(i.cust.email,'Your new time, '+i.ref,i.pet.name+' is now booked for '+to+'.','booking--'+i.ref,'View booking');doneReq(i);notify(b.slug,was==='cancelled'?'booking':'moved',i,shop);mail(b.email,'Booking rescheduled, '+i.ref,i.pet.name+' is now booked for '+to+'.','calendar--'+b.slug,'Open calendar');say('Rescheduled to '+to+'.');if(shop)ACT.seeCal(e);else go('booking--'+i.ref)}
     mv.id=null;save()},
   refund(e){const i=item(e.dataset.id);i.status='refunded';mail(i.cust.email,'Your refund is coming, '+i.ref,'You will get back the full '+peso(onl(i))+'.','','');render(true)},
+  bell(){ui.bell=!ui.bell;showBell();$('#bellbtn').focus()},
+  readAll(){readNotes($('.bell').dataset.s);save();showBell();$('#bellbtn').focus()},
+  note(e){
+    const n=S.notes.find(x=>x.id===e.dataset.id),sid=$('.bell').dataset.s;if(!n)return;readNotes(sid,x=>x===n);save();
+    if(n.admin)return go('inbox--'+n.chat);if(n.kind==='message')return go('messages--'+n.shop);if(n.kind==='request'&&!n.done)return go('requests--'+n.slug);
+    const i=item(n.ref);ui.week=monday(i?.date||n.day);ui.sel=n.ref;go('calendar--'+n.slug)},
   seeCal(e){const i=item(e.dataset.id);ui.week=monday(i.date);ui.sel=i.id;go('calendar--'+i.slug)},
   week(e){const n=+e.dataset.n;ui.week=n?plus(ui.week,n):monday(today());render()},
   open:e=>{bookingDialog(e.dataset.id);render()},
-  cell(e){const{d,t}=e.dataset,slug=route()[1];if(d<today())return say('That day has passed.');openDlg(`<h2>${fmt(d)}, ${clock(+t)}</h2><div class="row">${act('addBooking','Add a booking','',`data-d="${d}" data-t="${t}"`)}${act('blockDay','Close this time','alt',`data-d="${d}" data-t="${t}"`)}${act('close','Close','link')}</div>`)},
-  addBooking(e){const s=route()[1];branchOf(s).services.length?addDialog(s,e.dataset.d,e.dataset.t):say('Add a service in Settings first.')},blockDay:e=>blockDialog(route()[1],e.dataset.d,e.dataset.t),
-  unblock:e=>openDlg(`<h2>Open this time again?</h2><p>Customers will be able to book it.</p><div class="row">${act('unblockYes','Open it','',`data-id="${e.dataset.id}"`)}${act('close','Keep it closed','alt')}</div>`),
-  unblockYes(e){S.blocks=S.blocks.filter(b=>b.id!==e.dataset.id);$('#dlg').close();render()},
+  cell(e){const{d,t}=e.dataset,slug=route()[1];if(d<today())return say('That day has passed.');openDlg(`<h2>${fmt(d)}, ${clock(+t)}</h2><div class="row">${act('addBooking','Add a booking','',`data-d="${d}" data-t="${t}"`)}${act('blockDay','Block this time','alt',`data-d="${d}" data-t="${t}"`)}${act('close','Close','link')}</div>`)},
+  addBooking(e){const s=route()[1];branchOf(s).services.length?addDialog(s,e.dataset.d,e.dataset.t):say('Add a service in Settings first.')},blockDay:e=>go('block-time--'+route()[1]+(e.dataset.d?'--'+e.dataset.d+'-'+e.dataset.t:'')),
+  blockMove(e){ui.bd.keep=true;go('move--'+e.dataset.id+'--shop')},
+  unblock(e){const x=S.blocks.find(b=>b.id===e.dataset.id);if(!x)return;const id=`data-id="${esc(x.id)}"`;openDlg(`<h2>Blocked time</h2><p>${blockWhen(x)}${x.why?'<br>Reason: '+esc(x.why):''}</p><p>If you remove it, customers can book this time again.</p><div class="row">${act('editBlock','Change','',id)}${x.repeat?act('unblockYes','Remove on '+fmt(e.dataset.d),'alt',id+` data-d="${esc(e.dataset.d)}"`):''}${act('unblockYes',x.repeat?'Remove all':'Remove','alt',id)}${act('close','Close','link')}</div>`)},
+  editBlock(e){go('block-time--'+route()[1]+'--'+e.dataset.id)},
+  unblockYes(e){const x=S.blocks.find(b=>b.id===e.dataset.id),d=e.dataset.d;if(x&&d)(x.skip??=[]).push(d);else S.blocks=S.blocks.filter(b=>b.id!==e.dataset.id);$('#dlg').close();render();say('Removed. Customers can book this time again.')},
   noshow(e){item(e.dataset.id).status='noshow';$('#dlg').close();render();say('Marked as a no-show. The base price is not refunded.')},
   askCancel(e){const i=item(e.dataset.id);openDlg(`<form class="stack" data-form="cancel" data-id="${i.id}"><h2>Cancel this booking?</h2><p><strong>${esc(i.pet.name)}, ${esc(full(i))}</strong><br>${fmt(i.date)}, ${clock(i.t)}<br>${i.base?'Paid '+peso(onl(i)):'Not paid yet'}</p>${pick('ct','Why are you cancelling?',['We cannot take it','Emergency, such as a typhoon'],'We cannot take it')}${f('why','Tell the customer why')}<p>${i.cust.email?'We will email the customer. '+(i.base?'They choose a free new time or a full refund.':'They can pick a new time.'):'No email on this booking, so please call the customer.'}</p><div class="row"><button>Cancel booking</button>${act('close','Keep booking','alt')}</div></form>`)},
   agree(e){const i=item(e.dataset.id),v=i.svc;Object.assign(i,{status:'started',size:ck.size,knots:ck.knots,when:stamp(),mins:ckMins(i,branchOf(i.slug))});i.extra=(ck.size==='Big'?v.big-v.small:ck.size==='Very big'?v.xl-v.small:0)+(ck.knots==='Some'?v.some:ck.knots==='Heavy'?v.heavy:0)+(i.base?0:onl(i));render()},
@@ -1256,8 +1364,8 @@ const ACT={
   undoJoin(e){const{s,p}=petOf(e.dataset.id),g=p.log[+e.dataset.i],u=g?.undo;if(!u)return;s.pets.push(u.pet);if(!s.custs.some(c=>c.id===u.cust.id))s.custs.push(u.cust);S.bookings.forEach(b=>{if(u.ids.includes(b.id)&&b.petId===p.id)b.petId=u.pet.id});delete g.undo;note(p,'Undid joining the other record of '+u.pet.name);render();say('Separated again.')},
   askSplit(e){const i=item(e.dataset.b);openDlg(`<h2>Not this pet?</h2><p>The ${fmt(i.date)} booking, ${esc(i.ref)}, gets its own pet history.</p><div class="row">${act('split','Move it out','',`data-b="${i.id}"`)}${act('close','Keep it here','alt')}</div>`)},
   split(e){const i=item(e.dataset.b),o=petOf(i.petId),n=newPet(o.s,i);i.petId=n.id;note(o.p,'Removed booking '+i.ref+', because it was a different pet');note(n,'Moved here from another record of '+o.p.name);$('#dlg').close();render();say('Moved to its own pet history.')},
-  accept(e){const i=item(e.dataset.id);Object.assign(i,i.req);i.req=null;setRemind(i);if(i.cust.email)mail(i.cust.email,'Your new time, '+i.ref,i.pet.name+' is now booked for '+fmt(i.date)+', '+clock(i.t)+'.','booking--'+i.ref,'View booking');render();say('Accepted. The booking moved on your calendar.')},
-  decline(e){const i=item(e.dataset.id);i.req=null;if(i.cust.email)mail(i.cust.email,'The shop could not change your time, '+i.ref,'You still have '+fmt(i.date)+', '+clock(i.t)+'.','booking--'+i.ref,'View booking');render();say('Declined. The customer keeps the old time.')},
+  accept(e){const i=item(e.dataset.id);Object.assign(i,{date:i.req.date,t:i.req.t,req:null});doneReq(i);setRemind(i);if(i.cust.email)mail(i.cust.email,'Your new time is confirmed','Hi '+i.cust.name+',\nWe accepted your request. '+i.pet.name+'’s visit is now:\n\n'+visitText(i)+'\n\nYour reference number is the same, and you do not pay again.','booking--'+i.ref,'See my booking');render();say('Accepted. The booking moved on your calendar.'+(i.cust.email?' We emailed the customer.':' This customer has no email, so call them.'))},
+  decline(e){const i=item(e.dataset.id),q=i.req;i.req=null;doneReq(i);if(i.cust.email)mail(i.cust.email,'Your booking stays at the old time','Hi '+i.cust.name+',\nSorry, we cannot take '+i.pet.name+' on '+fmt(q.date)+', '+clock(q.t)+'. Your booking has not changed:\n\n'+visitText(i)+'\n\nYou can also call the shop: '+branchOf(i.slug).phone,'move--'+i.id,'Ask for another time');render();say('Declined. The customer keeps the old time.'+(i.cust.email?' We emailed them.':' They have no email, so call them.'))},
   askFire(e){const id=e.dataset.id,s=userShop(id),u=s.staff.find(x=>x.id===id);if(u.role==='Owner'&&owners(s).length<2)return say('A shop needs at least one owner. Add another owner first.');openDlg(`<h2>Remove ${esc(u.name)}?</h2><p>They can no longer log in to ${esc(s.name)}. Bookings stay as they are.</p><div class="row">${act('fire','Remove','',`data-id="${esc(id)}"`)}${act('close','Keep','alt')}</div>`)},
   fire(e){const s=userShop(e.dataset.id);s.staff=s.staff.filter(u=>u.id!==e.dataset.id);$('#dlg').close();render()},
   again(e){const s=userShop(e.dataset.id);sendInvite(s,s.staff.find(u=>u.id===e.dataset.id));if(e.dataset.go)go('emails');else render();say('A new pretend invite is under Emails.')},
@@ -1296,8 +1404,8 @@ function readSetup(strict){
   if(tab==='branch'){
     const hrs=DAYS.map((_,i)=>fm.elements['on'+i].checked?[mins(v('o'+i)||'09:00'),mins(v('c'+i)||'17:00')]:null),w=hrs.findIndex(h=>h&&h[1]<=h[0]);
     if(w>=0)return bad(DAYS[w]+' must close after it opens.');
-    const ds=b.days.map((_,i)=>({date:v('dd'+i),h:v('dk'+i)==='open'?[mins(v('do'+i)||'09:00'),mins(v('dc'+i)||'15:00')]:null})),wd=ds.find(d=>d.h&&d.h[1]<=d.h[0]);
-    if(wd)return bad(long(wd.date)+' must close after it opens.');if(strict&&new Set(ds.map(d=>d.date)).size<ds.length)return bad('The same date is listed twice under Holidays and special days.');
+    const ds=b.days.map((_,i)=>({date:v('dd'+i),end:v('de'+i)||v('dd'+i),h:v('dk'+i)==='open'?[mins(v('do'+i)||'09:00'),mins(v('dc'+i)||'15:00')]:null})),wd=ds.find(d=>d.h&&d.h[1]<=d.h[0]);
+    if(wd)return bad(long(wd.date)+' must close after it opens.');if(strict&&ds.some(d=>d.end<d.date))return bad('Holidays and special days: '+DAY_ORDER.toLowerCase());if(strict&&ds.some((d,i)=>ds.some((z,j)=>j>i&&d.date<=z.end&&z.date<=d.end)))return bad('The same date is listed twice under Holidays and special days.');
     const map=v('bmap');if(map&&!/^https?:\/\//i.test(map))return bad('The map link must start with https://');
     Object.assign(b,{map,days:strict?ds.filter(d=>d.date).sort((x,y)=>x.date<y.date?-1:1):ds,name:v('bname')||b.name,address:v('baddr'),phone:v('bphone'),fb:v('bfb'),email:v('bemail'),info:v('binfo'),hours:hrs,lunch:fm.elements.lunch.checked});if(photos.bphoto){b.photos.push(photos.bphoto);delete photos.bphoto}
   }
@@ -1327,7 +1435,7 @@ function savePet(v,fm){const bad=t=>{$('#err').textContent=t;return false},d=S.d
     if(b.vax&&x.vax==='No')return bad('This shop only takes pets with up to date vaccines. Please contact the shop: '+b.phone);
     if(b.vax&&!e.card&&!e.fake)return bad('Add a photo of the vaccine card, or tick the demo shortcut.');
     Object.assign(e,x);return true}
-const DAY_ORDER='The last day cannot be before the first day.';
+const DAY_ORDER='The end date cannot be before the start date.';
 const FORM={
   question(v){
     const d=readQ(),slug=route()[1],s=shopOf(slug),l=formOf(s),bad=t=>{$('#qerr').textContent=t},o=d.type==='text'?[]:d.opts.filter(Boolean);
@@ -1345,25 +1453,33 @@ const FORM={
   pet(v,fm,btn){if(!savePet(v,fm))return;if(btn?.value==='more')ACT.morePet();else go(S.draft.slug+'--prices')},
   /* The computer page asks both at once. */
   wide(v,fm,btn){saveDetails(v);if(!savePet(v,fm)||!holdSlot())return;if(btn?.value==='more')ACT.morePet();else go(S.draft.slug+'--prices')},
-  chat(v,fm){const c=S.chats.find(x=>x.id===fm.dataset.id),from=fm.dataset.from,text=v('mtext');if(!text)return;c.items.push({from,text,at:Date.now()});c[from==='us'?'newShop':'newUs']=true;ui.msg=null;
+  chat(v,fm){const c=S.chats.find(x=>x.id===fm.dataset.id),from=fm.dataset.from,text=v('mtext');if(!text)return;c.items.push({from,text,at:Date.now()});c[from==='us'?'newShop':'newUs']=true;if(from==='shop')addNote({admin:true,kind:'message',chat:c.id,text:chatName(c)+': '+text});else if(c.shop)addNote({shop:c.shop,kind:'message',text:'We answered you: '+text});ui.msg=null;
     if(from==='us'&&!c.shop)mail(c.email,'About your demo request','Hi '+c.person+',\n'+text,'','');$('#mtext').value='';render();$('#mtext').focus();say(from==='us'&&!c.shop?'Sent by email. See it under Emails.':'Sent.')},
-  demo(v){S.chats.push({id:'q'+Date.now(),shop:null,name:v('dshop'),person:v('dname'),email:v('demail'),mobile:v('dmob'),city:v('dcity'),newUs:true,newShop:false,items:[{from:'shop',text:v('dask')||'I would like to see a demo.',at:Date.now()}]});go('demo-sent')},
-  agree(){const d=S.draft,deal=promoFor(shopOf(d.slug),d.promo);if(d.promo&&!deal.p)d.promo='';d.deal=deal.p?{code:deal.p.code,pct:deal.p.pct}:null;d.pets=done();for(d.i=0;d.i<d.pets.length;d.i++)if(!holdSlot())return;d.i=d.pets.length-1;d.held=Date.now()+18e5;go(d.slug+'--pay')},
+  demo(v){addNote({admin:true,kind:'demo',chat:'q'+(ui.q=Date.now()),text:v('dshop')+(v('dcity')?', '+v('dcity'):'')});S.chats.push({id:'q'+ui.q,shop:null,name:v('dshop'),person:v('dname'),email:v('demail'),mobile:v('dmob'),city:v('dcity'),newUs:true,newShop:false,items:[{from:'shop',text:v('dask')||'I would like to see a demo.',at:Date.now()}]});go('demo-sent')},
+  agree(){const d=S.draft,deal=promoFor(shopOf(d.slug),d.promo);if(d.promo&&!deal.p)d.promo='';d.deal=deal.p?{code:deal.p.code,pct:deal.p.pct,amt:deal.p.amt||0}:null;d.pets=done();for(d.i=0;d.i<d.pets.length;d.i++)if(!holdSlot())return;d.i=d.pets.length-1;d.held=Date.now()+18e5;go(d.slug+'--pay')},
   promo(v){const d=S.draft,s=shopOf(d.slug);d.promo=promoFor(s,d.promo).p?'':v('pcode');render();$('#pcode').focus();if(promoFor(s,d.promo).p)say('Promo code added.')},
   perms(v,fm){const u=userShop(fm.dataset.id).staff.find(x=>x.id===fm.dataset.id);CANS.forEach(([k])=>u.can[k]=fm.elements['can-'+k].checked);render();say('Saved. '+u.name+' sees the change right away.')},
-  desk(v,fm){const q=norm(v('dq2')),slug=fm.dataset.id,l=S.bookings.filter(i=>i.slug===slug&&live(i)&&(norm(i.ref)===q||norm(i.pet.name).includes(q)||can('contact')&&norm(i.cust.name).includes(q))).filter(i=>i.date>=today()||norm(i.ref)===q).sort((x,y)=>at(x.date,x.t)-at(y.date,y.t)).slice(0,8);
+  desk(v,fm){const q=norm(v('dq2')),slug=fm.dataset.id,l=S.bookings.filter(i=>i.slug===slug&&live(i)&&(norm(i.ref)===q||/^\d+$/.test(q)&&norm(i.ref).split('-').at(-1)===q)).sort((x,y)=>at(x.date,x.t)-at(y.date,y.t)).slice(0,8);
     if(l.length===1&&l[0].status==='booked'){ui.desk=null;return go('checkin--'+l[0].id)}ui.desk={slug,q:v('dq2'),ids:l.map(i=>i.id)};render();$('#dq2').focus()},
-  newpromo(v){const s=shopOf(route()[1]),code=v('pk').toUpperCase(),pct=Math.floor(Number(v('pv')));if(s.promos.some(p=>p.code===code))return $('#prerr').textContent='You already have this code. Edit it in the list.';if(!(pct>=1&&pct<=99))return $('#prerr').textContent='The discount must be from 1 to 99 percent.';if(v('pl')<v('pf'))return $('#prerr').textContent=DAY_ORDER;const p={code,pct,first:v('pf'),last:v('pl'),on:true};s.promos.unshift(p);render();say(earlyCode(p)?code+' starts on '+dayName(p.first)+'.':code+' is ready to use.')},
-  editpromo(v,fm){const p=shopOf(route()[1]).promos[+fm.dataset.i];if(v('epl')<v('epf'))return $('#eprerr').textContent=DAY_ORDER;p.first=v('epf');p.pct=Math.min(99,Math.max(1,Math.floor(Number(v('epv')))||1));p.last=v('epl');$('#dlg').close();render();say('Saved.')},
+  newpromo(v){const s=shopOf(route()[1]),code=v('pk').toUpperCase(),o=readOff(v,'pv','pt');if(s.promos.some(p=>p.code===code))return $('#prerr').textContent='You already have this code. Edit it in the list.';if(o.err)return $('#prerr').textContent=o.err;if(v('pl')<v('pf'))return $('#prerr').textContent=DAY_ORDER;const p={code,...o,first:v('pf'),last:v('pl'),on:true};s.promos.unshift(p);render();say(earlyCode(p)?code+' starts on '+dayName(p.first)+'.':code+' is ready to use.')},
+  editpromo(v,fm){const p=shopOf(route()[1]).promos[+fm.dataset.i],o=readOff(v,'epv','ept');if(o.err)return $('#eprerr').textContent=o.err;if(v('epl')<v('epf'))return $('#eprerr').textContent=DAY_ORDER;p.first=v('epf');Object.assign(p,o);p.last=v('epl');$('#dlg').close();render();say('Saved.')},
   find:v=>findRef(v('find'),route()[1]),
   finishpet(v,fm,btn){const i=item(fm.dataset.id),b=branchOf(i.slug),due=dueOf(i),h=hoursOn(b,today());i.note=v('fnote');i.status='ready';i.told='';
     if(btn?.value==='mail'&&i.cust.email){i.told=stamp();mail(i.cust.email,i.pet.name+' is ready to pick up',i.pet.name+' is ready! You can pick up '+i.pet.name+' at '+title(i.slug)+', '+b.address+'.'+(h?' We are open until '+clock(h[1])+' today.':'')+'\n'+(due?'To pay at the shop: '+peso(due):'Nothing left to pay.')+'\nRunning late? Call the shop: '+b.phone,'booking--'+i.ref,'View booking')}
     if(can('checkin'))go('checkin--'+i.id);else ACT.seeCal({dataset:{id:i.id}});say(i.told?'Saved. The email is under Emails.':'Saved.')},
   fixpet(v,fm){const{p,c}=petOf(fm.dataset.id),was=[p.name,p.breed,p.gender,c.emails[0]||''].join(', ');Object.assign(p,{name:v('fname'),age:v('fage'),breed:v('fbreed'),gender:v('fgender')});c.name=v('fcust');c.mobile=v('fmob');const e=v('femail2');if(!eq(e,c.emails[0]))c.emails=e?[e]:[];const now=[p.name,p.breed,p.gender,e].join(', ');note(p,was===now?'Corrected details':'Corrected details from '+was+' to '+now);$('#dlg').close();render();say('Saved. All visits are still here.')},
-  add(v,fm){const b=branchOf(fm.dataset.id),x=b.services.find(z=>z.id===v('asvc'));if(!v('atime'))return $('#aerr').textContent='Pick a day with an open time.';const ad=b.addons.filter(z=>z.id===v('aadd')),kg=SIZES[v('asize')];if(!roomAt(b,v('adate'),+v('atime'),need(b,x,ad,kg),null,'form')){fillTimes();return $('#aerr').textContent='That time was just taken. Pick another one.'}const i={id:'m'+(++S.n),adds:ad.map(z=>({...z})),kg,mins:need(b,x,ad,kg),ref:pre(shopOf(b.slug))+'-'+S.n,slug:b.slug,date:v('adate'),t:+v('atime'),svc:{...x},pet:{name:v('apet'),kind:v('akind'),breed:v('abreed'),gender:v('agender')},cust:{name:v('acust'),mobile:v('amob'),email:v('aemail')},how:v('how'),base:v('acash')==='Paid now'?'Cash':'',status:'booked'};setRemind(i);S.bookings.push(i);link(i);ui.week=monday(i.date);ui.sel=i.id;$('#dlg').close();render();say('Saved as '+i.ref+'. Nobody else can book this time.')},
-  block(v,fm){const b=branchOf(fm.dataset.id),date=v('bdate'),h=hoursOn(b,date);if(!h)return $('#berr').textContent='The shop is already closed that day.';const all=v('btime')==='all',t=all?h[0]:+v('btime'),m=all?h[1]-h[0]:60;if(t<h[0]||t+m>h[1])return $('#berr').textContent='The shop is already closed at that time.';const n=S.bookings.filter(x=>x.slug===b.slug&&live(x)&&x.date===date&&hits(x.t,durOf(x),t,m)).length;S.blocks.push({id:'k'+Date.now(),slug:b.slug,date,t,mins:m});ui.week=monday(date);$('#dlg').close();render();say('That time is closed.'+(n?' Bookings already there stay. Reschedule or cancel them yourself.':''))},
-  cancel(v,fm){const i=item(fm.dataset.id);i.status='cancelled';i.req=null;i.why=v('why')||(v('ct')==='We cannot take it'?'The shop cannot take it':v('ct'));if(i.cust.email)mail(i.cust.email,'Your booking was cancelled, '+i.ref,title(i.slug)+' had to cancel '+i.pet.name+' on '+fmt(i.date)+', '+clock(i.t)+'.\nReason: '+i.why,'choose--'+i.id,'Pick a new time'+(i.base?' or a refund':''));ui.sel=null;$('#dlg').close();render();say(i.cust.email?'Cancelled. The customer’s email is under Emails.':'Cancelled. This customer has no email, so call them.')},
-  setup(v,fm){if(!readSetup(true))return;const b=branchOf(fm.dataset.id),n=fm.dataset.tab==='branch'?S.bookings.filter(i=>{const h=hoursOn(b,i.date);return i.slug===b.slug&&i.status==='booked'&&i.date>=today()&&b.days.some(d=>d.date===i.date)&&(!h||i.t<h[0]||i.t+durOf(i)>h[1])}).length:0;render();say('Saved. The booking page now shows this.'+(n?' '+plural(n,'booking')+(n===1?' is':' are')+' now outside your hours. Reschedule or cancel '+(n===1?'it':'them')+' yourself.':''))},
+  add(v,fm){const b=branchOf(fm.dataset.id),x=b.services.find(z=>z.id===v('asvc'));if(!v('atime'))return $('#aerr').textContent='Pick a day with an open time.';const ad=b.addons.filter(z=>z.id===v('aadd')),kg=SIZES[v('asize')];if(!roomAt(b,v('adate'),+v('atime'),need(b,x,ad,kg),null,'form')){fillTimes();return $('#aerr').textContent='That time was just taken. Pick another one.'}const i={id:'m'+(++S.n),adds:ad.map(z=>({...z})),kg,mins:need(b,x,ad,kg),ref:pre(shopOf(b.slug))+'-'+S.n,slug:b.slug,date:v('adate'),t:+v('atime'),svc:{...x},pet:{name:v('apet'),kind:v('akind'),breed:v('abreed'),gender:v('agender')},cust:{name:v('acust'),mobile:v('amob'),email:v('aemail')},how:v('how'),base:v('acash')==='Paid now'?'Cash':'',status:'booked'};setRemind(i);S.bookings.push(i);link(i);notify(b.slug,'booking',i,true);ui.week=monday(i.date);ui.sel=i.id;$('#dlg').close();render();say('Saved as '+i.ref+'. Nobody else can book this time.')},
+  block(){
+    const d=readBlock(),b=branchOf(d.slug),bad=t=>{$('#berr').textContent=t},n=daysApart(d.date,d.end);
+    if(n<0)return bad(DAY_ORDER);if(!d.all&&!n&&d.to<=d.t)return bad('The end time must be after the start time.');
+    if(d.repeat==='day'&&n)return bad('To repeat every day, use the same start date and end date.');if(d.repeat==='week'&&n>6)return bad('To repeat every week, block less than 7 days.');if(n>366)return bad('Block one year or less.');
+    const x={id:d.id||'k'+Date.now(),slug:d.slug,date:d.date,t:d.all?0:d.t,end:d.end,to:d.all?DAYLONG:d.to,all:d.all,repeat:d.repeat,why:d.why};
+    if(!d.repeat&&!Array.from({length:n+1},(_,i)=>plus(d.date,i)).some(k=>{const h=hoursOn(b,k);return h&&blockParts(x,k).some(([,s,e])=>hits(h[0],h[1]-h[0],s,e-s))}))return bad('The shop is already closed in that time.');
+    if(d.repeat&&d.skip)x.skip=d.skip;
+    const at=S.blocks.findIndex(z=>z.id===x.id),l=inBlock(d).length;if(at<0){while(S.blocks.some(z=>z.id===x.id))x.id+='0';S.blocks.push(x)}else S.blocks[at]=x;
+    ui.bd=null;ui.week=monday(d.date<today()?today():d.date);go('calendar--'+d.slug);say('Saved. Customers cannot book this time.'+(l?' '+plural(l,'booking')+(l===1?' stays':' stay')+' booked.':''))},
+  cancel(v,fm){const i=item(fm.dataset.id);i.status='cancelled';i.req=null;doneReq(i);notify(i.slug,'cancel',i,true);i.why=v('why')||(v('ct')==='We cannot take it'?'The shop cannot take it':v('ct'));if(i.cust.email)mail(i.cust.email,'Your booking was cancelled, '+i.ref,title(i.slug)+' had to cancel '+i.pet.name+' on '+fmt(i.date)+', '+clock(i.t)+'.\nReason: '+i.why,'choose--'+i.id,'Pick a new time'+(i.base?' or a refund':''));ui.sel=null;$('#dlg').close();render();say(i.cust.email?'Cancelled. The customer’s email is under Emails.':'Cancelled. This customer has no email, so call them.')},
+  setup(v,fm){if(!readSetup(true))return;const b=branchOf(fm.dataset.id),n=fm.dataset.tab==='branch'?S.bookings.filter(i=>{const h=hoursOn(b,i.date);return i.slug===b.slug&&i.status==='booked'&&i.date>=today()&&b.days.some(d=>inDays(d,i.date))&&(!h||i.t<h[0]||i.t+durOf(i)>h[1])}).length:0;render();say('Saved. The booking page now shows this.'+(n?' '+plural(n,'booking')+(n===1?' is':' are')+' now outside your hours. Reschedule or cancel '+(n===1?'it':'them')+' yourself.':''))},
   staff(v,fm){const s=S.shops.find(x=>x.id===fm.dataset.id);if(byEmail(v('stemail')))return $('#uerr').textContent='Someone already uses that email.';if(used(s,'login')>=limit(s,'login'))return $('#uerr').textContent='All your logins are used.';const e=invite(s,{name:v('stname'),email:v('stemail'),role:'Staff',slug:v('stbranch')});if(e)return $('#uerr').textContent=e;render();say('Added. The pretend invite is under Emails.')},
   user(v,fm){const s=S.shops.find(x=>x.id===fm.dataset.id),own=v('urole')==='Owner',extra=used(s,'login')>=limit(s,'login');if(overBy(s,'login'))return;const e=invite(s,{name:v('uname'),email:v('uemail'),role:v('urole'),slug:own?'':v('ubranch')});if(e)return $('#uerr').textContent=e;if(extra){s.plan.xl++;tellOwners(s,'Your monthly total changed','We added 1 login for '+v('uname')+'. The monthly total for '+s.name+' is now '+peso(total(s))+'.')}render();say('Added. The pretend invite is under Emails.'+(extra?' The monthly total is now '+peso(total(s))+'.':''))},
   plan(v,fm){const s=S.shops.find(x=>x.id===fm.dataset.id),p=readPlan(fm,s.plan);if(['login','branch'].some(k=>overBy(s,k,p)>overBy(s,k))){S.low={id:s.id,plan:p};return go('lower--'+s.id)}applyPlan(s,p);render();say('Saved. The monthly total for '+s.name+' is '+peso(total(s))+'.')},
@@ -1374,14 +1490,17 @@ const FORM={
     if(extra)s.plan.xb++;const slug=makeBranch(s,name);if(extra)tellOwners(s,'Your monthly total changed','We added the '+name+' branch. The monthly total for '+s.name+' is now '+peso(total(s))+'.');go('setup--'+slug+'--branch')}
 };
 document.addEventListener('click',e=>{if(e.target.closest('#demonav a,#demo a'))S.me=null; /* the demo bar shows everything, whoever is signed in */
+  if(ui.bell&&!e.target.closest('.bell')){ui.bell=false;showBell()}
   const b=e.target.closest('[data-act]');if(b&&!b.disabled&&ACT[b.dataset.act])ACT[b.dataset.act](b);else if(e.target.closest('#dlg a'))$('#dlg').close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.bell){ui.bell=false;showBell();$('#bellbtn')?.focus()}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,r=FORM[fm.dataset.form];if(r)r(k=>(fm.elements[k]?.value??'').trim(),fm,e.submitter);save()});
-document.addEventListener('input',e=>{const t=e.target;if(t.closest('[data-form=question]')){if(t.id==='qstart'){const x=DEFS[t.value]||Q('','','','radio',['','']);ui.qd={key:'new',...structuredClone(x),on:true};render();$('#qstart').focus()}else{const was=ui.qd.type;if(readQ().type!=='text'&&ui.qd.opts.length<2)ui.qd.opts=['',''];showQ(was!==ui.qd.type);$('#qerr').textContent=''}return}if(t.classList?.contains('edit')){fixSizes(t);return}if(t.dataset.flt){const x=flt();x[t.dataset.flt]=t.value;x.page=0;rows()}if('theme' in t.dataset)theme();if(t.id==='cq'){ui.cq=t.value;ui.cp=0;custRows()}if(t.closest('[data-form=plan]'))planLive(t.closest('form'))});
+document.addEventListener('input',e=>{const t=e.target;if(t.closest('[data-form=block]')){const d=readBlock(t.id);$$('.bt').forEach(x=>x.hidden=d.all);$('#berr').textContent='';if(t.id!=='brs')$('#bkin').innerHTML=blockList(d);return}if(t.closest('[data-form=question]')){if(t.id==='qstart'){const x=DEFS[t.value]||Q('','','','radio',['','']);ui.qd={key:'new',...structuredClone(x),on:true};render();$('#qstart').focus()}else{const was=ui.qd.type;if(readQ().type!=='text'&&ui.qd.opts.length<2)ui.qd.opts=['',''];showQ(was!==ui.qd.type);$('#qerr').textContent=''}return}if(t.classList?.contains('edit')){fixSizes(t);return}if(t.dataset.flt){const x=flt();x[t.dataset.flt]=t.value;x.page=0;rows()}if('theme' in t.dataset)theme();if(t.id==='cq'){ui.cq=t.value;ui.cp=0;custRows()}if(t.closest('[data-form=plan]'))planLive(t.closest('form'))});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.breeds)fillBreeds(t);
   if(t.dataset.rt)return setFont(t);
   if(t.closest('[data-live=wide]')){const p=cur();if(t.name==='svc')p.svc=t.value;else if(t.id==='wkg')p.kg=t.value;else if(t.name==='adds')p.adds=$$('[name=adds]:checked').map(x=>x.value);return render()}
+  if(t.name==='pt'||t.name==='ept'){const id=t.name==='pt'?'pv':'epv';$('#'+id+'box').innerHTML=offField(id,shopOf(route()[1]),t.value===PTYPE[1]);$(t.name==='pt'?'#prerr':'#eprerr').textContent=''}
   if(t.id==='urole')$('#ubox').hidden=t.value==='Owner';
   if(t.id==='sbranch')go('setup--'+t.value+'--'+route()[2]);
   if(t.closest('[data-live=check]')){ck[t.name]=t.value;render();document.getElementById(t.id)?.focus()}
@@ -1389,6 +1508,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.promo){const p=shopOf(route()[1]).promos[+t.dataset.promo];p.on=t.checked;const id=t.id;render();document.getElementById(id)?.focus();say(p.code+(!p.on?' is off. Customers cannot use it.':earlyCode(p)?' starts on '+dayName(p.first)+'.':' is on.'))}
   if(t.id==='dbranch'){ui.dash=t.value;render();$('#dbranch').focus()}
   if(t.closest('[data-form=extras]')){readExtras(t.form,cur());$('#need').textContent=timeNeed(branchOf(S.draft.slug),cur());save()}
+  if(/^dd\d+$/.test(t.id)){const z=$('#de'+t.id.slice(2));if(z.value<t.value||z.value===t.defaultValue)z.value=t.value;t.defaultValue=t.value}
   if(/^dk\d+$/.test(t.id))t.closest('.box').querySelector('.hrs').hidden=t.value!=='open';
   if(t.dataset.photo&&t.files[0]){ /* shrink the picture so it fits in the browser's storage */
     const id=t.dataset.photo,im=new Image(),u=URL.createObjectURL(t.files[0]);
@@ -1403,7 +1523,7 @@ $('#dlg').addEventListener('close',()=>{S.formHold=null;save()});
 setInterval(()=>{if(tick())save()},3e4);
 addEventListener('hashchange',()=>render(true));
 /* A booking made in one tab shows up on a calendar open in another. */
-addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=JSON.parse(e.newValue)}catch{return}upgrade();if((['calendar','requests','list','bookings','all-bookings','users','staff','emails','owner','admin','your-plan','dashboard','customers','check-in','messages','inbox'].includes(route()[0])||branchOf(route()[0])&&[undefined,'book'].includes(route()[1]))&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))render()}});
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=JSON.parse(e.newValue)}catch{return}upgrade();if((['calendar','requests','list','bookings','all-bookings','users','staff','emails','owner','admin','your-plan','dashboard','customers','check-in','messages','inbox'].includes(route()[0])||branchOf(route()[0])&&[undefined,'book'].includes(route()[1]))&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))render();else showBell()}});
 /* Keep what was typed when a new version of this page loads. */
 upgrade();
 const hot=window.claude?.hot;
