@@ -21,5 +21,5 @@ const branch = await db.from("branches").select("id, shop_id").eq("slug", slug).
 const password = randomBytes(12).toString("base64url");
 const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true });
 if (error) throw error;
-await db.from("members").insert({ user_id: data.user.id, shop_id: branch.data.shop_id, role, branch_id: role === "staff" ? branch.data.id : null }).throwOnError();
+await db.from("members").insert({ user_id: data.user.id, shop_id: branch.data.shop_id, role, branch_id: role === "staff" ? branch.data.id : null, email: data.user.email }).throwOnError();
 console.log(`${email} can log in with this password: ${password}`);

@@ -2,10 +2,13 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Form, Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/staff";
+import type { Can } from "../server/branch";
 import { usePhone } from "./screen";
 import { BACK, Brand, BURGER, CloseIcon, Modal } from "./ui";
 
 const useStaff = () => useRouteLoaderData<typeof loader>("routes/staff")!;
+/** What this person may do. Owners may do everything. */
+export const useCan = () => { const { owner, can } = useStaff(); return (what: Can) => owner || can.includes(what); };
 const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
 
 /**
@@ -13,11 +16,14 @@ const LogOut = () => <Form method="post" action="/logout"><button>Log out</butto
  * or Back and the page's title on the others.
  */
 export function StaffPage({ branch, on, title, back, side, phone, children }: {
-  branch?: string; on?: "Calendar" | "Branches" | "Check in" | "Requests" | "Settings"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
+  branch?: string; on?: "Calendar" | "Branches" | "Check in" | "Requests" | "Bookings" | "Dashboard" | "Customers" | "Staff" | "Settings"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
 }) {
   const { shop, owner, branches, asks } = useStaff();
   const small = usePhone();
-  const name = branches.find((one) => one.id === branch)?.title ?? shop;
+  const can = useCan();
+  const name = (branches.find((one) => one.id === branch) ?? (owner ? undefined : branches[0]))?.title ?? shop;
+  // Staff work at one branch, so its pages stay in their bar.
+  const here = branch ?? (owner ? undefined : branches[0]?.id);
   const heading = title && <h1 tabIndex={-1}>{title}</h1>;
   const main = (inside: ReactNode) => <main className={`stack ${phone ? "phone" : ""}`}>{inside}</main>;
   if (small)
@@ -35,7 +41,13 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
     <>
       <header className="top">
         <Brand />{name && <strong>{name}</strong>}
-        <nav>{owner && link("/branches", branch ? "All branches" : "Branches")}{branch && link(`/calendar/${branch}`, "Calendar")}{branch && link(`/check-in/${branch}`, "Check in")}{branch && link(`/requests/${branch}`, "Requests", asks[branch])}{owner && branch && link(`/settings/${branch}`, "Settings")}<LogOut /></nav>
+        <nav>
+          {owner && !branch && link("/dashboard", "Dashboard")}{owner && link("/branches", branch ? "All branches" : "Branches")}
+          {!owner && can("dash") && link("/dashboard", "Dashboard")}
+          {here && link(`/calendar/${here}`, "Calendar")}{here && can("checkin") && link(`/check-in/${here}`, "Check in")}{here && can("manage") && link(`/requests/${here}`, "Requests", asks[here])}
+          {owner && link(branch ? `/bookings?place=${branch}` : "/bookings", "Bookings")}{(owner ? !branch : can("list")) && link("/customers", "Customers")}{owner && !branch && link("/staff", "Staff")}
+          {owner && branches[0] && link(`/settings/${branch ?? branches[0].id}`, "Settings")}<LogOut />
+        </nav>
       </header>
       {main(<>{side ? <div className="row between">{heading}<div className="row">{side}</div></div> : heading}{children}</>)}
     </>
@@ -46,6 +58,7 @@ function Menu({ branch }: { branch?: string }) {
   const { shop, owner, name, branches, asks } = useStaff();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const can = useCan();
   const go = useNavigate();
   const now = branch ?? branches[0]?.id;
   const close = () => setOpen(false);
@@ -61,7 +74,7 @@ function Menu({ branch }: { branch?: string }) {
           <div className="mbranch"><label className="f">Branch
             <select value={now} onChange={(event) => { close(); go(`/calendar/${event.target.value}`); }}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label></div>
         )}
-        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && item(`/check-in/${now}`, "Check in")}{now && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/branches", "Branches")}{owner && now && item(`/settings/${now}`, "Settings")}<LogOut /></nav>
+        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && can("checkin") && item(`/check-in/${now}`, "Check in")}{now && can("manage") && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/bookings", "Bookings")}{can("dash") && item("/dashboard", "Dashboard")}{owner && item("/branches", "Branches")}{can("list") && item("/customers", "Customers")}{owner && item("/staff", "Staff")}{owner && now && item(`/settings/${now}`, "Settings")}<LogOut /></nav>
       </Modal>, document.body)}
     </>
   );

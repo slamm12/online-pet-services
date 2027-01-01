@@ -10,7 +10,7 @@ export const middleware: Route.MiddlewareFunction[] = [requireLogin];
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
   const [members, branches, asks] = await Promise.all([
-    db.from("members").select("role, name, shops(name, button_color, button_text, page_color, text_color)").limit(1),
+    db.from("members").select("role, name, can, shops(name, button_color, button_text, page_color, text_color)").limit(1),
     db.from("branches").select("id, name, shops(name)").order("name"),
     db.from("visits").select("branch_id").not("ask_starts_at", "is", null).gt("ask_starts_at", new Date().toISOString()),
   ]);
@@ -21,7 +21,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   return {
     /** How many customers wait for an answer about a new time, by branch. */
     asks: waiting,
-    shop, colors: member ? (colors as Colors) : null, owner: member?.role === "owner", name: member?.name ?? "",
+    shop, colors: member ? (colors as Colors) : null, owner: member?.role === "owner", name: member?.name ?? "", can: member?.can ?? [],
     branches: must(branches).map((branch) => ({ id: branch.id, name: branch.name, title: `${branch.shops.name} ${branch.name}` })),
   };
 }

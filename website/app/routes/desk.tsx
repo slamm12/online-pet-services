@@ -1,16 +1,17 @@
 import { Form, Link, useFetcher } from "react-router";
 import type { Route } from "./+types/desk";
 import { addDays, atManila, dayKey, dayText, LIVE, plural, serviceText, STATUS, timeText } from "../lib/format";
-import { StaffPage } from "../lib/staff";
-import { myBranch } from "../server/branch";
+import { StaffPage, useCan } from "../lib/staff";
+import { myBranch, myShop, withContacts } from "../server/branch";
 import { must } from "../server/db";
 import { signedIn, type SessionDb } from "../server/session";
 import type { action as visitAction } from "./visit";
 
-const visitsOf = (db: SessionDb, branch: string) => db.from("visits").select("id, starts_at, status, service_name, extras, pet_name, bookings!inner(reference, customer_name)").eq("branch_id", branch).order("starts_at");
+const visitsOf = (db: SessionDb, branch: string) => db.from("visits").select("id, starts_at, status, service_name, extras, pet_name, bookings!inner(id, reference)").eq("branch_id", branch).order("starts_at");
 
 export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
+  await myShop(db, "checkin");
   const branch = await myBranch(db, params.branch);
   const today = dayKey();
   const find = url.searchParams.get("find")?.trim().toUpperCase().slice(0, 20) || null;
@@ -18,7 +19,7 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
     visitsOf(db, branch.id).in("status", LIVE).gte("starts_at", atManila(today)).lt("starts_at", atManila(addDays(today, 1))),
     find ? visitsOf(db, branch.id).eq("bookings.reference", find) : null,
   ]);
-  return { id: branch.id, name: branch.name, code: branch.shops.code, today, now: Date.now(), find, list: must(list), hits: hits && must(hits) };
+  return { id: branch.id, name: branch.name, code: branch.shops.code, today, now: Date.now(), find, list: await withContacts(db, must(list)), hits: hits && await withContacts(db, must(hits)) };
 }
 
 type Data = Route.ComponentProps["loaderData"];
@@ -28,7 +29,7 @@ export default function Desk({ loaderData }: Route.ComponentProps) {
   const next = list.find((visit) => visit.status === "booked");
   const row = (visit: Data["list"][number], main: boolean) => <Row key={visit.id} visit={visit} main={main} today={today} now={now} />;
   return (
-    <StaffPage branch={id} on="Check in" title="Check in" side={<Link className="btn alt" to={`/calendar/${id}/add`}>Add a walk-in</Link>}>
+    <StaffPage branch={id} on="Check in" title="Check in" side={useCan()("manage") && <Link className="btn alt" to={`/calendar/${id}/add`}>Add a walk-in</Link>}>
       <p>Type the reference number, or pick the pet from today's list.</p>
       <div className="cols">
         <section className="box stack"><h2>Find the booking</h2>

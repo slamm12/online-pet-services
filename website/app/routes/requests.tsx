@@ -4,17 +4,18 @@ import type { Route } from "./+types/requests";
 import { serviceText, whenText } from "../lib/format";
 import { StaffPage } from "../lib/staff";
 import { Line } from "../lib/ui";
-import { myBranch } from "../server/branch";
+import { myBranch, myShop, withContacts } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { signedIn } from "../server/session";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
+  await myShop(db, "manage");
   const branch = await myBranch(db, params.branch);
-  const requests = must(await db.from("visits").select("id, pet_name, service_name, extras, starts_at, ask_starts_at, bookings(customer_name, customer_mobile)")
+  const requests = must(await db.from("visits").select("id, pet_name, service_name, extras, starts_at, ask_starts_at, bookings(id)")
     .eq("branch_id", branch.id).not("ask_starts_at", "is", null).gt("ask_starts_at", new Date().toISOString()).order("starts_at"));
-  return { id: branch.id, auto: branch.moves === "auto", requests };
+  return { id: branch.id, auto: branch.moves === "auto", requests: await withContacts(db, requests) };
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -40,7 +41,7 @@ export default function Requests({ loaderData, actionData }: Route.ComponentProp
       <div className="cols">
         {requests.map((one) => (
           <section key={one.id} className="box stack" aria-label={one.pet_name}>
-            <div><h2>{one.pet_name}, {serviceText(one)}</h2><p>{one.bookings.customer_name}{one.bookings.customer_mobile && `, ${one.bookings.customer_mobile}`}</p></div>
+            <div><h2>{one.pet_name}, {serviceText(one)}</h2><p>{[one.bookings.customer_name, one.bookings.customer_mobile].filter(Boolean).join(", ")}</p></div>
             <div><Line name="Time now"><strong>{whenText(one.starts_at)}</strong></Line><Line name="New time"><strong>{whenText(one.ask_starts_at!)}</strong></Line></div>
             <Form method="post" className="row"><input type="hidden" name="visit" value={one.id} />
               <button name="answer" value="yes" disabled={busy}>Accept</button><button name="answer" value="no" className="alt" disabled={busy}>Decline</button><Link className="link" to={`/visit/${one.id}`}>Open booking</Link></Form>

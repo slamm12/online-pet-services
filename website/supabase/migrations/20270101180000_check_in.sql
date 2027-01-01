@@ -159,7 +159,7 @@ end $$;
 -- The customer heard the full price and said yes or no.
 create function public.check_in(p_visit uuid, p_size text, p_knots text, p_yes boolean) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'checkin');
 begin
   if v.status <> 'booked' or p_yes is null or p_size is null or p_size not in ('small', 'big', 'xl') or p_knots is null or p_knots not in ('none', 'some', 'heavy') then raise exception 'bad_choice'; end if;
   update public.visits x set seen_size = p_size, seen_knots = p_knots, answered_at = now(), status = 'declined' where x.id = p_visit returning * into v;
@@ -169,7 +169,7 @@ end $$;
 -- After a no: groom at the base price, end the visit, or check the pet again.
 create function public.after_no(p_visit uuid, p_do text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'checkin');
 begin
   if v.status <> 'declined' then raise exception 'bad_choice'; end if;
   case p_do
@@ -185,7 +185,7 @@ end $$;
 -- Saves that the customer paid at the shop, or takes that back with null.
 create function public.shop_paid(p_visit uuid, p_how text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'checkin');
 begin
   if v.status not in ('started', 'ready') or v.shop_due = 0 then raise exception 'bad_choice'; end if;
   update public.visits x set shop_paid = p_how, shop_paid_at = case when p_how is not null then now() end where x.id = p_visit;
@@ -195,7 +195,7 @@ end $$;
 create function public.finish_visit(p_visit uuid, p_note text, p_email boolean) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
-  v public.visits := private.staff_visit(p_visit);
+  v public.visits := private.staff_visit(p_visit, 'checkin');
   v_email boolean := p_email and exists (select 1 from public.bookings b where b.id = v.booking_id and b.customer_email <> '');
 begin
   if v.status <> 'started' then raise exception 'bad_choice'; end if;
@@ -207,7 +207,7 @@ end $$;
 -- No-show, picked up, and taking those back.
 create or replace function public.set_visit_status(p_visit uuid, p_status text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'checkin');
 begin
   if not (case p_status
     when 'no_show' then v.status = 'booked' and v.starts_at <= now()

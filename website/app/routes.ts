@@ -17,6 +17,7 @@ export default [
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.tsx"),
   route("forgot-password", "routes/forgot-password.tsx"),
+  route("welcome/:key", "routes/welcome.tsx"),
   route("new-password", "routes/new-password.tsx"),
 
   // Owners and staff
@@ -26,6 +27,12 @@ export default [
       route("add", "routes/calendar.add.tsx"),
     ]),
     route("calendar/:branch/block", "routes/calendar.block.tsx"),
+    route("dashboard", "routes/dashboard.tsx"),
+    route("bookings", "routes/bookings.tsx"),
+    route("customers", "routes/customers.tsx"),
+    route("customers/list.csv", "routes/customers.list.ts"),
+    route("staff", "routes/team.tsx"),
+    route("staff/:user", "routes/team.person.tsx"),
     route("settings/:branch/:tab?", "routes/settings.tsx"),
     route("check-in/:branch", "routes/desk.tsx"),
     route("requests/:branch", "routes/requests.tsx"),

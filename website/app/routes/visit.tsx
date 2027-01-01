@@ -3,17 +3,18 @@ import type { Route } from "./+types/visit";
 import { dayKey } from "../lib/format";
 import { StaffPage } from "../lib/staff";
 import { VisitActions, VisitInfo } from "../lib/visit";
+import { withContacts } from "../server/branch";
 import { explain, isId, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { signedIn, type SessionDb } from "../server/session";
 
 async function findVisit(db: SessionDb, id: string) {
   const { data, error } = isId(id)
-    ? await db.from("visits").select("*, branches(name, kg_small, kg_big, kg_max), bookings(id, reference, source, customer_name, customer_email, customer_mobile, amount, paid_at)").eq("id", id).maybeSingle()
+    ? await db.from("visits").select("*, branches(name, kg_small, kg_big, kg_max), bookings(id, reference, source, amount, paid_at)").eq("id", id).maybeSingle()
     : { data: null, error: null };
   if (error) throw new Error(error.message);
   if (!data) throw new Response("Not found", { status: 404 });
-  return data;
+  return (await withContacts(db, [data]))[0];
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {

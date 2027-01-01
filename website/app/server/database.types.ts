@@ -111,16 +111,30 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"members": {
+                },"invites": {
                   Row: {
-                    "branch_id": string | null,"name": string,"role": string,"shop_id": string,"user_id": string
+                    "key_hash": string,"sent_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id"?: string | null,"name"?: string,"role": string,"shop_id": string,"user_id": string
+                    "key_hash": string,"sent_at"?: string,"user_id": string
                   }
                   Update: {
-                    "branch_id"?: string | null,"name"?: string,"role"?: string,"shop_id"?: string,"user_id"?: string
+                    "key_hash"?: string,"sent_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"members": {
+                  Row: {
+                    "branch_id": string | null,"can": (string)[],"created_at": string,"email": string,"name": string,"role": string,"shop_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id"?: string | null,"can"?: (string)[],"created_at"?: string,"email"?: string,"name"?: string,"role": string,"shop_id": string,"user_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string | null,"can"?: (string)[],"created_at"?: string,"email"?: string,"name"?: string,"role"?: string,"shop_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -289,6 +303,14 @@ isOneToOne: false
 "confirm_payment":
 { Args: { "p_amount": number,"p_provider": string,"p_provider_ref": string }; Returns: string
                            },
+"contacts":
+{ Args: { "p_bookings": (string)[] }; Returns: {
+              "booking": string,"email": string,"has_email": boolean,"mobile": string,"name": string
+            }[]
+                           },
+"customer_list":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "customer_move":
 { Args: { "p_start": string,"p_token": string,"p_visit": string }; Returns: string
                            },
@@ -298,14 +320,27 @@ isOneToOne: false
 "customer_times":
 { Args: { "p_branch": string,"p_from": string,"p_minutes": number,"p_to": string }; Returns: string[]
                            },
+"day_visits":
+{ Args: { "p_day": string }; Returns: {
+              "branch_id": string,"extras": Json,"id": string,"income": number,"pet_name": string,"service_name": string,"starts_at": string,"status": string,"visits_before": number
+            }[]
+                           },
 "delete_old_holds":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "drop_pet":
 { Args: { "p_token": string,"p_visit": string }; Returns: undefined
                            },
+"earlier_visits":
+{ Args: { "p_visits": (string)[] }; Returns: {
+              "earlier": string,"note": string,"starts_at": string,"visit": string
+            }[]
+                           },
 "email_result":
 { Args: { "p_error": string,"p_id": string }; Returns: undefined
+                           },
+"find_visits":
+{ Args: { "p_filter": Json,"p_shop": string }; Returns: Json
                            },
 "finish_visit":
 { Args: { "p_email": boolean,"p_note": string,"p_visit": string }; Returns: boolean
@@ -313,11 +348,19 @@ isOneToOne: false
 "hold_time":
 { Args: { "p_branch": string,"p_extras": (string)[],"p_service": string,"p_size": string,"p_start": string }; Returns: string
                            },
+"login_of":
+{ Args: { "p_email": string }; Returns: {
+              "taken": boolean,"user_id": string
+            }[]
+                           },
 "queue_reminders":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "release_hold":
 { Args: { "p_token": string }; Returns: undefined
+                           },
+"remove_staff":
+{ Args: { "p_shop": string,"p_user": string }; Returns: undefined
                            },
 "save_branch":
 { Args: { "p_branch": string,"p_data": Json }; Returns: number
@@ -337,11 +380,19 @@ isOneToOne: false
 "save_services":
 { Args: { "p_branch": string,"p_data": Json }; Returns: undefined
                            },
+"save_staff":
+{ Args: { "p_branch": string,"p_can": (string)[],"p_name": string,"p_shop": string,"p_user": string }; Returns: undefined
+                           },
 "set_visit_status":
 { Args: { "p_status": string,"p_visit": string }; Returns: undefined
                            },
 "shop_paid":
 { Args: { "p_how": string,"p_visit": string }; Returns: undefined
+                           },
+"staff_list":
+{ Args: { "p_shop": string }; Returns: {
+              "branch_id": string,"can": (string)[],"email": string,"invited": boolean,"name": string,"user_id": string
+            }[]
                            },
 "staff_move":
 { Args: { "p_start": string,"p_visit": string }; Returns: undefined

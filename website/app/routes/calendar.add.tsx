@@ -3,13 +3,14 @@ import { Form, redirect, useNavigate, useNavigation, useSubmit } from "react-rou
 import type { Route } from "./+types/calendar.add";
 import { dayKey, isDay, lengthText, minuteOf, peso, SIZES, sizeText, timeText, visitMinutes } from "../lib/format";
 import { Line, Modal } from "../lib/ui";
-import { myBranch } from "../server/branch";
+import { myBranch, myShop } from "../server/branch";
 import { explain, isEmail, isId, must, serverDb, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { signedIn } from "../server/session";
 
 export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
+  await myShop(db, "manage");
   const branch = await myBranch(db, params.branch);
   const query = url.searchParams;
   // The window starts with the first service and "Not sure", so it can show times at once.

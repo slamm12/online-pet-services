@@ -4,7 +4,7 @@ import type { Route } from "./+types/calendar";
 import { blockOn, blocksOn, freeOn, isAllDay, type Block } from "../lib/calendar";
 import { addDays, atManila, clock, clockFull, dayKey, dayNumber, dayText, hoursOn, isDay, lengthText, minuteOf, mondayOf, plural, serviceText, STATUS, timeText, weekday, weekName, whenText, type Hours } from "../lib/format";
 import { usePhone } from "../lib/screen";
-import { StaffPage, Stats } from "../lib/staff";
+import { StaffPage, Stats, useCan } from "../lib/staff";
 import { BACK, Modal, NEXT } from "../lib/ui";
 import { VisitActions, VisitInfo } from "../lib/visit";
 import { countVisits, myBranch, visitsBetween, weekRange } from "../server/branch";
@@ -57,12 +57,13 @@ type Open = { visit: string } | { block: Block } | { day: string; minute: number
 
 export default function Calendar({ loaderData }: Route.ComponentProps) {
   const phone = usePhone();
+  const manage = useCan()("manage");
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const Shape = phone ? DayCalendar : WeekCalendar;
   return (
     <>
-      <StaffPage branch={loaderData.id} on="Calendar"><Shape {...loaderData} open={setOpen} /></StaffPage>
+      <StaffPage branch={loaderData.id} on="Calendar"><Shape {...loaderData} open={(what) => { if (manage || "visit" in what) setOpen(what); }} /></StaffPage>
       <Modal open={open !== null} onClose={close}>
         {open && "visit" in open && <VisitWindow id={open.visit} close={close} />}
         {open && "block" in open && <BlockWindow block={open.block} close={close} />}
@@ -81,6 +82,7 @@ const onDay = <T extends Ask>(visits: T[], day: string) => visits.filter((visit)
 const HOUR = 88;
 /** Seven days beside each other, for computers and tablets. */
 function WeekCalendar({ id, week, today, counts, visits, asks, shop, notFound, open }: Props) {
+  const manage = useCan()("manage");
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const hours = days.flatMap((day) => hoursOn(shop.hours, shop.special, day) ?? []);
   const from = Math.floor(Math.min(540, ...hours) / 60);
@@ -97,10 +99,10 @@ function WeekCalendar({ id, week, today, counts, visits, asks, shop, notFound, o
         <h1>{weekName(week, true)}</h1>
         <div className="row">
           <Link className="btn alt" to={`?day=${addDays(week, -7)}`}>Last week</Link><Link className="btn alt" to="?">Today</Link><Link className="btn alt" to={`?day=${addDays(week, 7)}`}>Next week</Link>
-          <Link className="btn alt" to={`/calendar/${id}/block`}>Block time</Link><Link className="btn" to={`/calendar/${id}/add?day=${week > today ? week : today}`} preventScrollReset>Add booking</Link>
+          {manage && <><Link className="btn alt" to={`/calendar/${id}/block`}>Block time</Link><Link className="btn" to={`/calendar/${id}/add?day=${week > today ? week : today}`} preventScrollReset>Add booking</Link></>}
         </div>
       </div>
-      <p className="muted">Press a booking to open it, or an empty hour to add a booking or block it. Press a blocked time to remove it.</p>
+      <p className="muted">Press a booking to open it{manage && ", or an empty hour to add a booking or block it. Press a blocked time to remove it"}.</p>
       <div className="scroll">
         <div className="cal">
           <div className="h" style={{ borderLeft: 0 }} />
@@ -156,6 +158,7 @@ function placed(visits: Visit[], asks: Ask[], blocks: { block: Block; start: num
 
 /** One day at a time, for phones: every booking, blocked time and free stretch in time order. */
 function DayCalendar({ id, week, day: asked, today, now, visits, asks, shop, open }: Props) {
+  const can = useCan();
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i)).filter((day) => shop.hours[new Date(day).getUTCDay()] || hoursOn(shop.hours, shop.special, day) || onDay(visits, day).length || day === today);
   const day = [asked, today].find((one) => one && days.includes(one)) ?? days[0] ?? week;
   const list = onDay(visits, day);
@@ -164,7 +167,7 @@ function DayCalendar({ id, week, day: asked, today, now, visits, asks, shop, ope
   const to = (one: string) => `?day=${one}`;
   const rows: { at: number; order: number; row: React.ReactNode }[] = list.map((visit) => ({
     at: minuteOf(visit.starts_at), order: 1, row: visit === next ? (
-      <div key={visit.id} className="nextup"><Link className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><small>Next</small><br /><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}, until {timeText(visit.ends_at)}</small></span></Link><Link className="btn" to={`/visit/${visit.id}/check-in`}>Check in</Link></div>
+      <div key={visit.id} className="nextup"><Link className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><small>Next</small><br /><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}, until {timeText(visit.ends_at)}</small></span></Link>{can("checkin") && <Link className="btn" to={`/visit/${visit.id}/check-in`}>Check in</Link>}</div>
     ) : (
       <Link key={visit.id} className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}</small></span><small>{STATUS[visit.status]}</small></Link>
     ),
@@ -175,7 +178,7 @@ function DayCalendar({ id, week, day: asked, today, now, visits, asks, shop, ope
   if (hours) blocksOn(shop.blocks, hours, day).forEach(({ block, start, end }) => rows.push({
     at: start, order: 0, row: <button key={block.id} type="button" className="li brk can" onClick={() => open({ block })}><time>{clockFull(start)}</time><span>Blocked until {clockFull(end)}{block.reason && `, ${block.reason}`}</span></button>,
   }));
-  freeOn(shop, [...list, ...onDay(asks, day)], day, now).forEach(({ start, end }) => rows.push({
+  if (can("manage")) freeOn(shop, [...list, ...onDay(asks, day)], day, now).forEach(({ start, end }) => rows.push({
     at: start, order: 2, row: <Link key={start} className="li plain" to={`/calendar/${id}/add?day=${day}&at=${start}`} preventScrollReset><time>{clockFull(start)}</time><span>+ Add booking</span><small>{lengthText(end - start)} free</small></Link>,
   }));
   rows.sort((a, b) => a.at - b.at || a.order - b.order);
@@ -197,7 +200,7 @@ function DayCalendar({ id, week, day: asked, today, now, visits, asks, shop, ope
         })}
       </div>
       <div className="list">{rows.map((one) => one.row)}{!hours ? <p className="li plain">The shop is closed on this day.</p> : rows.length === 0 && <p className="li plain">No bookings on this day.</p>}</div>
-      <div className="foot"><button type="button" onClick={() => open({ day, minute: null })}>+ Add</button></div>
+      {can("manage") && <div className="foot"><button type="button" onClick={() => open({ day, minute: null })}>+ Add</button></div>}
     </>
   );
 }

@@ -4,13 +4,15 @@ import type { Route } from "./+types/calendar.block";
 import { blockOn } from "../lib/calendar";
 import { addDays, atManila, clockFull, dayKey, isDay, minuteOf, plural, serviceText, whenText, type Hours } from "../lib/format";
 import { StaffPage } from "../lib/staff";
-import { myBranch, visitsBetween } from "../server/branch";
+import { myBranch, myShop, visitsBetween } from "../server/branch";
 import { must, text } from "../server/db";
 import { signedIn } from "../server/session";
 
 const HALF = 30;
 export async function loader({ context, params, url }: Route.LoaderArgs) {
-  const branch = await myBranch(context.get(signedIn).db, params.branch);
+  const { db } = context.get(signedIn);
+  await myShop(db, "manage");
+  const branch = await myBranch(db, params.branch);
   const open = [...(branch.hours as Hours), ...branch.special_days.map((day): [number, number] | null => (day.opens === null ? null : [day.opens, day.closes!]))].filter((one) => one !== null);
   const from = Math.min(540, ...open.map((one) => one[0]));
   const to = Math.max(1020, ...open.map((one) => one[1]));

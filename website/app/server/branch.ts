@@ -1,5 +1,5 @@
 import { addDays, atManila, dayKey, LIVE, mondayOf, shopTitle } from "../lib/format";
-import { isId } from "./db";
+import { isId, must } from "./db";
 import type { SessionDb } from "./session";
 
 /** One branch for its owner or staff. Anyone else gets "We can't find that page". */
@@ -19,9 +19,28 @@ export async function myBranch(db: SessionDb, id: string) {
 export const visitsBetween = (db: SessionDb, branch: string, from: string, to: string) =>
   db
     .from("visits")
-    .select("id, starts_at, ends_at, busy_until, status, service_name, extras, size, pet_name, pet_kind, bookings!inner(reference, customer_name, source)")
+    .select("id, starts_at, ends_at, busy_until, status, service_name, extras, size, pet_name, pet_kind, bookings!inner(reference, source)")
     .eq("branch_id", branch).lt("starts_at", to).gt("busy_until", from)
     .in("status", LIVE).order("starts_at");
+
+/** Adds customers' names, emails and mobile numbers. They are empty when this login may not see them. */
+export async function withContacts<T extends { bookings: { id: string } }>(db: SessionDb, visits: T[]) {
+  const found = visits.length ? must(await db.rpc("contacts", { p_bookings: [...new Set(visits.map((visit) => visit.bookings.id))] })) : [];
+  return visits.map((visit) => {
+    const { name = "", email = "", mobile = "", has_email = false } = found.find((one) => one.booking === visit.bookings.id) ?? {};
+    return { ...visit, bookings: { ...visit.bookings as T["bookings"], customer_name: name, customer_email: email, customer_mobile: mobile, has_email } };
+  });
+}
+
+/** What a staff login may do. The database checks the same. Owners may do everything. */
+export type Can = "checkin" | "manage" | "contact" | "dash" | "list";
+/** The shop this person belongs to. Stops with "You cannot open this page" when they may not do this. */
+export async function myShop(db: SessionDb, what: Can | "owner") {
+  const me = must(await db.from("members").select("shop_id, role, branch_id, can").limit(1))[0];
+  if (!me) throw new Response("Not found", { status: 404 });
+  if (me.role !== "owner" && !me.can.includes(what)) throw new Response("Not allowed", { status: 403 });
+  return me;
+}
 
 export const weekRange = (monday: string) => [atManila(monday), atManila(addDays(monday, 7))] as const;
 

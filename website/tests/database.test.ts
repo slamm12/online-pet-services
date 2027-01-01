@@ -389,3 +389,57 @@ test("several pets in one booking: each has its own time, and one payment covers
   list = await pets();
   expect(list.map((one) => one.status)).toEqual(["booked", "booked"]);
 });
+
+test("owner pages: each staff login sees and does only what the owner allows", async () => {
+  const [shop, other] = [await makeShop("mown", 2), await makeShop("noth", 2)];
+  const owner = await person("owner", shop, null);
+  const staff = await person("staff", shop, shop.branch);
+  const stranger = await person("owner", other, null);
+  const book = async (start: string, mobile: string, email = "") => {
+    const reference = (await owner.rpc("add_booking", { p_service: shop.service, p_extras: [], p_size: "small", p_start: start, p_source: "phone", p_name: "Ana Cruz", p_email: email, p_mobile: mobile, p_pet_name: "Choco", p_pet_kind: "Dog" }).throwOnError()).data!;
+    return (await server.from("visits").select("id, booking_id, bookings!inner(reference)").eq("bookings.reference", reference).single().throwOnError()).data!;
+  };
+  const first = await book(at("09:00"), "+63 917 000 1111", "ana@example.com");
+  const second = await book(at("14:00"), "0917 000 1111");
+  await server.from("visits").update({ status: "done", shop_due: 700, shop_paid: "cash" }).eq("id", first.id).throwOnError();
+  const me = (await staff.auth.getUser()).data.user!.id;
+  const allow = (can: string[]) => owner.rpc("save_staff", { p_shop: shop.shop, p_user: me, p_name: "Ben", p_branch: shop.branch, p_can: can });
+  const names = async (db: typeof owner) => (await db.rpc("contacts", { p_bookings: [first.booking_id] }).throwOnError()).data!;
+  const day = new Date(Date.parse(at("09:00")) + 8 * 36e5).toISOString().slice(0, 10);
+
+  // The same customer with two ways to write one number, and the pet that came before.
+  const customers = async (db: typeof owner) => (await db.rpc("customer_list").throwOnError()).data as Record<string, unknown>[];
+  expect(await customers(owner)).toMatchObject([{ name: "Ana Cruz", email: "ana@example.com", visits: 1, paid: 700 }]);
+  expect((await owner.rpc("earlier_visits", { p_visits: [second.id] }).throwOnError()).data).toMatchObject([{ earlier: first.id }]);
+  expect((await owner.rpc("day_visits", { p_day: day }).throwOnError()).data!.map((one) => [one.income, one.visits_before])).toEqual([[700, 0], [0, 1]]);
+  const find = (filter: object) => owner.rpc("find_visits", { p_shop: shop.shop, p_filter: filter as never }).throwOnError().then(({ data }) => (data as { total: number }).total);
+  expect(await Promise.all([{}, { q: "0917000" }, { q: "choco" }, { q: "%" }, { status: "done" }, { pay: "none" }, { from: "2020-01-01", to: "2020-01-02" }, { page: 5 }].map(find))).toEqual([2, 2, 2, 0, 1, 1, 0, 2]);
+
+  // Another shop's owner gets nothing.
+  expect(await customers(stranger)).toEqual([]);
+  expect(await names(stranger)).toEqual([]);
+  for (const call of [stranger.rpc("find_visits", { p_shop: shop.shop, p_filter: {} }), stranger.rpc("staff_list", { p_shop: shop.shop }), stranger.rpc("remove_staff", { p_shop: shop.shop, p_user: me }), staff.rpc("staff_list", { p_shop: shop.shop }),
+    staff.rpc("save_staff", { p_shop: shop.shop, p_user: me, p_name: "Ben", p_branch: shop.branch, p_can: ["dash"] })]) expect((await call).error?.message).toBe("not_found");
+
+  // No ticks: the calendar only.
+  await allow([]).throwOnError();
+  expect((await staff.from("visits").select("id").throwOnError()).data).toHaveLength(2);
+  expect(await names(staff)).toMatchObject([{ name: "", email: "", mobile: "", has_email: true }]);
+  expect((await staff.from("bookings").select("customer_name")).error?.code).toBe("42501");
+  expect((await staff.from("members").update({ can: ["dash"] }).eq("user_id", me)).error?.code).toBe("42501");
+  expect([await customers(staff), (await staff.rpc("day_visits", { p_day: day })).data]).toEqual([[], []]);
+  for (const call of [staff.rpc("cancel_visit", { p_visit: second.id }), staff.rpc("set_visit_status", { p_visit: second.id, p_status: "no_show" }), staff.rpc("finish_visit", { p_visit: second.id, p_note: "", p_email: false }),
+    staff.rpc("staff_times", { p_service: shop.service, p_extras: [], p_size: "small", p_day: day })]) expect((await call).error?.message).toBe("not_allowed");
+  expect((await staff.from("blocks").insert({ branch_id: shop.branch, starts_at: at("15:00"), ends_at: at("16:00"), repeats: "none" })).error?.code).toBe("42501");
+  // The customer list without names and money, then with everything.
+  await allow(["list"]).throwOnError();
+  expect(await customers(staff)).toMatchObject([{ name: "", mobile: "", email: "", pets: "Choco", paid: null }]);
+  await allow(["list", "contact", "dash", "manage", "checkin"]).throwOnError();
+  expect(await customers(staff)).toMatchObject([{ name: "Ana Cruz", paid: 700 }]);
+  await staff.rpc("cancel_visit", { p_visit: second.id }).throwOnError();
+  // Removed: nothing is left.
+  await owner.rpc("remove_staff", { p_shop: shop.shop, p_user: me }).throwOnError();
+  expect((await staff.from("visits").select("id").throwOnError()).data).toEqual([]);
+  for (const db of [visitor, owner]) expect((await db.from("invites").select("user_id")).error?.code).toBe("42501");
+  expect((await owner.rpc("login_of", { p_email: "ana@example.com" })).error?.code).toBe("42501");
+});

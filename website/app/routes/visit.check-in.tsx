@@ -4,8 +4,9 @@ import { Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/visit.check-in";
 import { clock, dayKey, dayText, hoursOn, lengthText, LIVE, minuteOf, peso, plural, serviceText, sizeText, STATUS, timeText, whenText, type Extra, type Hours } from "../lib/format";
 import { Pick } from "../lib/settings-forms";
-import { StaffPage } from "../lib/staff";
+import { StaffPage, useCan } from "../lib/staff";
 import { Line } from "../lib/ui";
+import { myShop, withContacts } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { signedIn, type SessionDb } from "../server/session";
@@ -15,26 +16,22 @@ const KNOTS: [string, string][] = [["none", "None"], ["some", "Some"], ["heavy",
 const nameOf = (list: [string, string][], key: string | null) => list.find(([one]) => one === key)?.[1] ?? "";
 
 async function findVisit(db: SessionDb, id: string) {
-  const visit = isId(id) ? must(await db.from("visits").select("*, bookings(reference, customer_name, customer_email, customer_mobile, paid_at), branches(*, special_days(*))").eq("id", id).limit(1))[0] : null;
+  const visit = isId(id) ? must(await db.from("visits").select("*, bookings(id, reference, paid_at), branches(*, special_days(*))").eq("id", id).limit(1))[0] : null;
   if (!visit) throw new Response("Not found", { status: 404 });
-  return visit;
+  return (await withContacts(db, [visit]))[0];
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
+  await myShop(db, "checkin");
   const visit = await findVisit(db, params.id);
-  const { customer_email: email, customer_mobile: mobile } = visit.bookings;
-  const earlier = (column: "customer_email" | "customer_mobile", value: string) =>
-    db.from("visits").select("id, starts_at, note, pet_name, bookings!inner(id)").eq("status", "done").neq("id", visit.id).eq(`bookings.${column}`, value).order("starts_at", { ascending: false }).limit(50);
-  const [near, byEmail, byMobile] = await Promise.all([
+  const [near, before] = await Promise.all([
     // The next bookings that day, to warn when this visit gets longer.
     db.from("visits").select("id, pet_name, starts_at, busy_until").eq("branch_id", visit.branch_id).in("status", LIVE).neq("id", visit.id).gt("busy_until", visit.starts_at)
       .lt("starts_at", new Date(Date.parse(visit.starts_at) + 864e5).toISOString()).order("starts_at"),
-    email ? earlier("customer_email", email) : null, mobile ? earlier("customer_mobile", mobile) : null,
+    db.rpc("earlier_visits", { p_visits: [visit.id] }),
   ]);
-  // The same pet: the same name, with the same email or mobile number.
-  const same = new Map([...(byEmail ? must(byEmail) : []), ...(byMobile ? must(byMobile) : [])].filter((one) => one.pet_name.trim().toLowerCase() === visit.pet_name.trim().toLowerCase()).map((one) => [one.id, { id: one.id, at: one.starts_at, note: one.note }]));
-  return { visit, near: must(near), before: [...same.values()], today: dayKey() };
+  return { visit, near: must(near), before: must(before), today: dayKey() };
 }
 
 export async function action({ context, params, request }: Route.ActionArgs) {
@@ -56,6 +53,7 @@ type Data = Route.ComponentProps["loaderData"];
 
 export default function CheckIn({ loaderData, actionData }: Route.ComponentProps) {
   const { visit, before, today } = loaderData;
+  const contact = useCan()("contact");
   const busy = useNavigation().state !== "idle";
   const [size, setSize] = useState(visit.seen_size ?? (visit.size === "unsure" ? "" : visit.size));
   const [knots, setKnots] = useState(visit.seen_knots ?? "none");
@@ -76,7 +74,7 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
   const send = (what: string, value: string, words: string, look = "") => <Form method="post" preventScrollReset><input type="hidden" name="do" value={what} /><button name="value" value={value} className={look} disabled={busy}>{words}</button></Form>;
   const pay = <>{send("paid", "qr", "Paid by QR Ph")}{send("paid", "cash", "Paid in cash", "alt")}</>;
   const paidLine = visit.shop_paid && <div className="row"><p>Paid {peso(visit.shop_due)} at the shop {visit.shop_paid === "qr" ? "by QR Ph" : "in cash"}.</p>{status !== "done" && send("paid", "", "Undo", "link")}</div>;
-  const call = booking.customer_mobile ? <a href={`tel:${booking.customer_mobile.replace(/[^+\d]/g, "")}`}>{booking.customer_mobile}</a> : "no number given";
+  const call = booking.customer_mobile ? <a href={`tel:${booking.customer_mobile.replace(/[^+\d]/g, "")}`}>{booking.customer_mobile}</a> : contact ? "no number given" : "ask someone who can see customers' numbers";
 
   return (
     <StaffPage branch={visit.branch_id} on="Check in" title={`Check in ${pet}, ${booking.reference}`} back={`/check-in/${visit.branch_id}`}>
@@ -86,7 +84,7 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
           <p><strong>{serviceText(visit)}</strong><br />{details && <>{details}<br /></>}{booking.customer_name}{booking.customer_mobile && <><br />{call}</>}</p>
           <div>{answers.map((one) => <Line key={one.question} name={one.question}><strong>{one.answer || "None"}</strong></Line>)}
             <Line name="Weight"><strong>{sizeText(visit.size, branch)}</strong></Line><Line name="Been here before"><strong>{before.length ? plural(before.length, "visit") : "First visit"}</strong></Line></div>
-          {notes.length > 0 && <div className="soft"><strong>Notes from earlier visits</strong>{notes.map((one) => <span key={one.id}><br />{dayText(one.at)}: {one.note}</span>)}</div>}
+          {notes.length > 0 && <div className="soft"><strong>Notes from earlier visits</strong>{notes.map((one) => <span key={one.earlier}><br />{dayText(one.starts_at)}: {one.note}</span>)}</div>}
         </section>
         <section className="box stack"><h2>Check the pet</h2>
           <Form method="post" id="check" className="stack" preventScrollReset><input type="hidden" name="do" value="answer" />
@@ -119,8 +117,8 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
           <section className="box stack"><h2>Finish {pet}</h2>
             <Form method="post" className="stack" preventScrollReset><input type="hidden" name="do" value="finish" />
               <label className="f">Note for next time<textarea name="note" maxLength={1000} placeholder="Nervous with dryers" /></label>
-              <p>{booking.customer_email ? `We will email the customer to pick up ${pet}.` : <>No email? Call the customer: {call}.</>}</p>
-              <div className="row">{booking.customer_email ? <><button name="value" value="email" disabled={busy}>Finish and email the customer</button><button name="value" value="quiet" className="alt" disabled={busy}>Finish, no email</button></> : <button name="value" value="quiet" disabled={busy}>Pet is ready, save</button>}</div></Form>
+              <p>{booking.has_email ? `We will email the customer to pick up ${pet}.` : <>No email? Call the customer: {call}.</>}</p>
+              <div className="row">{booking.has_email ? <><button name="value" value="email" disabled={busy}>Finish and email the customer</button><button name="value" value="quiet" className="alt" disabled={busy}>Finish, no email</button></> : <button name="value" value="quiet" disabled={busy}>Pet is ready, save</button>}</div></Form>
           </section>
         )}
       </div>

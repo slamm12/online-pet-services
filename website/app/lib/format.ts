@@ -35,6 +35,10 @@ export const dayNumber = (day: string) => Number(day.slice(8));
 const weekdayFormat = show({ weekday: "short" });
 export const weekday = (day: string) => weekdayFormat(atManila(day));
 const shortDate = show({ month: "short", day: "numeric" });
+/** Jan 13, 9:00 AM */
+export const shortWhen = (at: string) => `${shortDate(at)}, ${timeText(at)}`;
+/** Jan 13, 2027 */
+export const shortDay = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 /** January 13, 2027 */
 export const longDay = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const longDate = show({ month: "long", day: "numeric" });

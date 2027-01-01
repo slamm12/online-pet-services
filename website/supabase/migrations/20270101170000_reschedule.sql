@@ -154,18 +154,34 @@ end $$;
 
 -- ---------- owners and staff ----------
 
-create function private.staff_visit(p_visit uuid) returns public.visits
+-- What a staff login may do besides seeing the calendar. Owners may do everything.
+--   checkin: check in pets and save payments. manage: add, change and cancel bookings, block time. contact: see customers' names,
+--   mobile numbers and emails. dash: see the dashboard and income. list: see and download the customer list.
+alter table public.members add column can text[] not null default '{checkin,manage,contact}' check (can <@ '{checkin,manage,contact,dash,list}');
+create function private.can(p_branch uuid, p_what text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.members m join public.branches b on b.shop_id = m.shop_id
+    where m.user_id = (select auth.uid()) and b.id = p_branch and (m.role = 'owner' or (m.branch_id = b.id and p_what = any (m.can))))
+$$;
+create function private.check_can(p_branch uuid, p_what text) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.check_branch(p_branch);
+  if not private.can(p_branch, p_what) then raise exception 'not_allowed'; end if;
+end $$;
+
+create function private.staff_visit(p_visit uuid, p_what text) returns public.visits
 language plpgsql security definer set search_path = '' as $$
 declare v public.visits;
 begin
   select * into v from public.visits x where x.id = p_visit for update;
-  perform private.check_branch(v.branch_id);
+  perform private.check_can(v.branch_id, p_what);
   return v;
 end $$;
 
 create function public.staff_move_times(p_visit uuid, p_from date, p_to date) returns setof timestamptz
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'manage');
 begin
   return query select private.times_for(v, p_from, least(p_to, p_from + 120), true);
 end $$;
@@ -173,7 +189,7 @@ end $$;
 -- A visit the shop cancelled, or one paid too late, gets a new time here too.
 create function public.staff_move(p_visit uuid, p_start timestamptz) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'manage');
 begin
   if v.status not in ('booked', 'cancelled', 'late') then raise exception 'bad_choice'; end if;
   perform private.check_time(v, p_start, true);
@@ -183,7 +199,7 @@ end $$;
 -- The shop's answer. After a no, the customer keeps the old time.
 create function public.answer_move(p_visit uuid, p_yes boolean) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'manage');
 begin
   if v.ask_starts_at is null or (p_yes and v.ask_starts_at <= now()) then raise exception 'bad_choice'; end if;
   if p_yes then
@@ -197,7 +213,7 @@ end $$;
 -- A visit can now be cancelled, booked again and cancelled again, so each email has its own key.
 create or replace function public.cancel_visit(p_visit uuid) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.visits := private.staff_visit(p_visit);
+declare v public.visits := private.staff_visit(p_visit, 'manage');
 begin
   if v.status <> 'booked' then raise exception 'bad_choice'; end if;
   update public.visits x set status = 'cancelled' where x.id = p_visit;
@@ -214,7 +230,7 @@ begin
     cutoff_hours = (p_data ->> 'cutoff_hours')::int, moves = p_data ->> 'moves' where b.id = p_branch;
 end $$;
 
-revoke all on function private.open_times, private.times_for, private.check_time, private.tell, private.move_visit, private.my_visit, private.staff_visit from public, anon, authenticated;
+revoke all on function private.open_times, private.times_for, private.check_time, private.tell, private.move_visit, private.my_visit, private.staff_visit, private.can, private.check_can from public, anon, authenticated;
 revoke all on function public.customer_move_times, public.customer_move, public.staff_move_times, public.staff_move, public.answer_move from public, anon, authenticated, service_role;
 grant execute on function public.customer_move_times, public.customer_move to service_role;
 grant execute on function public.staff_move_times, public.staff_move, public.answer_move to authenticated;

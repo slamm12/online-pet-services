@@ -36,11 +36,12 @@ export default function App() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
+  const refused = isRouteErrorResponse(error) && error.status === 403;
   return (
     <><SiteTop /><main className="stack phone">
-      <h1>{missing ? "We can't find that page" : "Something went wrong"}</h1>
-      <p>{missing ? "The link may be wrong or old. Ask the shop to send it again." : "Please try again in a few minutes. If you were paying, do not pay twice. Check your email first."}</p>
-      <div><a className="btn" href="/">Go to home page</a></div>
+      <h1>{refused ? "You cannot open this page" : missing ? "We can't find that page" : "Something went wrong"}</h1>
+      <p>{refused ? "Ask the owner if you need it." : missing ? "The link may be wrong or old. Ask the shop to send it again." : "Please try again in a few minutes. If you were paying, do not pay twice. Check your email first."}</p>
+      <div>{refused ? <a className="btn" href="/branches">Back to your calendar</a> : <a className="btn" href="/">Go to home page</a>}</div>
     </main></>
   );
 }

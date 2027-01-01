@@ -5,6 +5,7 @@ import type { Route } from "./+types/visit.move";
 import { addDays, dayKey, serviceText, whenText } from "../lib/format";
 import { MonthTimes } from "../lib/pick-time";
 import { StaffPage } from "../lib/staff";
+import { myShop, withContacts } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { signedIn, type SessionDb } from "../server/session";
@@ -13,13 +14,14 @@ import { signedIn, type SessionDb } from "../server/session";
 const AHEAD = 90;
 
 async function findVisit(db: SessionDb, id: string) {
-  const visit = isId(id) ? must(await db.from("visits").select("*, bookings(customer_email)").eq("id", id).limit(1))[0] : null;
+  const visit = isId(id) ? must(await db.from("visits").select("*, bookings(id)").eq("id", id).limit(1))[0] : null;
   if (!visit) throw new Response("Not found", { status: 404 });
-  return visit;
+  return (await withContacts(db, [visit]))[0];
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
+  await myShop(db, "manage");
   const visit = await findVisit(db, params.id);
   if (!["booked", "cancelled", "late"].includes(visit.status)) throw redirect(`/visit/${visit.id}`);
   const today = dayKey();
@@ -50,7 +52,7 @@ export default function MoveVisit({ loaderData, actionData }: Route.ComponentPro
       <div className="soft"><strong>{booked ? "Booked now" : visit.status === "late" ? "Paid too late for this time" : "Cancelled booking"}</strong><br />{serviceText(visit)}, {visit.pet_name}<br />{whenText(visit.starts_at)}</div>
       {visit.ask_starts_at && <p>The customer asked for <strong>{whenText(visit.ask_starts_at)}</strong>. Choosing a time here answers the request.</p>}
       <MonthTimes branch={{ ahead_days: AHEAD }} days={days} start={start} choose={setPicked} wanted={visit.ask_starts_at ?? visit.starts_at} minutes={(Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4} visit="this visit" />
-      <p className="muted">Agree on the new time with the customer first. {visit.bookings.customer_email ? "We will email them." : "They gave no email, so we cannot send them the new time."}</p>
+      <p className="muted">Agree on the new time with the customer first. {visit.bookings.has_email ? "We will email them." : "They gave no email, so we cannot send them the new time."}</p>
       {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
       <div className="go"><button type="button" disabled={!start || busy} onClick={() => submit({ start: start! }, { method: "post" })}>{booked ? "Reschedule" : "Book this time"}</button></div>
     </StaffPage>

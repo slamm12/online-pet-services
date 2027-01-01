@@ -23,7 +23,8 @@ export function FirstBold({ text }: { text: string }) {
 }
 
 /** A small window over the page. */
-export function Modal({ open, onClose, id, label, children }: { open: boolean; onClose: () => void; id?: string; label?: string; children: ReactNode }) {
+/** With `keep`, what is inside stays on the page while closed, such as fields of a form. */
+export function Modal({ open, onClose, id, label, keep, children }: { open: boolean; onClose: () => void; id?: string; label?: string; keep?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open && !box.current!.open) box.current!.showModal();
@@ -35,7 +36,7 @@ export function Modal({ open, onClose, id, label, children }: { open: boolean; o
       const { left, right, top, bottom } = box.current.getBoundingClientRect();
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();
     }}>
-      {open && children}
+      {(open || keep) && children}
     </dialog>
   );
 }
@@ -113,3 +114,12 @@ export function TimeLeft({ until }: { until: string }) {
   const left = now === null ? 0 : Math.max(0, Math.ceil((Date.parse(until) - now) / 1000));
   return <>{now === null ? "" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</>;
 }
+
+export const SHORTEST = 8;
+export const PasswordFields = () => (
+  <>
+    <label className="f">New password<input name="password" type="password" required minLength={SHORTEST} autoComplete="new-password" /></label>
+    <label className="f">Type it again<input name="again" type="password" required minLength={SHORTEST} autoComplete="new-password" /></label>
+    <p className="muted">Use at least {SHORTEST} characters.</p>
+  </>
+);
