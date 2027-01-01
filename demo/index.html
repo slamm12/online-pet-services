@@ -43,7 +43,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:700;font-size:15px;paddi
 .notes{position:absolute;right:max(16px,3vw);top:100%;z-index:8;width:min(420px,calc(100vw - 32px));max-height:min(70vh,620px);overflow:auto;background:var(--bg);border:1.5px solid var(--line);border-radius:var(--radius)}.notes>.row{padding:12px 16px}.notes>.row button{min-height:40px;padding:4px 12px}.notes>p{padding:0 16px 16px}.notes>button{display:block;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-top:1px solid var(--hair);border-radius:0;padding:12px 16px 12px 38px;font-weight:400;position:relative}.notes>button b{font-weight:400}.notes>button.new b{font-weight:700}.notes>button.new::before{content:'';position:absolute;left:16px;top:18px;width:11px;height:11px;border-radius:50%;background:var(--ink)}.notes>button:hover{background:var(--soft)}.notes small{font-size:14px;color:var(--muted)}
 .top{position:relative;border-bottom:1.5px solid var(--line);padding:8px max(16px,3vw);display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;min-height:62px}
 .top strong{font-size:19px;margin-right:auto}.top nav{display:flex;flex-wrap:wrap;gap:0 18px}.top nav a{min-height:44px;display:flex;align-items:center;text-decoration:none}.top nav a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:5px}
-main{padding:26px max(16px,3vw) 64px;max-width:1280px;margin:auto}.phone{max-width:540px}
+main,.bgm{padding:26px max(16px,3vw) 64px;max-width:1280px;margin:auto}.phone{max-width:540px}
 .home{font-weight:700;font-size:19px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.home+strong{font-weight:400;border-left:1.5px solid var(--hair);padding-left:16px;margin-left:-8px}.top .out{margin-left:auto}.top strong a{text-decoration:none}.logins button{justify-content:space-between;width:100%;gap:12px;text-align:left}.logins small{font-weight:400;font-size:14px;overflow-wrap:anywhere}
 .brand::before{content:var(--site-name)}
 .svc{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:var(--radius);padding:13px;cursor:pointer}.svc:has(:checked){box-shadow:inset 0 0 0 2px var(--brand)}.svc>span:nth-child(2){flex:1}.svc>span:last-child{text-align:right}
@@ -87,10 +87,17 @@ dialog{border:1.5px solid var(--line);border-radius:var(--radius);padding:22px;w
 .steps{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px 26px}.steps [aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:5px}
 .wpage{display:grid;gap:32px}.wpage .h{font-size:24px}.wpage p{max-width:76ch}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:32px;align-items:start}.split>.stack{gap:22px}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;gap:14px}.side .line>span:last-child{white-space:nowrap;flex:none}.side hr{border:0;border-top:1px solid var(--hair);width:100%;margin:0}
+/* Booking pop-up: fills the screen on a phone, sits over the shop's home page on a computer */
+main.pop{padding:0;max-width:none;margin:0;background:var(--bg)}.popbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--line);display:flex;align-items:center;gap:6px;min-height:64px;padding:8px 16px}.popbar>div{flex:1;min-width:0}.popbar h1,.popbar strong{display:block;font-size:20px;line-height:1.2;overflow-wrap:anywhere}.popbar span{font-size:14px}
+.pbtn{flex:none;width:44px;min-height:44px;padding:0;background:var(--bg);color:var(--ink);border-color:var(--line)}.pbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}.pbtn.bk{border-color:transparent;margin-left:-12px}
+.popbody{padding:20px 16px 40px}.popbody.phone{margin:auto}html:has(.pop){scroll-padding:84px 0 24px}html:has(.pop:not(.w)) .demo{display:none}
+.popw{position:fixed;inset:0;z-index:6;background:#0008;display:flex;justify-content:center;align-items:flex-start;padding:40px 24px}.pop.w{width:min(1160px,100%);max-height:calc(100vh - 80px);overflow:auto;overscroll-behavior:contain;scroll-padding:96px 0 24px;border-radius:var(--radius)}.pop.w.msg{width:min(600px,100%)}.w .popbar{padding:14px 28px}.w .popbar h1,.w .popbar strong{font-size:26px}.w .popbar span{font-size:16px}.w .popbody{padding:28px}.w .side{top:106px;max-height:none}html:has(.pop.w){overflow:hidden;scrollbar-gutter:stable}
+.pop.in{animation:popin .2s ease-out}@keyframes popin{from{transform:translateY(40px);opacity:0}}@media(prefers-reduced-motion:reduce){.pop.in{animation:none}}
+.keep{text-align:center}.shead .keep{text-align:right;line-height:1.3}.last .keep{margin-bottom:10px}
 /* Shop home page */
 .h{font-size:24px;font-weight:700;line-height:1.25}
 .shead{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;align-items:center;gap:12px;min-height:68px;padding:9px max(16px,3vw);border-bottom:1.5px solid var(--line)}.shead>div:nth-child(2){flex:1;min-width:0}.shead h1{font-size:22px;line-height:1.2;overflow-wrap:anywhere}.shead p{max-width:none;font-size:14px;line-height:1.35;overflow-wrap:anywhere}.shead .logo{width:48px;height:48px;font-size:18px;flex:none}.ready{font-size:18px;min-height:52px;padding:8px 32px}
-html:has(.shead){scroll-padding:96px 0}body:has(.last) .toast{bottom:100px}
+html:has(.shead){scroll-padding:96px 0}body:has(.last) .toast{bottom:100px}body:has(.last .keep) .toast{bottom:190px}
 .shop{display:grid;gap:36px;grid-template-columns:minmax(0,1fr);max-width:600px;padding-top:24px;padding-bottom:0}.shop.noweb{padding-bottom:40px}.about,.offer{display:grid;gap:14px;min-width:0}
 .lead{display:grid;gap:12px;align-content:start}.lead>*,.offer p{min-width:0;max-width:none;overflow-wrap:anywhere}
 .pics{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px;min-width:0}.track{position:relative;overflow:hidden;min-height:230px;border-radius:var(--radius);touch-action:pan-y}.track>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--radius);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}.track>.on{opacity:1;visibility:visible;transition:opacity .9s ease}.track .ph{border:1.5px solid var(--line)}
@@ -102,7 +109,7 @@ html:has(.shead){scroll-padding:96px 0}body:has(.last) .toast{bottom:100px}
 .ax{position:relative;margin-top:var(--wh);height:calc(var(--hours)*var(--rh));font-size:15px}.ax span{position:absolute;right:9px;transform:translateY(-50%);white-space:nowrap}
 .wb{position:relative;height:calc(var(--hours)*var(--rh));border:1.5px solid var(--line);border-right:0;overflow:hidden;background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - 1px),var(--hair) calc(var(--rh) - 1px) var(--rh))}.wd:last-child .wb{border-right:1.5px solid var(--line)}
 .free{position:absolute;left:5px;right:5px;padding:0;min-height:0;border:2.5px solid var(--line);background:var(--bg);color:var(--ink);line-height:1.25;box-shadow:0 0 0 2px var(--bg);overflow:hidden}.free.tiny{border-width:1.5px;font-size:14px;line-height:1}.free:hover,.free:focus-visible{background:var(--brand);color:var(--on-brand)}
-.last{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1.5px solid var(--line);padding:12px max(16px,3vw) 16px;margin-inline:calc(50% - 50vw)}.last .ready{width:100%;max-width:600px;display:flex;margin:auto}
+.last{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1.5px solid var(--line);padding:12px max(16px,3vw) 16px;margin-inline:calc(50% - 50vw)}.last>.link{display:flex;margin:4px auto -10px}.last .ready{width:100%;max-width:600px;display:flex;margin:auto}
 @media(max-height:420px){.shead{position:static}}
 @media(min-width:960px){.shead{gap:16px;min-height:76px}.shead h1{font-size:26px}.shead .logo{width:58px;height:58px;font-size:22px}
 .shop{gap:28px;max-width:1600px;padding-bottom:28px}.shop.noweb{padding-bottom:28px}.about{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:stretch}.lead{font-size:18px}.track{min-height:250px}.pics{max-height:440px}.offer{gap:12px}
@@ -555,6 +562,40 @@ const wideTop=(slug,on,links='')=>{const s=shopOf(slug),b=branchOf(slug);return 
 const wideWrap=(slug,on,body,links)=>wrap(wideTop(slug,on,links),body,'wpage');
 const split=(x,y)=>`<div class="split"><div class="stack">${x}</div><aside class="box stack side">${y}</aside></div>`;
 const shopCard=slug=>{const b=branchOf(slug);return `<h2>${esc(title(slug))}</h2><p>${esc(b.address)}<br>${mapLink(b)}${esc(b.phone)}</p><div>${hoursHtml(b)}</div>`};
+/* ---------- the booking pop-up ----------
+   Booking happens over the shop's home page. Each step has its own address, so the phone's Back button goes back one step.
+   On a phone the pop-up is the whole page, so scrolling and the keyboard work as on any page. */
+const POPS=['book','extras','time','short','taken','call','details','pet','prices','pay','expired','booked'];
+const inPop=()=>{const[r,x]=route();return !!branchOf(r)&&POPS.includes(x)};
+const XSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17"/></svg>',BSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 2 5 10l8 8"/></svg>';
+/* n is the step, back is the address of the step before, msg keeps a long title inside the page. */
+function pop(slug,n,back,body,msg){
+  const W=wideOn(),m=msg?null:body.match(/^\s*<h1[^>]*>([\s\S]*?)<\/h1>/),step=n?`Step ${n} of 4`:msg?'':esc(title(slug)),
+    main=`<main class="pop ${W?'w':''} ${msg?'msg':''} ${ui.opening?'in':''}"><div class="popbar">${back&&!W?act('popBack',BSVG,'pbtn bk',`data-to="${esc(back)}" aria-label="Back"`):''}<div>${m?`<h1 tabindex="-1" id="poptitle">${m[1]}</h1>`:`<strong id="poptitle">${esc(title(slug))}</strong>`}${step?`<span>${step}</span>`:''}</div>${act('popX',XSVG,'pbtn','aria-label="Close"')}</div><div class="popbody ${W&&!msg?'wpage':'stack phone'}">${m?body.slice(m[0].length):body}</div></main>`;
+  if(!W)return `<div role="dialog" aria-modal="true" aria-labelledby="poptitle">${main}</div>`;
+  const b=branchOf(slug),s=shopOf(slug),home=shopHome(slug,missing(s,b).length||s.paused?'This shop is not taking new online bookings right now.':'');
+  return `<div class="popw" role="dialog" aria-modal="true" aria-labelledby="poptitle">${main}</div><div inert aria-hidden="true">${home.replace('<main class="','<div class="bgm ').replace('</main>','</div>')}</div>`;
+}
+/* Where we are in the browser's history, so closing the pop-up goes back to the home page and Back does not reopen it. */
+let here={n:0,home:null,slug:'',hash:'',prev:''},swapped=false,afterHome=null,leaveTimer=0;
+try{history.scrollRestoration='manual'}catch{}
+function track(){
+  const hash=location.hash.slice(1),[r,x]=route(),pop_=inPop(),home=!!branchOf(r)&&!x;let s=null;try{s=history.state}catch{}
+  const back=typeof s?.n==='number'&&s.hash===hash;
+  if(!back){const n=swapped||here.hash===hash?here.n||1:here.n+1,same=here.slug===r;s={n,hash,slug:pop_||home?r:'',home:home?n:pop_&&same?here.home:null,prev:swapped||here.hash===hash?here.prev:here.hash};if(pop_&&s.home===n)s.home=null;try{history.replaceState(s,'')}catch{}}
+  swapped=false;here={...s,back};
+}
+/* Goes to another page in place of this one, so Back does not come here again. */
+const jump=h=>{if(location.hash==='#'+h)return render(true);swapped=true;location.replace('#'+h)};
+function leavePop(then){
+  const slug=route()[0],k=here.home!=null?here.n-here.home:0;if($('#dlg').open)$('#dlg').close();
+  if(k<1)return then?jump(then):jump(slug);
+  afterHome=then||null;clearTimeout(leaveTimer);leaveTimer=setTimeout(()=>{afterHome=null;jump(then||slug)},700);history.go(-k);
+}
+const freshDraft=slug=>({slug,cust:{},pets:[{pet:{}}],i:0,held:0});
+/* A customer who closed the payment step can come back to it while the time is kept. */
+const holding=slug=>S.draft?.slug===slug&&S.draft.held>Date.now()&&done().length>0;
+const leftText=()=>{const s=Math.max(0,Math.ceil((S.draft.held-Date.now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 /* Short pages, such as "This time was just taken", keep their words and use the same wide page. */
 const roomy=(slug,head,body,links)=>wideOn()?wideWrap(slug,0,split(body,shopCard(slug)),links):wrap(head,body,'phone');
 /* A pretend QR code as a picture. It only looks like one, so no app can pay with it. */
@@ -600,12 +641,11 @@ function freeWeek(b){
   if(!W){
     const ok=days.filter(k=>openAt(b,k,minStay(b)).length),d=ok.includes(ui.hday)?ui.hday:ok.includes(p.want?.date)?p.want.date:ok[0];
     return `${head}<div class="seven">${days.map(k=>`<button type="button" class="dayb" data-act="hday" data-d="${k}" aria-label="${fmt(k)}" aria-pressed="${k===d}" ${ok.includes(k)?'':'disabled'}>${fmt(k,{weekday:'short'})}<br><strong>${dt(k).getDate()}</strong></button>`).join('')}</div>
-      ${d?`<h3 class="hd">${fmt(d)}</h3><div class="times">${openAt(b,d,minStay(b)).map(s=>`<button type="button" data-act="htime" data-d="${d}" data-t="${s.t}" aria-pressed="${p.want?.date===d&&p.want.t===s.t}">${clock(s.t)}</button>`).join('')}</div>`:'<p class="hd"><strong>No available times this week.</strong></p>'}<p class="open">${openHours(b)}</p>`;
+      ${d?`<h3 class="hd">${fmt(d)}</h3><div class="times">${openAt(b,d,minStay(b)).map(s=>`<button type="button" data-act="htime" data-d="${d}" data-t="${s.t}">${clock(s.t)}</button>`).join('')}</div>`:'<p class="hd"><strong>No available times this week.</strong></p>'}<p class="open">${openHours(b)}</p>`;
   }
   const open=days.map(k=>hoursOn(b,k)).filter(Boolean),from=Math.floor(Math.min(...(open.length?open.map(h=>h[0]):[540]))/60)*60,to=Math.ceil(Math.max(...(open.length?open.map(h=>h[1]):[1020]))/60)*60,H=(to-from)/60,pc=t=>100*(t-from)/(to-from),l=days.map(k=>freeParts(b,k));
   return `${head}${l.some(x=>x.length)?'':'<p class="hd"><strong>No available times this week.</strong></p>'}<div class="wk" style="--hours:${H}"><div class="ax" aria-hidden="true">${Array.from({length:H+1},(_,i)=>`<span style="top:${100*i/H}%">${ck(from+i*60)}</span>`).join('')}</div>${days.map((k,i)=>`<div class="wd ${k===today()?'now':''}"><div class="wh">${fmt(k,{weekday:'short'})} <strong>${dt(k).getDate()}</strong></div><div class="wb">${l[i].map(x=>`<button type="button" class="free ${x.e-x.t<45?'tiny':''}" data-act="want" data-d="${k}" data-t="${x.t}" aria-label="${fmt(k)}, ${clock(x.t)} to ${clock(x.e)}" style="top:${pc(x.t)}%;height:${pc(x.e)-pc(x.t)}%">${ck(x.t)}${x.e-x.t<75?'':'<br>to '+ck(x.e)}</button>`).join('')}</div></div>`).join('')}</div>`;
 }
-/* Shop photos: the customer moves them with the arrows or by swiping. They never move by themselves. */
 /* Shop photos change by themselves, in order, every 5 seconds. They wait while someone points at or touches them. */
 const carousel=l=>{const all=l.length?l.map((x,i)=>img(x,'Shop photo '+(i+1),'')):[1,2,3,4,5].map(i=>`<div class="ph">Photo ${i}</div>`);ui.pic=Math.min(ui.pic||0,all.length-1);
   return `<div class="pics ${all.length<2?'few':''}" role="group" aria-label="Shop photos"><div class="track">${all.join('')}</div><div class="dots">${all.map((_,i)=>`<button type="button" data-act="pic" data-i="${i}" aria-label="Photo ${i+1} of ${all.length}"></button>`).join('')}</div></div>`};
@@ -627,7 +667,7 @@ const openHours=b=>{const h=hoursHtml(b);return DAYS.reduce((x,d)=>x.replace(new
 function shopHome(slug,shut){
   const b=branchOf(slug),s=shopOf(slug),W=wideOn(),l=b.services.filter(x=>!x.hide),from=x=>new Set([x.small,x.big,x.xl]).size>1||x.some||x.heavy?'<small>from</small> ':'',
     map=mapLink(b).replace(/<br>$/,''),all=[...l.map(x=>[x.name,from(x)+peso(x.small)]),...b.addons.map(x=>[x.name,peso(x.price)])],
-    cash='<p><strong>Paying in cash?</strong> Call or visit us to book. Same price.</p>',contact=[b.address,b.phone,b.fb].filter(Boolean).map(esc).concat(map||[]),btn=shut?'':a(slug+'--book','Ready for booking','ready');
+    cash='<p><strong>Paying in cash?</strong> Call or visit us to book. Same price.</p>',contact=[b.address,b.phone,b.fb].filter(Boolean).map(esc).concat(map||[]),kept=!shut&&holding(slug)?done():null,btn=shut?'':kept?`<div class="keep"><strong>Your time is kept for <span id="hold2">${leftText()}</span></strong><br>${kept.map(q=>fmt(q.date)+', '+clock(q.t)).join('<br>')}</div>${a(slug+'--pay','Continue to payment','ready')}${act('startOver','Start over','link')}`:a(slug+'--book','Ready for booking','ready');
   return wrap(`<header class="shead">${logo(s)}<div><h1 tabindex="-1">${esc(title(slug))}</h1>${W?`<p>${contact.join(', ')}</p>`:''}</div>${W?btn:''}</header>`,`${shut?`<div class="box"><strong>${shut}</strong></div>`:''}
     <section class="about"><div class="lead"><h2 class="h">About us</h2><div>${rt(s.desc)||`<p>Welcome to ${esc(title(slug))}.</p>`}</div>${b.info?`<p class="pre">${esc(b.info)}</p>`:''}${W?cash:''}</div>${carousel(b.photos)}${W?'':`<p>${contact.join('<br>')}</p>`}</section>
     <section class="offer"><h2 class="h">Services and prices</h2>${all.length?`<ul class="strip" style="--c:${all.length<7?all.length:Math.min(6,Math.ceil(all.length/2))}">${all.map(x=>`<li><span>${esc(x[0])}</span><strong>${x[1]}</strong></li>`).join('')}</ul><p>Additional charges may apply for size and coat.</p>`:''}${W?'':cash}</section>
@@ -645,13 +685,14 @@ function dayTimes(b,m,x,o={}){
     <section class="stack" style="gap:12px">${x.date?`<h2 class="h">Choose a time for ${fmt(x.date)}</h2><div class="seven times">${l.filter(s=>s.ok).map(s=>`<button type="button" data-act="time" data-t="${s.t}" aria-pressed="${s.t===x.t}">${clock(s.t)}</button>`).join('')}</div><p>These times fit your visit of ${len(m)}.</p>`:'<p><strong>No available times this week.</strong></p>'}</section>`;
 }
 const svcCards=(b,p,req)=>b.services.filter(x=>!x.hide).map(x=>`<label class="svc"><input type="radio" name="svc" id="svc-${esc(x.id)}" value="${esc(x.id)}" ${req} ${p.svc===x.id?'checked':''}><span><strong>${esc(x.name)}</strong>${rt(x.desc)||'<br>'}<span class="muted">${len(x.mins)}</span></span><span>from<br><strong>${peso(x.small)}</strong></span></label>`).join('');
+const popBackBtn=to=>act('popBack','Back','alt',`data-to="${esc(to)}"`);
 function wideBook(slug){
   const b=branchOf(slug),d=S.draft,p=cur(),v=svcOf(b,p),call=p.kg==='o';if(call||!v||!p.kg)p.t=null;else if(p.want){const s=wantFit(b,p);p.date=p.want.date;p.t=s?.t??null}const miss=p.want&&v&&p.kg&&!call&&p.t==null?`<p class="soft"><strong>${fmt(p.want.date)}${p.want.any?'':', '+clock(p.want.t)} does not fit a visit of ${len(needs(b,p))}.</strong> Please choose another time.</p>`:'',mine=p.want&&!(v&&p.kg)?`<p><strong>Your time:</strong> ${fmt(p.want.date)}, ${p.want.any?'from ':''}${clock(p.want.t)}</p>`:'';
-  return wideWrap(slug,1,`<h1 tabindex="-1" class="sr">Book a visit</h1><div data-live="wide">${split(`${d.pets.length>1?`<p><strong>Pet ${d.i+1} of this booking</strong></p>`:''}${mine}<fieldset class="stack" style="gap:10px"><legend class="h" style="margin-bottom:10px">Choose a service</legend>${svcCards(b,p,'')}</fieldset>
+  return pop(slug,1,'',`<h1>Service and time</h1><div data-live="wide">${split(`${d.pets.length>1?`<p><strong>Pet ${d.i+1} of this booking</strong></p>`:''}${mine}<fieldset class="stack" style="gap:10px"><legend class="h" style="margin-bottom:10px">Choose a service</legend>${svcCards(b,p,'')}</fieldset>
     <div class="row" style="gap:16px 32px;align-items:flex-start"><div style="flex:0 1 270px">${sel('wkg','About how heavy is your pet?',[['','Choose'],...weights(b)],p.kg||'')}</div>${b.addons.length?`<fieldset><legend>Extras</legend><div class="opts">${b.addons.map(x=>`<label><input type="checkbox" name="adds" id="add-${esc(x.id)}" value="${esc(x.id)}" ${p.adds?.includes(x.id)?'checked':''}>${esc(x.name)}, ${peso(x.price)}</label>`).join('')}</div></fieldset>`:''}</div>
     ${call?`<div class="soft stack tight"><strong>Please call the shop first</strong><p>Pets over ${esc(b.kgMax)} kg cannot be booked online. The shop may still be able to help.</p><p class="big">${esc(b.phone)}</p></div>`:v&&p.kg?miss+dayTimes(b,needs(b,p),p,{mode:'draft'}):`<p class="soft">${v?'Choose your pet’s weight':p.kg?'Choose a service':'Choose a service and your pet’s weight'} to see the available times.</p>`}
     ${p.t==null?'':`<p class="soft small"><strong>Demo:</strong> ${act('steal','Pretend someone else takes '+clock(p.t)+' first','link')}</p>`}`,
-    `${inBox(b).length?sumBox(b,inBox(b)):'<h2>Your booking</h2><p class="muted">Nothing chosen yet.</p>'}<button type="button" data-act="toDetails" id="wgo" ${p.t==null||!p.kg?'disabled':''}>Continue</button>${a(slug,'Back','alt')}`)}</div>`);
+    `${inBox(b).length?sumBox(b,inBox(b)):'<h2>Your booking</h2><p class="muted">Nothing chosen yet.</p>'}<button type="button" data-act="toDetails" id="wgo" ${p.t==null||!p.kg?'disabled':''}>Continue</button>`)}</div>`);
 }
 const askOne=(q,val,req,extra='')=>{const l=esc(q.q)+(req?' *':''),n=fid(q);return q.type==='text'?f(n,l,val,(req?'required ':'')+'maxlength="300"'):q.type==='list'?sel(n,l,[['','Choose'],...q.opts.map(o=>[o,o])],val,req?'required':''):pick(n,l,q.opts,val,req,extra)};
 const petQuestions=(b,e)=>{const more={sick:'What should the shop know?',touch:'Where?'},l=asked(b);return l.map(q=>{
@@ -661,10 +702,10 @@ const starNote=b=>asked(b).some(q=>q.must)?'<p class="small muted">* Please answ
 const consentBox=(slug,d)=>d.i&&d.consent?'':`<label class="check"><input type="checkbox" id="consent" required ${d.consent?'checked':''}><span>I read the ${act('privacy','privacy notice','link',`data-id="${esc(slug)}"`)} and agree to how you use my details.</span></label>`;
 function wideDetails(slug,samples){
   const b=branchOf(slug),d=S.draft,c=d.cust,p=cur(),e=p.pet,kinds=b.accepts==='Both'?['Dog','Cat']:[b.accepts.slice(0,-1)],q=petQuestions(b,e);
-  return wideWrap(slug,2,`<h1 tabindex="-1" class="sr">Your details</h1><form data-form="wide">${split(`${samples}${d.i?'':`<section class="box stack"><h2>Your details</h2><div class="three">${f('name','Your name',c.name,'required')}${f('email','Email (we send your booking here)',c.email,'type="email" required')}${f('mobile','Mobile number',c.mobile,'type="tel" required')}</div></section>`}
+  return pop(slug,2,'',`<h1>Your details</h1><form data-form="wide">${split(`${samples}${d.i?'':`<section class="box stack"><h2>Your details</h2><div class="three">${f('name','Your name',c.name,'required')}${f('email','Email for your booking',c.email,'type="email" required')}${f('mobile','Mobile number',c.mobile,'type="tel" required')}</div></section>`}
     <section class="box stack"><h2>Your pet</h2><div class="three">${f('petname','Pet name',e.name,'required')}${sel('kind','Dog or cat',kinds.map(x=>[x,x]),e.kind,'data-breeds="breed"')}${f('age','Age',e.age)}${breedSel('breed',e.kind||kinds[0],e.breed)}${genderSel('gender',e.gender)}${photo('petphoto','Photo of your pet (optional)',e.photo)}</div></section>
     <section class="box stack"><h2>About your pet</h2><div class="pair">${q}</div>${starNote(b)}</section>${consentBox(slug,d)}`,
-    `${sumBox(b,inBox(b))}<p id="holdline">We will keep this time for you for <strong id="soft">10:00</strong> minutes.</p><p class="err" id="err" role="alert"></p><button value="next">Continue</button><button class="alt" value="more">Add another pet</button>${a(slug+'--book','Back','alt')}`)}</form>`);
+    `${sumBox(b,inBox(b))}<p id="holdline">We will keep this time for you for <strong id="soft">10:00</strong> minutes.</p><p class="err" id="err" role="alert"></p><button value="next">Continue</button><button class="alt" value="more">Add another pet</button>${popBackBtn(slug+'--book')}`)}</form>`);
 }
 /* Typed text stays when the window changes between the phone and the computer layout. */
 const grab=()=>$$('#app input[id],#app textarea,#app select,#app .edit').filter(e=>!['file','password'].includes(e.type)).map(e=>[e.id,e.isContentEditable?e.innerHTML:/radio|checkbox/.test(e.type)?e.checked:e.value]);
@@ -691,82 +732,86 @@ function inboxPage(id){
 const demoPage=()=>wrap(siteTop(),`${h1('Request a demo')}<p>Tell us how to reach you, and we will show you how it works.</p><p class="soft">This is a pretend form, so please use made-up details.</p><form class="stack" data-form="demo"><div class="two w">${f('dname','Your name','','required')}${f('dshop','Shop name','','required')}${f('demail','Email','','type="email" required placeholder="made-up@example.com"')}${f('dmob','Mobile number','','type="tel"')}</div>${f('dcity','City')}${area('dask','Anything you want to ask?','','maxlength="2000"')}<p class="muted">We use these details only to contact you about the demo.</p><div><button>Send request</button></div></form>`,'form');
 const demoSent=()=>wrap(siteTop(),`${h1('Thank you')}<p>We got your request. We will email you to set a time.</p><div class="row">${a('home','Back to home page')}${a('inbox','Demo: see it as the administrator','alt')}</div>`,'form');
 const hoursHtml=b=>`<span class="muted">${DAYS.map((x,i)=>[x,b.hours[i]]).filter(x=>x[1]).map(x=>x[0].slice(0,3)+' '+clock(x[1][0]).replace(':00','')+' to '+clock(x[1][1]).replace(':00','')).reduce((o,x)=>{const g=x.slice(4),l=o.at(-1);if(l&&l.g===g)l.b=x.slice(0,3);else o.push({a:x.slice(0,3),g});return o},[]).map(x=>(x.a==='Sun'&&x.b==='Sat'?'Every day':x.a+(x.b?' to '+x.b:''))+', '+x.g).join('<br>')}</span>${b.days.filter(x=>(x.end||x.date)>=today()&&x.date<=plus(today(),b.ahead)).map(x=>`<br><strong>${dayRange(x.date,x.end)}:</strong> ${x.h?clock(x.h[0]).replace(':00','')+' to '+clock(x.h[1]).replace(':00',''):'Closed'}`).join('')}`;
-function customer(slug,step){
+function customer(slug,step,ref){
   const b=branchOf(slug); if(!b)return notFound();
   const s=shopOf(slug); S.last=slug;
   if(!S.draft||S.draft.slug!==slug)S.draft={slug,cust:S.draft?.cust||{},pets:[{pet:{}}],i:0,held:0};
   const d=S.draft; d.pets.forEach(p=>{if(p.svc&&!svcOf(b,p)){p.svc=null;p.t=null}if(p.kg==='o'&&!b.kgMax)p.kg='x'});
-  const head=back=>`<header class="top">${back?`<a href="#${esc(back)}" class="link">Back</a>`:''}<strong><a href="#${esc(slug)}">${esc(title(slug))}</a></strong></header>`;
+  /* Going back from a second pet that is not finished returns to the pet before it. */
+  if(['extras','details','pet'].includes(step)&&d.pets.length>1&&done().length&&(step==='extras'?!cur().svc:cur().t==null)){d.pets=done();d.i=d.pets.length-1}
+  const head=back=>back;
   const p=cur(),v=svcOf(b,p);if(p.want&&!(b.services.some(x=>!x.hide)&&openAt(b,p.want.date,minStay(b)).some(s=>s.t===p.want.t)))delete p.want;
+  if(step==='booked'){const its=S.bookings.filter(i=>i.ref===ref&&i.slug===slug);if(!its.length){setTimeout(()=>jump(slug));return ''}const late=its.length===1&&(its[0].late||its[0].status==='refunded');return late?pop(slug,its[0].status==='refunded'?0:4,'',chooseBody(its[0]),true):pop(slug,0,'',bookingBody(ref,true))}
+  if(step&&!POPS.includes(step))return notFound();
   const n=d.pets.length>1?`<p class="muted">Pet ${d.i+1} of this booking</p>`:'';
   const base=slug,W=wideOn(),wait=missing(s,b),shut=wait.length?'This shop is not open for online booking yet.':s.paused?'This shop is not taking new online bookings right now. Paid bookings stay.':'';
   if(!step||shut&&['book','extras','time','short'].includes(step))return shopHome(slug,shut);
   if(W&&['book','extras','time','short'].includes(step))return wideBook(slug);
-  if(step==='book')return wrap(head(base),`${h1('Choose a service')}${n}${p.want?`<p><strong>Your time:</strong> ${fmt(p.want.date)}, ${clock(p.want.t)}</p>`:''}<form class="stack" data-form="service"><fieldset class="stack" style="gap:10px"><legend class="sr">Service</legend>${svcCards(b,p,'required')}</fieldset>
-      <p>These are base prices. Additional charges may apply for size and coat. You will see all prices before you pay.</p><div class="go"><button>Continue</button></div></form>`,'phone');
-  if(s.paused||missing(s,b).length||!v){setTimeout(()=>go(shut?base:base+'--book'));return ''}
-  if(step==='extras')return wrap(head(base+'--book'),`${h1('Extras and pet size')}${n}<form class="stack" data-form="extras">
+  if(step==='book')return pop(slug,1,head(base),`${h1('Choose a service')}${n}${p.want?`<p><strong>Your time:</strong> ${fmt(p.want.date)}, ${clock(p.want.t)}</p>`:''}<form class="stack" data-form="service"><fieldset class="stack" style="gap:10px"><legend class="sr">Service</legend>${svcCards(b,p,'required')}</fieldset>
+      <p>These are base prices. Additional charges may apply for size and coat. You will see all prices before you pay.</p><div class="go"><button>Continue</button></div></form>`);
+  if(s.paused||missing(s,b).length||!v){setTimeout(()=>jump(shut||here.back?base:base+'--book'));return ''}
+  if(step==='extras')return pop(slug,1,head(base+'--book'),`${h1('Extras and pet size')}${n}<form class="stack" data-form="extras">
       ${b.addons.length?`<fieldset class="stack" style="gap:10px"><legend style="font-size:20px;margin-bottom:10px">Add to your ${esc(v.name.toLowerCase())}</legend>${b.addons.map(x=>`<label class="svc"><input type="checkbox" name="adds" id="add-${esc(x.id)}" value="${esc(x.id)}" ${p.adds?.includes(x.id)?'checked':''}><span><strong>${esc(x.name)}</strong><br><span class="muted">${len(x.mins)}</span></span><span><strong>${peso(x.price)}</strong></span></label>`).join('')}</fieldset>`:''}
       <fieldset><legend>About how heavy is your pet?</legend><p class="muted">A guess is fine. We check at the shop.</p><div>${weights(b).map(([k,t])=>`<label class="check"><input type="radio" name="kg" id="kg-${k}" value="${k}" required ${p.kg===k?'checked':''}>${t}</label>`).join('')}</div></fieldset>
-      <p class="soft"><strong id="need">${timeNeed(b,p)}</strong></p><div class="go"><button>${p.want?'Continue':'Choose a time'}</button></div></form>`,'phone');
+      <p class="soft"><strong id="need">${timeNeed(b,p)}</strong></p><div class="go"><button>${p.want?'Continue':'Choose a time'}</button></div></form>`);
   if(step==='call'){
     const no=[b.kgMax&&`over ${esc(b.kgMax)} kg`,b.noBite&&'that have bitten someone'].filter(Boolean),rest=done().length;
-    return roomy(slug,head(base+'--extras'),`${h1('Please call the shop first')}<p>Pets ${no.join(', or pets ')}${no.length>1?',':''} cannot be booked online.</p><p>The shop may still be able to help. You have not paid anything.</p><p class="big">${esc(b.phone)}</p><div class="row go">${rest?act('skipPet','Continue without '+(p.pet.name?esc(p.pet.name):'this pet')):''}${act('leavePet','Back to home page',rest?'alt':'')}</div>`);
+    return pop(slug,p.pet.name?2:1,head(base+(p.pet.name?W?'--details':'--pet':'--extras')),`${h1('Please call the shop first')}<p>Pets ${no.join(', or pets ')}${no.length>1?',':''} cannot be booked online.</p><p>The shop may still be able to help. You have not paid anything.</p><p class="big">${esc(b.phone)}</p><div class="row go">${rest?act('skipPet','Continue without '+(p.pet.name?esc(p.pet.name):'this pet')):''}${act('leavePet','Back to home page',rest?'alt':'')}</div>`,true);
   }
   if(step==='taken'){
-    if(!d.gone){setTimeout(()=>go(base+'--time'));return ''}
+    if(!d.gone){setTimeout(()=>jump(base+'--time'));return ''}
     const l=[];for(let i=0;i<=b.ahead&&l.length<3;i++){const k=plus(d.gone.date,i);l.push(...slots(b,k,needs(b,p),{mode:'draft'}).filter(x=>x.ok&&(i||x.t>d.gone.t)).map(x=>[k,x.t]))}
-    return roomy(slug,head(base+'--time'),`${h1('This time was just taken')}<p>Someone else chose ${clock(d.gone.t)} first. You have not paid anything.</p>${l.length?`<h2>Other times you can pick</h2>${l.slice(0,3).map(([k,t])=>act('pickNext',fmt(k)+', '+clock(t),'alt',`data-d="${k}" data-t="${t}"`)).join('')}`:''}<div class="go">${a(base+'--time','See all times')}</div>`);
+    return pop(slug,1,head(base+'--time'),`${h1('This time was just taken')}<p>Someone else chose ${clock(d.gone.t)} first. You have not paid anything.</p>${l.length?`<h2>Other times you can pick</h2>${l.slice(0,3).map(([k,t])=>act('pickNext',fmt(k)+', '+clock(t),'alt',`data-d="${k}" data-t="${t}"`)).join('')}`:''}<div class="go">${a(base+'--time','See all times')}</div>`,true);
   }
   if(step==='short'){
-    if(!p.want||!p.kg||wantFit(b,p)){setTimeout(()=>go(base+(p.kg?'--time':'--extras')));return ''}
+    if(!p.want||!p.kg||wantFit(b,p)){setTimeout(()=>jump(base+(p.kg?'--time':'--extras')));return ''}
     const m=needs(b,p),w=p.want,l=openAt(b,w.date,m).sort((x,y)=>Math.abs(x.t-w.t)-Math.abs(y.t-w.t)).slice(0,2).sort((x,y)=>x.t-y.t).map(x=>[w.date,x.t]);
     for(let k=plus(w.date,1);k<=plus(today(),b.ahead)&&l.length<3;k=plus(k,1)){const s=openAt(b,k,m)[0];if(s)l.push([k,s.t])}
-    return roomy(slug,head(base+'--extras'),`${h1('Your visit needs a longer time')}<p>${esc(full({svc:v,adds:addsOf(b,p)}))} takes ${len(m)}. It does not fit at ${clock(w.t)}.</p>${l.length?`<h2>Times that fit</h2>${l.map(([k,t])=>act('pickNext',fmt(k)+', '+clock(t),'alt',`data-d="${k}" data-t="${t}"`)).join('')}`:''}<div class="go">${act('allTimes','See all times')}</div>`);
+    return pop(slug,1,head(base+'--extras'),`${h1('Your visit needs a longer time')}<p>${esc(full({svc:v,adds:addsOf(b,p)}))} takes ${len(m)}. It does not fit at ${clock(w.t)}.</p>${l.length?`<h2>Times that fit</h2>${l.map(([k,t])=>act('pickNext',fmt(k)+', '+clock(t),'alt',`data-d="${k}" data-t="${t}"`)).join('')}`:''}<div class="go">${act('allTimes','See all times')}</div>`,true);
   }
-  if(!p.kg&&step!=='prices'&&step!=='pay'&&step!=='expired'){setTimeout(()=>go(base+'--extras'));return ''}
-  if(mustCall(b,p)&&step==='time'){setTimeout(()=>go(base+'--call'));return ''}
+  if(!p.kg&&step!=='prices'&&step!=='pay'&&step!=='expired'){setTimeout(()=>jump(base+'--extras'));return ''}
+  if(mustCall(b,p)&&step==='time'){setTimeout(()=>jump(base+'--call'));return ''}
   if(step==='time'){
-    return wrap(head(base+'--extras'),`${h1('Pick a day and time')}${n}<p>${esc(full({svc:v,adds:addsOf(b,p)}))}, ${len(needs(b,p))}</p>${picker(b,needs(b,p),p,{mode:'draft'})}<div class="go">${act('toDetails','Continue','',p.t==null?'disabled':'')}</div>${p.t==null?'':`<div class="soft"><strong>Demo: two people, one time</strong><br>${act('steal','Pretend someone else takes '+clock(p.t)+' first','link')}</div>`}`,'phone');
+    return pop(slug,1,head(base+'--extras'),`${h1('Pick a day and time')}${n}<p>${esc(full({svc:v,adds:addsOf(b,p)}))}, ${len(needs(b,p))}</p>${picker(b,needs(b,p),p,{mode:'draft'})}<div class="go">${act('toDetails','Continue','',p.t==null?'disabled':'')}</div>${p.t==null?'':`<div class="soft"><strong>Demo: two people, one time</strong><br>${act('steal','Pretend someone else takes '+clock(p.t)+' first','link')}</div>`}`);
   }
-  if(p.t==null&&!done().length){setTimeout(()=>go(base+'--time'));return ''}
+  if(p.t==null&&!done().length){setTimeout(()=>jump(base+'--time'));return ''}
   const samples=`<p class="soft">This is a demo, so please use made-up details.<br>${act('sample','Fill in a sample','link')}${!d.i&&s.custs.some(c=>c.emails.some(e=>eq(e,'ana@example.com')))?' '+act('sample','Pet that came before','link','data-k="same"')+' '+act('sample','Pet that came before, different breed','link','data-k="maybe"'):''}</p>`;
-  if(W&&(step==='details'||step==='pet')){if(p.t==null){setTimeout(()=>go(done().length?base+'--prices':base+'--book'));return ''}return wideDetails(slug,samples)}
+  if(W&&(step==='details'||step==='pet')){if(p.t==null){setTimeout(()=>jump(done().length?base+'--prices':base+'--book'));return ''}return wideDetails(slug,samples)}
   if(step==='details'){
     const c=d.cust,e=p.pet,kinds=b.accepts==='Both'?['Dog','Cat']:[b.accepts.slice(0,-1)];
-    return wrap(head(base+'--time'),`${h1('Your details')}${n}${p.t==null?'':`<p id="holdline">We will keep ${fmt(p.date)}, ${clock(p.t)} for you for <strong id="soft">10:00</strong> minutes.</p>`}${samples}
+    return pop(slug,2,head(base+'--time'),`${h1('Your details')}${n}${p.t==null?'':`<p id="holdline">We will keep ${fmt(p.date)}, ${clock(p.t)} for you for <strong id="soft">10:00</strong> minutes.</p>`}${samples}
       <form class="stack" data-form="details">${d.i?'':f('name','Your name',c.name,'required')+f('email','Email (we send your booking here)',c.email,'type="email" required')+f('mobile','Mobile number',c.mobile,'type="tel" required')}
       <h2>Your pet</h2><div class="two">${f('petname','Pet name',e.name,'required')}${sel('kind','Dog or cat',kinds.map(x=>[x,x]),e.kind,'data-breeds="breed"')}${breedSel('breed',e.kind||kinds[0],e.breed)}${genderSel('gender',e.gender)}</div>${f('age','Age',e.age)}
-      ${photo('petphoto','Photo of your pet (optional)',e.photo)}${consentBox(slug,d)}<div class="go"><button>Continue</button></div></form>`,'phone');
+      ${photo('petphoto','Photo of your pet (optional)',e.photo)}${consentBox(slug,d)}<div class="go"><button>Continue</button></div></form>`);
   }
-  if(!d.consent){setTimeout(()=>go(base+'--details'));return ''}
+  if(!d.consent){setTimeout(()=>jump(base+'--details'));return ''}
   if(step==='pet'){
     const e=p.pet,q=petQuestions(b,e);
-    return wrap(head(base+'--details'),`${h1('About '+esc(e.name||'your pet'))}<form class="stack" data-form="pet">${q}${starNote(b)}<p class="err" id="err" role="alert"></p>
-      <div class="row go"><button value="next">Continue</button><button class="alt" value="more">Add another pet</button></div></form>`,'phone');
+    return pop(slug,2,head(base+'--details'),`${h1('About '+esc(e.name||'your pet'))}<form class="stack" data-form="pet">${q}${starNote(b)}<p class="err" id="err" role="alert"></p>
+      <div class="row go"><button value="next">Continue</button><button class="alt" value="more">Add another pet</button></div></form>`);
   }
-  const ps=done(); if(!ps.length){setTimeout(()=>go(base+'--details'));return ''}
+  const ps=done(); if(!ps.length){setTimeout(()=>jump(base+'--details'));return ''}
   const deal=step==='pay'?d.deal:promoFor(s,d.promo).p,gross=ps.reduce((x,q)=>x+grossOf(b,q),0),off=ps.reduce((x,q,i)=>x+offOf(b,q,deal,i),0),sum=gross-off,names=[...new Map(ps.map(q=>[q.svc,svcOf(b,q)])).values()];
   const list=ps.map(q=>`<p><strong>${esc(q.pet.name)}</strong>, ${fmt(q.date)}, ${clock(q.t)}</p>${line(esc(svcOf(b,q).name)+', base price',peso(svcOf(b,q).small))}${addsOf(b,q).map(x=>line(esc(x.name),peso(x.price))).join('')}`).join('')+(off?line(`Promo ${esc(deal.code)}, ${offText(deal)}`,'less '+peso(off)):'');
   const ex=expected(b,ps,sum);
   const promoForm=`<form class="stack tight" data-form="promo"><div class="row" style="align-items:end"><div style="flex:1 1 180px">${deal?f('pcode',`Promo code: ${offText(deal)} added`,deal.code,'readonly'):f('pcode','Promo code',d.promo||'','autocomplete="off" maxlength="20"')}</div><button class="alt">${deal?'Remove':'Add'}</button></div>${!deal&&d.promo?`<p role="alert">${promoFor(s,d.promo).err.replace(/^[^.]*\./,'<strong>$&</strong>')}</p>`:''}${s.promos.length?`<p class="small muted">Demo codes: ${s.promos.map(x=>esc(x.code)+(endedCode(x)?' (ended)':!x.on?' (off)':earlyCode(x)?' (starts '+dayName(x.first,'short')+')':'')).join(', ')}</p>`:''}</form>`,agreeForm=`<form class="stack" data-form="agree" id="agreeform"><label class="check"><input type="checkbox" id="agree" required><span>${tickHtml(slug,tickOf(s))}</span></label>`;
   const note=`<p class="pre">${esc(noteNow(b,ps.some(q=>addsOf(b,q).length))).replace(/^[^.]*\./,'<strong>$&</strong>')}</p>`;
-  if(W&&step==='prices')return wideWrap(slug,3,`<h1 tabindex="-1" class="sr">Prices and rules</h1>${split(`<div class="cols">${names.map(x=>`<section class="box stack tight"><h2>${esc(x.name)} prices</h2>${prices(x,b)}</section>`).join('')}<section class="box">${planBox(b,ps)}</section></div>${note}<div style="max-width:460px">${promoForm}</div>${sendTo(d)}${agreeForm}</form>`,`${sumBox(b,ps,deal,true,true)}<button form="agreeform">Continue to payment</button>${act('morePet','Add another pet','alt')}${a(base+'--details','Back','alt')}`)}`);
-  if(step==='prices')return wrap(head(base+'--pet'),`${h1('Prices and rules')}${names.map(x=>`<section><h2>${esc(x.name)}</h2>${prices(x,b)}</section>`).join('')}
+  if(W&&step==='prices')return pop(slug,3,'',`<h1>Prices and rules</h1>${split(`<div class="cols">${names.map(x=>`<section class="box stack tight"><h2>${esc(x.name)} prices</h2>${prices(x,b)}</section>`).join('')}<section class="box">${planBox(b,ps)}</section></div>${note}<div style="max-width:460px">${promoForm}</div>${sendTo(d)}${agreeForm}</form>`,`${sumBox(b,ps,deal,true,true)}<button form="agreeform">Continue to payment</button>${act('morePet','Add another pet','alt')}${popBackBtn(base+'--details')}`)}`);
+  if(step==='prices')return pop(slug,3,head(base+'--pet'),`${h1('Prices and rules')}${names.map(x=>`<section><h2>${esc(x.name)}</h2>${prices(x,b)}</section>`).join('')}
       ${note}<div class="soft">${planBox(b,ps)}</div>
       <div class="box">${list}${line('Pay now',peso(sum),'total')}${ex.shop+ex.all+ex.knots}${ps.length>1?`<div class="row">${ps.map(q=>act('dropPet','Remove '+esc(q.pet.name),'link',`data-i="${d.pets.indexOf(q)}"`)).join('')}</div>`:''}</div>
       ${promoForm}
       ${sendTo(d)}
-      ${agreeForm}<div class="row go"><button>Continue to payment</button>${act('morePet','Add another pet','alt')}</div></form>`,'phone');
-  if(step==='expired')return roomy(slug,head(),`${h1('Time ran out')}<p>We did not get a payment, so you have no booking.</p><p><strong>Already paid?</strong> Do not pay again. We will email you when it arrives.</p><div>${act('repick','Pick a time again')}</div><p>Need help? Contact the shop: ${esc(b.phone)}</p>`);
+      ${agreeForm}<div class="row go"><button>Continue to payment</button>${act('morePet','Add another pet','alt')}</div></form>`);
+  if(step==='expired')return pop(slug,4,'',`${h1('Time ran out')}<p>We did not get a payment, so you have no booking.</p><p><strong>Already paid?</strong> Do not pay again. We will email you when it arrives.</p><div>${act('repick','Pick a time again')}</div><p>Need help? Contact the shop: ${esc(b.phone)}</p>`,true);
   if(step==='pay'){
-    if(!(d.held>Date.now())){setTimeout(()=>go(base+'--prices'));return ''}
+    if(!(d.held>Date.now())){setTimeout(()=>jump(base+'--prices'));return ''}
     const wait=`<div class="box wait" id="wait" role="status"><strong>Waiting for your payment</strong><br>This page changes by itself after you pay.</div>`,problems=`<div class="soft stack tight"><strong>Demo: no real payment is made</strong><div>${act('paid','Pretend the payment arrived','alt')}</div><p>Or try a problem:</p><div class="row">${act('late','Payment arrives too late','link')}${act('expire','Time runs out','link')}</div></div>`;
-    if(W)return wideWrap(slug,4,`<h1 tabindex="-1" class="sr">Pay</h1>${split(`<section class="box payrow"><div class="qr"><i></i><i></i><i></i><span>Pretend QR Ph<br>Not a real code</span></div><div class="stack" style="flex:1 1 260px"><h2 class="h">Scan to pay ${peso(sum)}</h2><ol><li>Open your bank or e-wallet app on your phone.</li><li>Scan this QR code.</li><li>Pay, and keep this page open.</li></ol><p>Paying on this device? ${QRHOW}</p><p>Time left to pay: <strong id="hold">30:00</strong></p></div></section>${problems}`,`${sumBox(b,ps,deal,false,true)}${wait}${saveQr(true)}${a(base+'--prices','Back','alt')}`)}`);
-    return wrap(head(base+'--prices'),`${h1('Pay')}<div class="box">${list}${line('Pay now',peso(sum),'total')}${ex.shop}</div>
+    if(W)return pop(slug,4,'',`<h1>Pay</h1>${split(`<section class="box payrow"><div class="qr"><i></i><i></i><i></i><span>Pretend QR Ph<br>Not a real code</span></div><div class="stack" style="flex:1 1 260px"><h2 class="h">Scan to pay ${peso(sum)}</h2><ol><li>Open your bank or e-wallet app on your phone.</li><li>Scan this QR code.</li><li>Pay, and keep this page open.</li></ol><p>Paying on this device? ${QRHOW}</p><p>Time left to pay: <strong id="hold">30:00</strong></p></div></section>${problems}`,`${sumBox(b,ps,deal,false,true)}${wait}${saveQr(true)}${popBackBtn(base+'--prices')}`)}`);
+    return pop(slug,4,head(base+'--prices'),`${h1('Pay')}<div class="box">${list}${line('Pay now',peso(sum),'total')}${ex.shop}</div>
       <div class="qr"><i></i><i></i><i></i><span>Pretend QR Ph<br>Not a real code</span></div><div class="stack tight" style="text-align:center"><div>${saveQr(false)}</div><p>${QRHOW}</p></div><p style="text-align:center">Time left to pay: <strong id="hold">30:00</strong></p>
       ${wait}
-      ${problems}`,'phone');
+      ${problems}`);
   }
   return notFound();
 }
@@ -783,14 +828,16 @@ function picker(b,m,x,o){
     <div class="month">${g}</div><h2>${fmt(x.date)}</h2><div class="times">${slots(b,x.date,m,o).filter(s=>o.staff||s.ok).map(s=>`<button type="button" data-act="time" data-t="${s.t}" aria-pressed="${s.t===x.t}" ${s.ok?'':'disabled'}>${clock(s.t)}</button>`).join('')}</div><p ${o.staff?'class="muted small"':''}>${o.staff?'Crossed-out times are taken or too short.':`These times fit your visit of ${len(m)}.`}</p></div>`;
 }
 const STATUS={booked:'Booked',started:'Grooming started',ready:'Ready to pick up',declined:'Customer said no to the additional charge',done:'Done',noshow:'No-show',cancelled:'Cancelled by the shop',refunded:'Refund is coming',ended:'Not groomed'};
-function bookingPage(ref){
-  const its=S.bookings.filter(b=>b.ref===ref); if(!its.length)return notFound();
+function bookingPage(ref){const i=S.bookings.find(b=>b.ref===ref);return !i?notFound():wideOn()?wideWrap(i.slug,0,bookingBody(ref)):wrap(shopTop(i.slug),bookingBody(ref),'phone')}
+function bookingBody(ref,popup){
+  const its=S.bookings.filter(b=>b.ref===ref);
   const b=branchOf(its[0].slug),paid=its.filter(i=>i.base==='QR Ph').reduce((n,i)=>n+onl(i),0),ok=its.some(i=>i.status==='booked');
   const code=`<div class="box" style="text-align:center">Reference number<br><strong class="refno">${esc(ref)}</strong><br>Tell us this number when you arrive.</div>`,main=`    ${its.map(i=>`<div class="box stack tight"><h2>${esc(i.pet.name)}, ${esc(full(i))}</h2><p>${fmt(i.date)}, ${clock(i.t)}</p>${i.status!=='booked'?`<p><strong>${STATUS[i.status]}</strong></p>`:''}
       ${i.req?`<p>You asked for <strong>${fmt(i.req.date)}, ${clock(i.req.t)}</strong>. Your time now is still yours until the shop answers.</p>`:''}
       <div>${i.status==='cancelled'?a('choose--'+i.id,'Pick a new time or a refund'):i.status==='booked'&&!i.req?a('move--'+i.id,'Reschedule','alt'):''}</div></div>`).join('')}
     ${ok&&b.msg?`<p><strong>From the shop:</strong> ${esc(b.msg)}</p>`:''}<p>${paid?'Paid '+peso(paid)+(its.some(i=>i.adds?.length)?' (base price and extras)':' (base price)')+(its[0].promo?', with promo '+esc(its[0].promo.code):'')+'.':'You will pay at the shop.'} ${esc(noteLater(b))}</p><p>${esc(b.address)}<br>${mapLink(b)}${esc(b.phone)}</p>${ok&&its[0].cust.email?`<p style="overflow-wrap:anywhere">We sent this to <strong>${esc(its[0].cust.email)}</strong>. Wrong email? Call the shop: ${esc(b.phone)}.</p>`:''}${its[0].terms?`<div>${act('terms','Terms you agreed to','link',`data-ref="${esc(ref)}"`)}</div>`:''}`,other=`<div class="soft stack tight"><strong>Demo: see the other side</strong><div class="row">${act('seeCal',"Open the owner's calendar",'alt',`data-id="${its[0].id}"`)}${a('emails','See the emails sent','alt')}${its.some(i=>i.status==='booked'&&i.cust.email)?act('remind','See the reminder email','alt',`data-ref="${esc(ref)}"`):''}</div></div>`,t=h1(ok?'You are booked':'Your booking');
-  return wideOn()?wideWrap(b.slug,0,t+`<div class="okpage">${code}<div class="stack">${main}</div></div>`+other):wrap(shopTop(b.slug),t+code+main+other,'phone');
+  const done_=popup?`<div class="go row">${act('popLeave','Done')}</div>`:'';
+  return t+(wideOn()?`<div class="okpage">${code}<div class="stack">${main}${done_}</div></div>`:code+main+done_)+other;
 }
 const mv={id:null};
 function movePage(id,by){
@@ -806,12 +853,17 @@ function movePage(id,by){
   return wrap(head,`${h1(free?'Pick a new time':shop?'Reschedule this booking':'Reschedule')}${now}${picker(b,durOf(i),mv,{skip:id,staff:shop})}<p class="muted">${shop?'Agree on the new time with the customer first. We will email them.':`You can reschedule up to ${b.cutoff} hours before.`}</p><div class="go">${moveBtn()}</div>`,'phone');
 }
 function choosePage(id){
-  const i=item(id); if(!i)return notFound(); const b=branchOf(i.slug),head=shopTop(b.slug);
-  if(i.status==='refunded')return roomy(b.slug,head,`${h1('Your refund is coming')}<p>You will get back the full <strong>${peso(onl(i))}</strong>. We will email you when it is on its way.</p><p>Reference number <strong>${esc(i.ref)}</strong></p><div>${a(b.slug,'Book again','alt')}</div>`);
-  if(i.status!=='cancelled')return bookingPage(i.ref);
+  const i=item(id); if(!i)return notFound();
+  if(!['refunded','cancelled'].includes(i.status))return bookingPage(i.ref);
+  return roomy(i.slug,shopTop(i.slug),chooseBody(i));
+}
+function chooseBody(i){
+  const b=branchOf(i.slug),id=i.id;
+  if(i.status==='refunded')return `${h1('Your refund is coming')}<p>You will get back the full <strong>${peso(onl(i))}</strong>. We will email you when it is on its way.</p><p>Reference number <strong>${esc(i.ref)}</strong></p><div>${a(b.slug,'Book again','alt')}</div>`;
+  if(i.status!=='cancelled')return bookingBody(i.ref);
   const pd=i.base;
-  return roomy(b.slug,head,`${h1(i.late?'Your payment arrived late':'Your booking was cancelled')}<p>${i.late?'We got your '+peso(onl(i))+', but someone else took your time. Your money is safe. Pick a new time, or get a full refund.':'We are sorry. '+esc(title(b.slug))+' had to cancel.'}</p>${i.why?`<p>Reason: ${esc(i.why)}</p>`:''}
-    <div class="soft">${esc(full(i))}, ${esc(i.pet.name)}<br>${fmt(i.date)}, ${clock(i.t)}<br>${pd?'Paid '+peso(onl(i)):'Nothing paid yet'}<br>Reference number ${esc(i.ref)}</div>${i.late||!pd?'':'<p><strong>What would you like to do?</strong></p>'}<div class="row go">${a('move--'+id,'Pick a new time')}${pd?act('refund','Get a full refund','alt',`data-id="${id}"`):''}</div>`);
+  return `${h1(i.late?'Your payment arrived late':'Your booking was cancelled')}<p>${i.late?'We got your '+peso(onl(i))+', but someone else took your time. Your money is safe. Pick a new time, or get a full refund.':'We are sorry. '+esc(title(b.slug))+' had to cancel.'}</p>${i.why?`<p>Reason: ${esc(i.why)}</p>`:''}
+    <div class="soft">${esc(full(i))}, ${esc(i.pet.name)}<br>${fmt(i.date)}, ${clock(i.t)}<br>${pd?'Paid '+peso(onl(i)):'Nothing paid yet'}<br>Reference number ${esc(i.ref)}</div>${i.late||!pd?'':'<p><strong>What would you like to do?</strong></p>'}<div class="row go">${a('move--'+id,'Pick a new time')}${pd?act('refund','Get a full refund','alt',`data-id="${id}"`):''}</div>`;
 }
 const visitText=i=>fmt(i.date)+', '+clock(i.t)+'\n'+title(i.slug)+'\n'+full(i)+'\nReference number '+i.ref;
 /* ---------- notification bell ----------
@@ -1233,7 +1285,7 @@ const homePage=()=>wrap(siteTop(),`<section class="hero"><div class="stack">${h1
   <section class="soft stack" id="demo" style="padding:22px"><div><h2>For this demo only</h2><p>The real home page will not have this part. Everything is made up, and what you add stays in this browser.</p></div><div class="cols">
   <div class="stack tight"><h3>Book as a customer</h3><p>Each shop has its own link.</p>${S.shops.flatMap(s=>s.branches).map(b=>`<div><a href="#${esc(b.slug)}"><strong>${esc(title(b.slug))}</strong></a>${shopOf(b.slug).paused?' (paused)':''}<br><span class="small muted">${linkText(b.slug)}</span></div>`).join('')}</div>
   <div class="stack tight"><h3>Log in as an owner or staff</h3><p>See your booking on the calendar, check in the pet, or change the shop's prices and colors.</p><div>${a('sign-in','See sample logins')}</div><div><a href="#dashboard--${esc(S.shops[0].id)}"><strong>See ${esc(S.shops[0].name)}'s dashboard</strong></a></div><div><a href="#customers--${esc(S.shops[0].id)}"><strong>See its customer list</strong></a></div><div><a href="#check-in--${esc(S.shops[0].branches[0].slug)}"><strong>Check in a pet</strong></a></div></div>
-  <div class="stack tight"><h3>See pet history as staff</h3><p>Two sample pets came before. Open one to see how the shop knows.</p>${[['h5','Choco, same details'],['h6','Mocha, breed is different']].filter(([x])=>item(x)&&live(item(x))).map(([x,t])=>`<div><a href="#checkin--${x}"><strong>${t}</strong></a></div>`).join('')||'<p>Press Start over to bring them back.</p>'}</div>
+  <div class="stack tight"><h3>See pet history as staff</h3><p>Two sample pets came before. Open one to see how the shop knows.</p>${[['h5','Choco, same details'],['h6','Mocha, breed is different']].filter(([x])=>item(x)&&live(item(x))).map(([x,t])=>`<div><a href="#checkin--${x}"><strong>${t}</strong></a></div>`).join('')||'<p>Press Reset demo to bring them back.</p>'}</div>
   <div class="stack tight"><h3>Change a shop's plan as the administrator</h3><p>Change its logins and prices, then see what the owner sees.</p><div><a href="#plan--${esc(S.shops[0].id)}"><strong>Change ${esc(S.shops[0].name)}'s plan</strong></a></div><div><a href="#your-plan--${esc(S.shops[0].id)}"><strong>See it as the owner</strong></a></div><div><a href="#inbox"><strong>Read messages from shops</strong></a></div></div>
   <div class="stack tight"><h3>Read the pretend emails</h3><p>Every email the website would send is here.</p><div>${a('emails','Open emails','alt')}</div></div></div></section>`);
 const signIn=()=>wrap(siteTop(),`<div class="cols"><section class="stack">${h1('Log in')}<form class="stack" data-form="signin">${f('email','Email','','type="email" required autocomplete="off"')}${pw('pass','Password','')}<p class="err" id="serr2" role="alert"></p><div class="row"><button id="signbtn">Log in</button><a href="#forgot" style="padding:10px 4px">Forgot password?</a></div></form><p class="muted">For shops only. Customers can book without logging in.</p></section>
@@ -1246,23 +1298,24 @@ const SHOPPISH=['block-time','check-in','match','finish','booking','move','choos
 let photos={};
 function render(moved){
   const parts=(location.hash.slice(1)||'home').split('--'),[r,x,y]=parts;
+  track();const isPop=inPop(),isHome=!!branchOf(r)&&!x,y0=scrollY,was=ui.on;ui.opening=moved&&isPop&&was!=='pop--'+r;if(ui.opening)ui.homeY=was===r?y0:0;ui.on=isPop?'pop--'+r:isHome?r:'';const inner=moved?0:$('.pop.w')?.scrollTop||0;
   let html; tick(); const fn=Object.hasOwn(ROUTES,r)?ROUTES[r]:null;
   if(moved){photos={};ui.cweek=ui.hweek=ui.hday=null;ui.pic=0;ui.bell=false;ui.qd=null;if(!ui.bd?.keep)ui.bd=null;if(!['messages','inbox'].includes(r))ui.msg=null;if($('#dlg').open)$('#dlg').close()}
-  html=blocked(r,x,y)?noAccess():fn?fn(x,y):customer(r,x);
+  html=blocked(r,x,y)?noAccess():fn?fn(x,y):customer(r,x,y);
   const slug=branchOf(r)?r:SHOPPISH.includes(r)?(branchOf(x)?x:(item(x)||S.bookings.find(b=>b.ref===x))?.slug):null,s=slug?shopOf(slug):['users','plan','lower'].includes(r)?null:r==='history'?petOf(x)?.s:r==='permissions'?userShop(x):S.shops.find(z=>z.id===x);
   /* Shop colors: buttons on every page of the shop, background and text only on pages customers see. */
   const col=s&&has(s,'theme')?s:null,pub=col&&(branchOf(r)||['booking','choose'].includes(r)||r==='move'&&y!=='shop'),pickC=(c,d)=>isCol(c)?c:d,bg=pub?pickC(s.bg,'#ffffff'):'#ffffff',ink=pub?pickC(s.ink,'#111111'):'#111111',mix=n=>`color-mix(in srgb,${ink} ${n}%,${bg})`;
   Object.entries({brand:pickC(col?.color,'#111111'),'on-brand':pickC(col?.on,'#ffffff'),bg,ink,line:ink,soft:mix(6),muted:mix(72),hair:mix(20),warn:contrast('#a11212',bg)<4.5?ink:'#a11212'}).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));
   const box=$('#calbox')?.scrollLeft,ae=!moved&&document.activeElement?.closest?.('#app')?document.activeElement:null,
     fk=ae&&(ae.id?'#'+CSS.escape(ae.id):ae.dataset.act&&'[data-act="'+ae.dataset.act+'"]'+['d','t','id','i','n'].filter(k=>ae.dataset[k]!=null).map(k=>`[data-${k}="${CSS.escape(ae.dataset[k])}"]`).join(''));
-  $('#app').innerHTML=html;if(fk)$('#app').querySelector(fk)?.focus({preventScroll:true});
+  $('.demo').inert=isPop;$('#app').innerHTML=html;if(inner&&$('.pop.w'))$('.pop.w').scrollTop=inner;if(fk)$('#app').querySelector(fk)?.focus({preventScroll:true});
   const last=branchOf(S.last)?S.last:S.shops[0].branches[0].slug;
-  $('#demonav').innerHTML=[['home','Home',r==='home'],[last,'Customer page',!!branchOf(r)],['calendar--'+last,'Owner calendar',r==='calendar'],['admin','Administrator',r==='admin'],['emails','Emails ('+S.mail.length+')',r==='emails']].map(([h,t,on])=>`<a href="#${esc(h)}" ${on?'aria-current="page"':''}>${esc(t)}</a>`).join('')+'<button type="button" data-act="askReset">Start over</button>';
+  $('#demonav').innerHTML=[['home','Home',r==='home'],[last,'Customer page',!!branchOf(r)],['calendar--'+last,'Owner calendar',r==='calendar'],['admin','Administrator',r==='admin'],['emails','Emails ('+S.mail.length+')',r==='emails']].map(([h,t,on])=>`<a href="#${esc(h)}" ${on?'aria-current="page"':''}>${esc(t)}</a>`).join('')+'<button type="button" data-act="askReset">Reset demo</button>';
   if($('#calbox')){if(moved||box==null){const e=$('.ev.sel')||$('.h.now');if(e)$('#calbox').scrollLeft=(e.closest('.col')||e).offsetLeft-70}else $('#calbox').scrollLeft=box}
   if(['admin','new-shop','plan','users','default-plan'].includes(r))ui.adm=true;else if(['owner','dashboard','calendar','your-plan','staff','home'].includes(r))ui.adm=false;
   if(moved||ui.base?.hash!==location.hash.slice(1))markSaved();
   if(moved)picHold=false;showPic(ui.pic||0);
-  if(moved){scrollTo(0,0);$('h1')?.focus({preventScroll:true})}
+  if(moved){const closed=isHome&&was==='pop--'+r;scrollTo(0,closed||isPop&&wideOn()?ui.homeY||0:0);(closed&&$('.ready')||$('h1'))?.focus({preventScroll:true})}
   if(r==='home'&&['how','price'].includes(x))document.getElementById(x)?.scrollIntoView();
   save();
 }
@@ -1300,7 +1353,7 @@ function finish(late){
   const what=ps.map(p=>p.pet.name+', '+full({svc:svcOf(b,p),adds:addsOf(b,p)})+': '+fmt(p.date)+', '+clock(p.t)).join('\n');
   if(late)mail(d.cust.email,'Your payment arrived late','Someone else took your time before your payment arrived.\n'+what+'\nYour money is safe. Pick a new time, or get a full refund.','booking--'+ref,'Choose what to do');
   else{mail(d.cust.email,'You are booked, '+ref,title(d.slug)+'\n'+what+'\n'+'Paid '+peso(S.bookings.filter(i=>i.ref===ref).reduce((n,i)=>n+onl(i),0))+(d.deal?', with promo '+d.deal.code:'')+'\n'+(b.msg?'From the shop: '+b.msg+'\n':'')+noteLater(b),'booking--'+ref,'View or reschedule');mail(b.email,'New paid booking, '+ref,what+'\nCustomer: '+d.cust.name,'calendar--'+d.slug,'Open calendar')}
-  S.draft={slug:d.slug,cust:d.cust,pets:[{pet:{}}],i:0,held:0}; go(late&&ps.length===1?'choose--'+first.id:'booking--'+ref);
+  S.draft={slug:d.slug,cust:d.cust,pets:[{pet:{}}],i:0,held:0}; leavePop(d.slug+'--booked--'+ref);
 }
 /* ---------- reminder email, 1 hour before the visit ----------
    It is usually too late to move the booking by then, so this email says when, where and who to call. The confirmation has the reschedule link. */
@@ -1332,11 +1385,24 @@ let saver=null;window.claude?.use?.('downloads').then(x=>saver=x).catch(()=>{});
 const stamp=()=>new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 const ACT={
   close:()=>$('#dlg').close(),
-  askReset:()=>openDlg(`<h2>Start over?</h2><p>This removes everything you added and brings back the sample shops and bookings.</p><div class="row">${act('reset','Start over')}${act('close','Keep my changes','alt')}</div>`),
+  askReset:()=>openDlg(`<h2>Reset the demo?</h2><p>This removes everything you added and brings back the sample shops and bookings.</p><div class="row">${act('reset','Reset demo')}${act('close','Keep my changes','alt')}</div>`),
   reset(){S=seed();upgrade();ui.f={};Object.assign(ui,{week:null,sel:null,month:null});mv.id=ck.id=null;$('#dlg').close();go('home');say('The demo is back to the start.')},
   day(e){const x=picked();x.date=e.dataset.d;x.t=null;delete x.want;render()},time(e){const x=picked();x.t=+e.dataset.t;if(x!==mv)x.want={date:x.date,t:x.t};render()},
-  want(e){cur().want={date:e.dataset.d,t:+e.dataset.t,any:true};go(S.draft.slug+'--book')},
-  hday(e){ui.hday=e.dataset.d;render()},htime(e){cur().want={date:e.dataset.d,t:+e.dataset.t};render()},
+  want(e){const w={date:e.dataset.d,t:+e.dataset.t,...(e.dataset.act==='want'||e.dataset.any?{any:true}:{})},slug=S.draft.slug;
+    if(holding(slug)&&e.dataset.act!=='newWant')return openDlg(`<h2>You have not paid yet</h2><p>We still keep ${done().map(q=>fmt(q.date)+', '+clock(q.t)).join(' and ')} for you.</p><div class="stack" style="gap:10px">${act('payNow','Continue to payment')}${act('newWant','Start over with the new time','alt',`data-d="${w.date}" data-t="${w.t}"${w.any?' data-any="1"':''}`)}${act('close','Close','link')}</div>`);
+    if(e.dataset.act==='newWant')S.draft={...freshDraft(slug),cust:S.draft.cust};cur().want=w;go(slug+'--book')},
+  newWant(e){ACT.want(e)},payNow(){go(S.draft.slug+'--pay')},
+  popBack(e){const to=e.dataset.to;const[pr,ps]=here.prev.split('--');if(to.includes('--')&&here.n>1&&pr===route()[0]&&POPS.includes(ps)&&POPS.indexOf(ps)<POPS.indexOf(route()[1]))history.back();else if(!to.includes('--'))S.draft.i&&done().length?ACT.skipPet():leavePop();else go(to)},
+  /* X: nothing chosen yet closes at once, a started booking asks first, and a payment can be finished later. */
+  popX(){
+    const step=route()[1],d=S.draft,p=cur();if(arriving)return say('We are checking your payment. Please keep this open.');
+    if(step==='booked'||step==='expired'||!done().length&&!p.svc&&!p.kg&&!$('[name=svc]:checked'))return leavePop();
+    if(step==='pay')return openDlg(`<h2>Close before you pay?</h2><p>We will keep your time for <strong id="hold3">${leftText()}</strong> more. You can come back to the payment from the shop’s home page on this ${wideOn()?'computer':'phone'}.</p><p>Already paid? Do not pay again. We will email you when the payment arrives.</p><div class="stack" style="gap:10px">${act('close','Go back to payment')}${act('popLeave','Close for now','alt')}</div>`);
+    openDlg(`<h2>Close this booking?</h2><p>Nothing is booked yet. We will not keep this time or your answers.</p><div class="stack" style="gap:10px">${act('close','Continue booking')}${act('popDrop','Close','alt')}</div>`)},
+  popLeave(){leavePop()},
+  popDrop(){S.draft=freshDraft(S.draft.slug);photos={};leavePop()},
+  startOver(){S.draft=freshDraft(S.draft.slug);render();say('Your time is no longer kept. You can start a new booking.')},
+  hday(e){ui.hday=e.dataset.d;render()},htime(e){ACT.want(e)},
   allTimes(){const p=cur();p.date=p.want?.date;p.t=null;delete p.want;go(S.draft.slug+'--time')},
   month(e){const d=dt(ui.month);ui.month=key(new Date(d.getFullYear(),d.getMonth()+ +e.dataset.n,1));render()},
   toDetails(){if(holdSlot())go(S.draft.slug+'--details')},
@@ -1372,7 +1438,7 @@ const ACT={
   privacy(e){const b=branchOf(e.dataset.id),s=shopOf(b.slug),sec=(t,d)=>`<div><strong>${t}</strong><p>${d}</p></div>`;openDlg(`<h2>Privacy notice</h2>${sec('What we ask for',"Your name, email and mobile number, your pet's details and answers, photos, and the vaccine card.")}${sec('Why',"To take your booking, contact you, and care for your pet. "+(has(s,'history')?"The shop also keeps a customer list and a history of your pet's visits.":'The shop also keeps a customer list.'))}${sec('Who can see it',`${esc(s.name)}${s.branches.length>1?' and its branches':''}, and <span class="brand"></span>, which runs this booking site. Other shops cannot see it.`)}${sec('How long we keep it','Visit history: 2 years after your last visit. Vaccine card: until it expires. Then we delete them. <span class="small muted">(Suggested, not final.)</span>')}${sec('Your choices','You can ask us to show, fix or delete your details.')}${sec('Questions?',[title(b.slug),b.phone,b.email].map(esc).join('<br>'))}<p class="small muted">Sample text for the demo. A lawyer should check the final notice.</p><div>${act('close','Close')}</div>`)},
   morePet(){const d=S.draft;d.pets=done();d.pets.push({pet:{}});d.i=d.pets.length-1;ui.month=null;go(d.slug+'--book')},
   dropPet(e){const d=S.draft;d.pets.splice(+e.dataset.i,1);d.i=d.pets.length-1;render()},
-  leavePet(){const d=S.draft;d.pets=done();d.pets.push({pet:{}});d.i=d.pets.length-1;ui.month=null;go(d.slug)},
+  leavePet(){const d=S.draft;d.pets=done();d.pets.push({pet:{}});d.i=d.pets.length-1;ui.month=null;leavePop()},
   skipPet(){const d=S.draft;d.pets=done();d.i=d.pets.length-1;go(d.slug+'--prices')},
   remind(e){const l=S.bookings.filter(i=>i.ref===e.dataset.ref&&i.status==='booked');l.forEach(sendReminder);go('emails');say('On the real site, this goes out 1 hour before the visit.')},
   /* plans */
@@ -1562,7 +1628,7 @@ const FORM={
 document.addEventListener('click',e=>{if(e.target.closest('#demonav a,#demo a')){if(unsaved())ui.out=true;else S.me=null}if(e.target.closest('[data-form=question] a'))ui.base=null; /* the demo bar shows everything, whoever is signed in */
   if(ui.bell&&!e.target.closest('.bell')){ui.bell=false;showBell()}
   const b=e.target.closest('[data-act]');if(b&&!b.disabled&&ACT[b.dataset.act])ACT[b.dataset.act](b);else if(e.target.closest('#dlg a'))$('#dlg').close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.bell){ui.bell=false;showBell();$('#bellbtn')?.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&inPop()&&!$('#dlg').open){e.preventDefault();return ACT.popX()}if(e.key==='Escape'&&ui.bell){ui.bell=false;showBell();$('#bellbtn')?.focus()}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,r=FORM[fm.dataset.form];if(r)r(k=>(fm.elements[k]?.value??'').trim(),fm,e.submitter);save()});
 document.addEventListener('input',e=>{const t=e.target;if(t.closest('[data-form=block]')){const d=readBlock(t.id);$$('.bt').forEach(x=>x.hidden=d.all);$('#berr').textContent='';if(t.id!=='brs')$('#bkin').innerHTML=blockList(d);return}if(t.closest('[data-form=question]')){if(t.id==='qstart'){const x=DEFS[t.value]||Q('','','','radio',['','']);ui.qd={key:'new',...structuredClone(x),on:true};render();$('#qstart').focus()}else{const was=ui.qd.type;if(readQ().type!=='text'&&ui.qd.opts.length<2)ui.qd.opts=['',''];showQ(was!==ui.qd.type);$('#qerr').textContent=''}return}if(t.classList?.contains('edit')){fixSizes(t);return}if(t.dataset.flt){const x=flt();x[t.dataset.flt]=t.value;x.page=0;rows()}if('theme' in t.dataset)theme();if(t.id==='cq'){ui.cq=t.value;ui.cp=0;custRows()}if(t.closest('[data-form=plan]'))planLive(t.closest('form'))});
 document.addEventListener('change',e=>{
@@ -1588,10 +1654,10 @@ document.addEventListener('change',e=>{
   }
 });
 setInterval(()=>{const e=$('#soft'),n=e&&Math.ceil(((cur().until||0)-Date.now())/1000);if(e){if(n>0)e.textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');else $('#holdline').textContent='Your 10 minutes are over. We check that the time is still free when you continue.'}},500);
-setInterval(()=>{const h=$('#hold');if(!h)return;const s=Math.ceil((S.draft.held-Date.now())/1000);if(s<=0)ACT.expire();else h.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
+setInterval(()=>{const k=$('#hold2'),j=$('#hold3');if(j)j.textContent=leftText();if(k&&!inPop()){if(S.draft.held>Date.now())k.textContent=leftText();else{S.draft.held=0;render();say('We no longer keep your time. You have not paid anything.')}}const h=$('#hold');if(!h)return;const s=Math.ceil((S.draft.held-Date.now())/1000);if(s<=0)ACT.expire();else h.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
 $('#dlg').addEventListener('close',()=>{S.formHold=null;save()});
 setInterval(()=>{if(tick())save()},3e4);
-addEventListener('hashchange',()=>{const to=location.hash.slice(1);if(ui.base&&to===ui.base.hash)return;if(unsaved())return askLeave(to);render(true)});
+addEventListener('hashchange',()=>{const to=location.hash.slice(1);if(ui.base&&to===ui.base.hash)return;if(unsaved())return askLeave(to);clearTimeout(leaveTimer);if(afterHome){const h=afterHome;afterHome=null;track();if(!inPop())return go(h)}render(true)});
 /* A booking made in one tab shows up on a calendar open in another. */
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=JSON.parse(e.newValue)}catch{return}upgrade();if((['calendar','requests','list','bookings','all-bookings','users','staff','emails','owner','admin','your-plan','dashboard','customers','check-in','messages','inbox'].includes(route()[0])||branchOf(route()[0])&&[undefined,'book'].includes(route()[1]))&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))render();else showBell()}});
 /* Keep what was typed when a new version of this page loads. */

@@ -722,3 +722,15 @@ Customers never see booked or crossed-out times, on any page.
 6. 7: "Copy link" and "Copy Facebook reply" for each branch. New 13f at the end of setup, opened by Save on 13e, with both buttons and the reply text: "Hi! You can see our prices and available times, and book online here: [link] You pay with QR Ph. To pay in cash, call or visit us."
 7. 5a, 5d to 5g, D4: "We will send your booking to [email]. Change". 6, D6: "We sent this to [email]. Wrong email? Call the shop: phone number."
 8. 12a: Pause opens new 12i: "Pause Shop 2?" with Reason (Payment is late, The owner asked for it, Other), an optional message, Go back, and "Pause and email the owner". New 12j is the email "Online booking is paused for Shop 2".
+
+## Changed on January 1, 2027, 5:05 PM: booking happens in a pop-up
+
+- "Ready for booking" and every available time on the home page open a pop-up. It replaces the separate booking page. A chosen time is already filled in, and the day and time screen (2) is skipped.
+- Phone: it fills the screen. Computer: 1160 wide, over the dimmed home page. If it is taller than the screen, the inside scrolls and the top bar stays.
+- Top bar: title, "Step 1 of 4", and a close button (X). Steps: 1 Service and time (1a, 1b, 2, 2b, 2c), 2 Your details (3, 3b, 4, 4b), 3 Prices and rules (5a, 5b, 5d to 5g), 4 Pay (5c, 28, 29, 30). "You are booked" (6, D6) has no step number. It shows the reference number, Done and Reschedule.
+- Pressing outside does not close it. The phone's back button goes back one step.
+- X in steps 1 to 3 opens new 4c "Close this booking?": "Nothing is booked yet. We will not keep this time or your answers." Continue booking, Close. If nothing was filled in yet, it closes straight away.
+- X while paying opens new 5h "Close before you pay?": Go back to payment, Close for now. Then new 5i: the home page shows "Your time is kept for 24:10", "Continue to payment" and "Start over" in place of "Ready for booking". Start over lets the time go. This works on the same device only.
+- On a computer, 4c and 5h use the same words in a small box over the pop-up, and 5i replaces the button in the top bar.
+- Reschedule (20, 21), shop cancelled (24), refund (25) and "See my booking" from an email stay normal pages.
+- D3: the label "Email (we send your booking here)" is now "Email for your booking". The booking page's own top bar and the Back button in step 1 on a computer are gone.
