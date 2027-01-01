@@ -1,18 +1,27 @@
-import { Link } from "react-router";
+import { Link, useRouteLoaderData } from "react-router";
+import { SiteTop } from "../lib/ui";
+import type { loader } from "../root";
+
+const STEPS = [["Set up your shop", "Add services, prices and open hours."], ["Share your link", "Send it to customers on Facebook."], ["Get paid bookings", "Each one shows on your calendar."]];
 
 export default function Home() {
+  const test = useRouteLoaderData<typeof loader>("root")?.test;
   return (
     <>
-      <nav><Link to="/login">Log in</Link></nav>
-      <main>
-        <h1>Online booking for pet groomers</h1>
-        <p>Customers pick a time and pay with QR Ph. You see it on your calendar.</p>
-        <h2>How it works</h2>
-        <ol>
-          <li>Share your shop's booking link, for example in your Facebook automatic reply.</li>
-          <li>Customers pick a service and a free time, and pay the base price.</li>
-          <li>The booking is on your calendar, and you both get an email.</li>
-        </ol>
+      <SiteTop />
+      <main className="stack">
+        <section className="hero">
+          <div className="stack">
+            <h1>Online booking for pet groomers</h1>
+            <p style={{ fontSize: 19 }}>Customers pick a time and pay with QR Ph. You see it on your calendar.</p>
+            {test && <div className="row"><Link className="btn" to="/book?shop=happy-paws-makati">See a sample shop</Link></div>}
+          </div>
+          <div className="mini" aria-hidden="true">
+            <div className="box"><strong>Your customer picks a time</strong><div className="g"><span>9 AM</span><span className="on">10 AM</span><span>11 AM</span></div></div>
+            <div className="box"><strong>You see it on your calendar</strong><div className="g"><span /><span className="on">Choco</span><span /><span>Luna</span><span /><span>Max</span></div></div>
+          </div>
+        </section>
+        <section className="cols" id="how">{STEPS.map(([title, text]) => <div key={title}><h2>{title}</h2><p>{text}</p></div>)}</section>
       </main>
     </>
   );

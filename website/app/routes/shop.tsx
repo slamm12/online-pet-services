@@ -1,0 +1,158 @@
+import { useEffect, useState } from "react";
+import { Form, Link, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
+import type { Route } from "./+types/shop";
+import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, weekday, weekName, whenText } from "../lib/format";
+import { keep, useKept } from "../lib/kept";
+import { looksLikePhone, useWide } from "../lib/screen";
+import { TimeLeft } from "../lib/ui";
+import { must, serverDb } from "../server/db";
+import { shopHome, type Home } from "../server/shop";
+
+export async function loader({ url, params, request }: Route.LoaderArgs) {
+  // On a phone the booking steps fill the screen, so the page behind them is not needed.
+  if (url.pathname !== "/book" && looksLikePhone(request)) return { home: null };
+  let slug = url.searchParams.get("shop");
+  if (params.token) slug = must(await serverDb().from("bookings").select("branches(slug)").eq("token", params.token).limit(1))[0]?.branches.slug ?? null;
+  const week = url.searchParams.get("week");
+  return { home: await shopHome(slug, isDay(week) ? mondayOf(week) : null) };
+}
+/** The page behind the booking steps stays as it is until the customer comes back to it. */
+export const shouldRevalidate = ({ nextUrl }: ShouldRevalidateFunctionArgs) => nextUrl.pathname === "/book";
+
+export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData?.home?.title ?? "Online Pet Services" }];
+
+export default function Shop({ loaderData: { home } }: Route.ComponentProps) {
+  const behind = useLocation().pathname !== "/book";
+  const wide = useWide();
+  return (
+    <>
+      <Outlet />
+      {home && (!behind || wide) && <div inert={behind} aria-hidden={behind || undefined}><ShopHome home={home} behind={behind} /></div>}
+    </>
+  );
+}
+
+function ShopHome({ home, behind }: { home: Home; behind: boolean }) {
+  const wide = useWide();
+  const kept = useKept(home.slug);
+  const [wanted, setWanted] = useState<string | null>(null);
+  const Main = behind ? "div" : "main";
+  const shut = home.paused ? "This shop is not taking new online bookings right now. Paid bookings stay." : "This shop is not open for online booking yet.";
+  const ready = `/book/new?shop=${home.slug}${!wide && wanted ? `&time=${encodeURIComponent(wanted)}` : ""}`;
+  const contact = [home.address, home.phone, home.map && <a key="map" href={home.map} target="_blank" rel="noopener noreferrer">Open the map</a>].filter(Boolean);
+  const cash = <p><strong>Paying in cash?</strong> Call or visit us to book. Same price.</p>;
+  const button = !home.open ? null : kept ? (
+    <>
+      <div className="keep"><strong>Your time is kept for <TimeLeft until={kept.until} /></strong><br />{kept.when}</div>
+      <Link className="btn ready" to={kept.link}>{kept.paying ? "Continue to payment" : "Continue booking"}</Link>
+      <Form method="post" action={kept.link} onSubmit={() => keep(null)} style={{ display: "contents" }}><button className="link" name="do" value="release">Start over</button></Form>
+    </>
+  ) : (
+    <>
+      {!wide && wanted && <div className="keep sel">Your time: <strong>{whenText(wanted)}</strong></div>}
+      <Link className="btn ready" to={ready}>Ready for booking</Link>
+    </>
+  );
+  const hours = (
+    <p className="open"><b>Open</b> {home.hours.map((line, i) => <span key={line}>{i > 0 && <br />}{line}</span>)}
+      {home.special.map((one) => <span key={one.dates}><br /><strong>{one.dates}:</strong> {one.hours}</span>)}</p>
+  );
+  return (
+    <>
+      <header className="shead">
+        <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>
+        <div><h1>{home.title}</h1>{wide && <p>{contact.map((one, i) => <span key={i}>{i > 0 && ", "}{one}</span>)}</p>}</div>
+        {wide && button}
+      </header>
+      <Main className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
+        {!home.open && <div className="box"><strong>{shut}</strong></div>}
+        <section className="about nopics">
+          <div className="lead">
+            <h2 className="h">About us</h2>
+            <p className="pre">{home.description || `Welcome to ${home.title}.`}</p>
+            {home.info && <p className="pre">{home.info}</p>}
+            {wide && cash}
+          </div>
+          {!wide && <p>{contact.map((one, i) => <span key={i}>{i > 0 && <br />}{one}</span>)}</p>}
+        </section>
+        <section className="offer">
+          <h2 className="h">Services and prices</h2>
+          {home.prices.length > 0 && (
+            <>
+              <ul className="strip" style={{ "--c": home.prices.length < 7 ? home.prices.length : Math.min(6, Math.ceil(home.prices.length / 2)) } as React.CSSProperties}>
+                {home.prices.map((one) => <li key={one.name}><span>{one.name}</span><strong>{one.from && <small>from </small>}{peso(one.price)}</strong></li>)}
+              </ul>
+              <p>Additional charges may apply for size and coat.</p>
+            </>
+          )}
+          {!wide && cash}
+        </section>
+        <section className="weekcal" id="calendar">
+          {home.open ? <FreeWeek home={home} hours={hours} wanted={wanted} choose={setWanted} /> : <><h2 className="h">Open hours</h2>{hours}</>}
+        </section>
+        {button && !wide && <div className="last">{button}</div>}
+      </Main>
+    </>
+  );
+}
+
+function FreeWeek({ home, hours, wanted, choose }: { home: Home; hours: React.ReactNode; wanted: string | null; choose: (time: string | null) => void }) {
+  const wide = useWide();
+  const [asked, setAsked] = useState<string | null>(null);
+  const week = (to?: string) => `/book?shop=${home.slug}${to ? `&week=${to}` : ""}`;
+  const next = new Date(Date.parse(home.week) + 7 * 864e5).toISOString().slice(0, 10);
+  const open = home.days.filter((one) => one.times.length > 0);
+  const day = open.find((one) => one.day === asked) ?? open[0];
+  // A new week clears the time chosen on a phone.
+  useEffect(() => choose(null), [home.week, choose]);
+  const [from, to] = home.axis;
+  const lines = (to - from) / 60;
+  const place = (minute: number) => (100 * (minute - from)) / (to - from);
+  return (
+    <>
+      <div className="calhead">
+        <div><h2 className="h">Available times</h2><p className="dates">{weekName(home.week)}</p></div>
+        <div className="row">
+          {!home.isFirst && <Link className="btn alt" to={week(mondayOf(home.today))} preventScrollReset>This week</Link>}
+          {home.isLast ? <button type="button" className="alt" disabled>Next week</button> : <Link className="btn alt" to={week(next)} preventScrollReset>Next week</Link>}
+        </div>
+        {wide && hours}
+      </div>
+      {!day && <p className="hd"><strong>No available times this week.</strong></p>}
+      {wide ? (
+        <div className="wk" style={{ "--hours": lines } as React.CSSProperties}>
+          <div className="ax" aria-hidden="true">{Array.from({ length: lines + 1 }, (_, i) => <span key={i} style={{ top: `${(100 * i) / lines}%` }}>{clock(from + i * 60)}</span>)}</div>
+          {home.days.map(({ day, parts }) => (
+            <div key={day} className={`wd ${day === home.today ? "now" : ""}`}>
+              <div className="wh">{weekday(day)} <strong>{dayNumber(day)}</strong></div>
+              <div className="wb">
+                {parts.map((part) => (
+                  <Link key={part.time} className={`btn free ${part.end - part.start < 45 ? "tiny" : ""}`} to={`/book/new?shop=${home.slug}&time=${encodeURIComponent(part.time)}&any=1`}
+                    aria-label={`${dayText(atManila(day))}, ${clock(part.start)} to ${clock(part.end)}`} style={{ top: `${place(part.start)}%`, height: `${place(part.end) - place(part.start)}%` }}>
+                    <span>{clock(part.start)}{part.end - part.start >= 75 && <><br />to {clock(part.end)}</>}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="seven">
+            {home.days.map((one) => (
+              <button key={one.day} type="button" className="dayb" aria-label={dayText(atManila(one.day))} aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
+                onClick={() => { setAsked(one.day); choose(null); }}>{weekday(one.day)}<br /><strong>{dayNumber(one.day)}</strong></button>
+            ))}
+          </div>
+          {day && (
+            <>
+              <h3 className="hd">{dayText(atManila(day.day))}</h3>
+              <div className="times">{day.times.map((time) => <button key={time} type="button" aria-pressed={time === wanted} onClick={() => choose(time === wanted ? null : time)}>{timeText(time)}</button>)}</div>
+            </>
+          )}
+          {hours}
+        </>
+      )}
+    </>
+  );
+}

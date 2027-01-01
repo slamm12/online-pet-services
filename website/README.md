@@ -1,6 +1,6 @@
 # The booking website
 
-The first working version. It uses React Router and TypeScript on Cloudflare Workers, with Supabase for the database and logins, and Resend for emails. The pages are plain on purpose, because the design comes later. The screens and wording follow [`demo/index.html`](../demo/index.html).
+The first working version. It uses React Router and TypeScript on Cloudflare Workers, with Supabase for the database and logins, and Resend for emails. The pages use the HTML and styles of the demo, [`demo/index.html`](../demo/index.html), without its black demo bar. Parts of the demo that do not work here yet are left out instead of shown as buttons that do nothing.
 
 ## What works
 
@@ -11,7 +11,7 @@ The first working version. It uses React Router and TypeScript on Cloudflare Wor
 
 ## Not built yet
 
-PayMongo, online rescheduling, several pets in one booking, promo codes, photos and vaccine cards, check-in with additional charges, pet history, the dashboard and customer list, shop settings pages, inviting staff, the notification bell, and the administrator's pages. Shops are added directly in the database for now.
+PayMongo, online rescheduling, several pets in one booking, promo codes, shop photos, logos and colours, pet and vaccine card photos, check-in with additional charges, pet history, the dashboard and customer list, shop settings pages, inviting staff, the notification bell, and the administrator's pages. Shops are added directly in the database for now.
 
 ## Run it on your computer
 

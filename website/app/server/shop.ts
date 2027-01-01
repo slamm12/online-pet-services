@@ -1,5 +1,5 @@
 import { must, serverDb } from "./db";
-import { addDays, dayKey, shopTitle } from "../lib/format";
+import { addDays, dayKey, hoursOn, hoursText, minuteOf, mondayOf, shopTitle, specialText, type Hours } from "../lib/format";
 
 export type Question = { id: string; question: string; type: "text" | "choice"; options?: string[]; required: boolean };
 
@@ -8,15 +8,16 @@ export async function findBranch(slug: string | null) {
   const db = serverDb();
   const { data, error } = await db
     .from("branches")
-    .select("*, shops(id, name, description, terms, questions, paused, branches(count)), services(*), extras(*)")
+    .select("*, shops(id, name, code, description, terms, questions, paused, branches(count)), services(*), extras(*), special_days(*)")
     .eq("slug", slug ?? "")
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Response("Not found", { status: 404 });
-  const { shops: shop, services, extras, notice_email: _private, ...branch } = data;
+  const { shops: shop, services, extras, special_days: special, notice_email: _private, ...branch } = data;
   return {
-    branch: { ...branch, hours: branch.hours as ([number, number] | null)[] },
-    shop: { name: shop.name, description: shop.description, terms: shop.terms, paused: shop.paused, questions: shop.questions as Question[] },
+    branch: { ...branch, hours: branch.hours as Hours },
+    special,
+    shop: { name: shop.name, code: shop.code, description: shop.description, terms: shop.terms, paused: shop.paused, questions: shop.questions as Question[] },
     title: shopTitle({ name: shop.name, branches: shop.branches[0].count }, branch),
     services: services.filter((service) => !service.hidden).sort((a, b) => a.position - b.position),
     extras: extras.sort((a, b) => a.position - b.position),
@@ -33,7 +34,41 @@ export async function freeTimes(branch: { id: string; ahead_days: number }, minu
   return Object.entries(Object.groupBy(times, (time) => dayKey(time))) as [string, string[]][];
 }
 
-export function visitMinutes(branch: Found["branch"], service: { minutes: number }, extras: { minutes: number }[], size: string) {
-  const more = size === "small" ? 0 : size === "xl" ? branch.xl_minutes : branch.big_minutes;
-  return service.minutes + extras.reduce((sum, extra) => sum + extra.minutes, 0) + more;
+/** What the shop's home page shows: services, open hours, and one week of free times. */
+export async function shopHome(slug: string | null, askedWeek: string | null) {
+  const { branch, shop, title, services, extras, special } = await findBranch(slug);
+  const today = dayKey();
+  const last = addDays(today, branch.ahead_days);
+  const open = !shop.paused && services.length > 0;
+  // The times fit the shortest visit. The next step checks the full visit.
+  const shortest = open ? Math.min(...services.map((service) => service.minutes)) : 0;
+  const rounded = Math.ceil(shortest / 30) * 30;
+  const [free, longer] = open ? await Promise.all([freeTimes(branch, shortest), rounded === shortest ? [] : freeTimes(branch, rounded)]) : [[], []];
+  const fitsLonger = new Set(longer.flatMap(([, times]) => times));
+  const week = askedWeek ?? mondayOf(free[0]?.[0] ?? today);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(week, i);
+    const times = free.find(([key]) => key === day)?.[1] ?? [];
+    // Start times in a row become one free stretch.
+    const parts: { time: string; start: number; end: number }[] = [];
+    for (const time of times) {
+      const start = minuteOf(time);
+      const end = start + (fitsLonger.has(time) ? rounded : shortest);
+      const before = parts.at(-1);
+      if (before && start - before.end <= Math.max(0, 30 - shortest)) before.end = end;
+      else parts.push({ time, start, end });
+    }
+    return { day, times, parts };
+  });
+  const hours = days.flatMap(({ day }) => hoursOn(branch.hours, special, day) ?? []);
+  const varies = (service: (typeof services)[number]) => new Set([service.price_small, service.price_big, service.price_xl]).size > 1 || service.knots_some + service.knots_heavy > 0;
+  return {
+    slug: branch.slug, title, code: shop.code, description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, map: branch.map_url,
+    open, paused: shop.paused, today, week, days,
+    prices: [...services.map((one) => ({ name: one.name, price: one.price_small, from: varies(one) })), ...extras.map((one) => ({ name: one.name, price: one.price, from: false }))],
+    isFirst: week <= mondayOf(today), isLast: addDays(week, 7) > last,
+    hours: hoursText(branch.hours), special: specialText(special, today, last),
+    axis: [Math.floor(Math.min(...(hours.length ? hours : [540])) / 60) * 60, Math.ceil(Math.max(...(hours.length ? hours : [1020])) / 60) * 60],
+  };
 }
+export type Home = Awaited<ReturnType<typeof shopHome>>;

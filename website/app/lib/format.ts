@@ -25,19 +25,60 @@ export function lengthText(minutes: number) {
   const rest = minutes % 60;
   return [hours && `${hours} ${hours === 1 ? "hour" : "hours"}`, rest && `${rest} minutes`].filter(Boolean).join(" ");
 }
-const clock = (minutes: number) => `${((Math.floor(minutes / 60) + 11) % 12) + 1}${minutes % 60 ? ":" + String(minutes % 60).padStart(2, "0") : ""} ${minutes < 720 ? "AM" : "PM"}`;
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-/** Open hours in short lines, such as "Mon to Sat, 9 AM to 5 PM". */
-export function hoursText(hours: ([number, number] | null)[]) {
-  const lines: { from: string; to: string; hours: string }[] = [];
-  [1, 2, 3, 4, 5, 6, 0].forEach((day) => {
+/** "9 AM" or "9:30 AM" from minutes after midnight. */
+export const clock = (minutes: number) => `${((Math.floor(minutes / 60) + 11) % 12) + 1}${minutes % 60 ? ":" + String(minutes % 60).padStart(2, "0") : ""} ${minutes % 1440 < 720 ? "AM" : "PM"}`;
+/** "9:00 AM" */
+export const clockFull = (minutes: number) => clock(minutes).replace(/^(\d+) /, "$1:00 ");
+/** Minutes after midnight, in Philippine time. */
+export const minuteOf = (at: string | number) => ((Math.floor(new Date(at).getTime() / 6e4) % 1440) + 480) % 1440;
+export const dayNumber = (day: string) => Number(day.slice(8));
+const weekdayFormat = show({ weekday: "short" });
+export const weekday = (day: string) => weekdayFormat(atManila(day));
+const shortDate = show({ month: "short", day: "numeric" });
+const longDate = show({ month: "long", day: "numeric" });
+/** "January 4 to 10, 2027" or "Jan 25 to Feb 1, 2027" */
+export function weekName(monday: string, long = false) {
+  const end = addDays(monday, 6);
+  const sameMonth = monday.slice(0, 7) === end.slice(0, 7);
+  if (long && !sameMonth) return `${longDate(atManila(monday))} to ${longDate(atManila(end))}, ${end.slice(0, 4)}`;
+  const from = sameMonth ? longDate(atManila(monday)) : shortDate(atManila(monday)) + (monday.slice(0, 4) === end.slice(0, 4) ? "" : `, ${monday.slice(0, 4)}`);
+  return `${from} to ${sameMonth ? dayNumber(end) : shortDate(atManila(end))}, ${end.slice(0, 4)}`;
+}
+
+export type Hours = ([number, number] | null)[];
+export type SpecialDay = { start_date: string; end_date: string; opens: number | null; closes: number | null };
+/** Opening and closing time on one day, or null when closed. Special days win. */
+export function hoursOn(hours: Hours, special: SpecialDay[], day: string): [number, number] | null {
+  const found = special.filter((one) => one.start_date <= day && one.end_date >= day).sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
+  return found ? (found.opens === null ? null : [found.opens, found.closes!]) : hours[new Date(day).getUTCDay()];
+}
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Open hours in short lines, such as "Monday to Saturday, 9 AM to 5 PM". */
+export function hoursText(hours: Hours) {
+  const lines: { from: string; to: string; hours: string; last: number }[] = [];
+  [1, 2, 3, 4, 5, 6, 0].forEach((day, i) => {
     const open = hours[day];
-    const text = open ? `${clock(open[0])} to ${clock(open[1])}` : "Closed";
+    if (!open) return;
+    const text = `${clock(open[0])} to ${clock(open[1])}`;
     const last = lines.at(-1);
-    if (last?.hours === text) last.to = DAYS[day];
-    else lines.push({ from: DAYS[day], to: DAYS[day], hours: text });
+    if (last?.hours === text && last.last === i - 1) { last.to = DAYS[day]; last.last = i; }
+    else lines.push({ from: DAYS[day], to: DAYS[day], hours: text, last: i });
   });
-  return lines.map((line) => `${line.from}${line.to === line.from ? "" : ` to ${line.to}`}: ${line.hours}`);
+  return lines.map((line) => `${line.from === "Monday" && line.to === "Sunday" ? "Every day" : line.from + (line.to === line.from ? "" : ` to ${line.to}`)}, ${line.hours}`);
+}
+/** Coming holidays and special hours, such as "January 20: Closed". */
+export const specialText = (special: SpecialDay[], from: string, to: string) =>
+  special.filter((one) => one.end_date >= from && one.start_date <= to).sort((a, b) => a.start_date.localeCompare(b.start_date)).map((one) => ({
+    dates: longDate(atManila(one.start_date)) + (one.end_date === one.start_date ? "" : ` to ${longDate(atManila(one.end_date))}`),
+    hours: one.opens === null ? "Closed" : `${clock(one.opens)} to ${clock(one.closes!)}`,
+  }));
+
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** How long grooming takes, without clean-up. "Not sure" saves the same time as a big pet. */
+export function visitMinutes(branch: { big_minutes: number; xl_minutes: number }, service: { minutes: number }, extras: { minutes: number }[], size: string) {
+  const more = size === "small" ? 0 : size === "xl" ? branch.xl_minutes : branch.big_minutes;
+  return service.minutes + extras.reduce((sum, extra) => sum + extra.minutes, 0) + more;
 }
 
 export type Extra = { name: string; price: number };

@@ -1,0 +1,115 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Link, useNavigate } from "react-router";
+import { useWide } from "./screen";
+
+const CROSS = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" /></svg>;
+export const BACK = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 2 5 10l8 8" /></svg>;
+export const NEXT = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 2 8 8-8 8" /></svg>;
+export const BURGER = <svg viewBox="0 0 26 20" aria-hidden="true"><path d="M1 2h24M1 10h24M1 18h24" /></svg>;
+export const CloseIcon = CROSS;
+
+export const Brand = () => <Link className="home" to="/" aria-label="Home page"><span className="brand" /></Link>;
+/** The top of pages that belong to no shop, such as the home page and Log in. */
+export const SiteTop = () => <header className="top"><Brand /><nav className="out"><Link to="/login">Log in</Link></nav></header>;
+
+export const Line = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) =>
+  <div className={`line ${className}`}><span>{name}</span><span>{children}</span></div>;
+
+/** "This is the base price. More words." with the first sentence in bold. */
+export function FirstBold({ text }: { text: string }) {
+  const first = /^[^.]*\./.exec(text)?.[0] ?? "";
+  return <p className="pre"><strong>{first}</strong>{text.slice(first.length)}</p>;
+}
+
+/** A small window over the page. */
+export function Modal({ open, onClose, id, label, children }: { open: boolean; onClose: () => void; id?: string; label?: string; children: ReactNode }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open && !box.current!.open) box.current!.showModal();
+    if (!open && box.current!.open) box.current!.close();
+  }, [open]);
+  return (
+    <dialog ref={box} id={id} aria-label={label} onClose={(event) => event.target === box.current && onClose()} onMouseDown={(event) => {
+      if (event.target !== box.current) return;
+      const { left, right, top, bottom } = box.current.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();
+    }}>
+      {open && children}
+    </dialog>
+  );
+}
+
+/** Words that open a longer text in a small window. */
+export function TextLink({ words, title, children }: { words: string; title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="link" onClick={(event) => { event.preventDefault(); setOpen(true); }}>{words}</button>
+      {/* Outside the label around these words, so a tap in the window does not tick its box. */}
+      {open && createPortal(<Modal open onClose={() => setOpen(false)}>
+        <div className="stack"><h2>{title}</h2><div className="stack scrolltext">{children}</div><div><button type="button" onClick={() => setOpen(false)}>Close</button></div></div>
+      </Modal>, document.body)}
+    </>
+  );
+}
+
+/** A button that copies text and says so. */
+export function CopyButton({ text, children }: { text: string; children: ReactNode }) {
+  const [done, setDone] = useState("");
+  const copy = async () => {
+    setDone(await navigator.clipboard.writeText(text).then(() => "Copied", () => "Could not copy"));
+    setTimeout(() => setDone(""), 2500);
+  };
+  return <button type="button" className="alt" onClick={copy}><span aria-live="polite">{done || children}</span></button>;
+}
+
+/**
+ * The booking pop-up. It fills the screen on a phone and sits over the shop's home page on a computer.
+ * "message" is for short pages, whose long title stays inside the page.
+ */
+export function Pop({ title, step, back, close, message, shop, children }: {
+  title: string; step?: number; back?: (() => void) | null; close: string; message?: boolean; shop: string; children: ReactNode;
+}) {
+  const wide = useWide();
+  const navigate = useNavigate();
+  const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    if (!wide) scrollTo(0, 0);
+  }, [title, wide]);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => event.key === "Escape" && !document.querySelector("dialog[open]") && navigate(close);
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [close, navigate]);
+  const name = <h1 tabIndex={-1} id={id} ref={heading}>{title}</h1>;
+  const main = (
+    <main className={`pop in ${wide ? "w" : ""} ${message ? "msg" : ""}`}>
+      <div className="popbar">
+        {back && !wide && <button type="button" className="pbtn bk" aria-label="Back" onClick={back}>{BACK}</button>}
+        <div>{message ? <strong>{shop}</strong> : name}{(step || !message) && <span>{step ? `Step ${step} of 4` : shop}</span>}</div>
+        <Link className="btn pbtn" to={close} aria-label="Close">{CROSS}</Link>
+      </div>
+      <div className={`popbody ${wide && !message ? "wpage" : "stack phone"}`}>{message && name}{children}</div>
+    </main>
+  );
+  return <div className={wide ? "popw" : undefined} role="dialog" aria-modal="true" aria-labelledby={id}>{main}</div>;
+}
+
+/** The page on the left and "Your booking" on the right, on a computer. */
+export const Split = ({ side, children }: { side: ReactNode; children: ReactNode }) =>
+  <div className="split"><div className="stack">{children}</div><aside className="box stack side">{side}</aside></div>;
+
+/** Minutes and seconds until a time, such as 9:58. */
+export function TimeLeft({ until }: { until: string }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const left = now === null ? 0 : Math.max(0, Math.ceil((Date.parse(until) - now) / 1000));
+  return <>{now === null ? "" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</>;
+}

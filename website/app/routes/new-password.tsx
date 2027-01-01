@@ -1,5 +1,6 @@
 import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/new-password";
+import { SiteTop } from "../lib/ui";
 import { SLOW_DOWN, tooMany } from "../server/db";
 import { openSession } from "../server/session";
 
@@ -27,23 +28,26 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function NewPassword({ loaderData, actionData }: Route.ComponentProps) {
-  if (!loaderData.key || actionData?.expired)
-    return (
-      <main>
-        <h1>This link has expired</h1>
-        <p>The link works once, for 1 hour. <Link to="/forgot-password">Ask for a new one</Link>.</p>
-      </main>
-    );
   return (
-    <main>
-      <h1>Choose a new password</h1>
-      <Form method="post">
-        <input type="hidden" name="key" value={loaderData.key} />
-        <label>New password, at least {SHORTEST} characters<input name="password" type="password" required minLength={SHORTEST} autoComplete="new-password" /></label>
-        <label>Type it again<input name="again" type="password" required minLength={SHORTEST} autoComplete="new-password" /></label>
-        {actionData?.error && <p role="alert">{actionData.error}</p>}
-        <button>Save password</button>
-      </Form>
-    </main>
+    <>
+      <SiteTop />
+      <main className="stack phone">
+        {!loaderData.key || actionData?.expired ? (
+          <><h1>This link no longer works</h1><p>It works once, for 1 hour. We can send you a new one.</p><div><Link className="btn" to="/forgot-password">Send a new link</Link></div></>
+        ) : (
+          <>
+            <h1>Choose a new password</h1>
+            <Form method="post" className="stack">
+              <input type="hidden" name="key" value={loaderData.key} />
+              <label className="f">New password<input name="password" type="password" required minLength={SHORTEST} autoComplete="new-password" /></label>
+              <label className="f">Type it again<input name="again" type="password" required minLength={SHORTEST} autoComplete="new-password" /></label>
+              <p className="muted">Use at least {SHORTEST} characters.</p>
+              {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
+              <div><button>Save new password</button></div>
+            </Form>
+          </>
+        )}
+      </main>
+    </>
   );
 }

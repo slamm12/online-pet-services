@@ -4,10 +4,13 @@ export default [
   index("routes/home.tsx"),
 
   // Customers, who have no login
-  route("book", "routes/book.tsx"),
-  route("book/new", "routes/book.new.tsx"),
-  route("book/call", "routes/book.call.tsx"),
-  route("booking/:token", "routes/booking.tsx"),
+  // The booking steps open over the shop's home page, which is routes/shop.tsx.
+  layout("routes/shop.tsx", [
+    route("book", "routes/book.tsx"),
+    route("book/new", "routes/book.new.tsx"),
+    route("book/call", "routes/book.call.tsx"),
+    route("booking/:token", "routes/booking.tsx"),
+  ]),
 
   // Logging in
   route("login", "routes/login.tsx"),
@@ -18,8 +21,9 @@ export default [
   // Owners and staff
   layout("routes/staff.tsx", [
     route("branches", "routes/branches.tsx"),
-    route("calendar/:branch", "routes/calendar.tsx"),
-    route("calendar/:branch/add", "routes/calendar.add.tsx"),
+    route("calendar/:branch", "routes/calendar.tsx", [
+      route("add", "routes/calendar.add.tsx"),
+    ]),
     route("calendar/:branch/block", "routes/calendar.block.tsx"),
     route("visit/:id", "routes/visit.tsx"),
   ]),

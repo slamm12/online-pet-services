@@ -1,7 +1,8 @@
 import { waitUntil } from "cloudflare:workers";
-import { Form, Link, redirect, useNavigation } from "react-router";
+import { Form, redirect, useNavigate, useNavigation, useSubmit } from "react-router";
 import type { Route } from "./+types/calendar.add";
-import { atManila, dayKey, dayText, isDay, lengthText, peso, SIZES, sizeText, timeText } from "../lib/format";
+import { dayKey, isDay, lengthText, minuteOf, peso, SIZES, sizeText, timeText, visitMinutes } from "../lib/format";
+import { Line, Modal } from "../lib/ui";
 import { myBranch } from "../server/branch";
 import { explain, isEmail, isId, must, serverDb, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
@@ -11,19 +12,20 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
   const branch = await myBranch(db, params.branch);
   const query = url.searchParams;
-  const service = branch.services.find((one) => one.id === query.get("service"));
-  const size = SIZES.find((one) => one === query.get("size"));
+  // The window starts with the first service and "Not sure", so it can show times at once.
+  const service = branch.services.find((one) => one.id === query.get("service")) ?? branch.services[0];
+  const size = SIZES.find((one) => one === query.get("size")) ?? "unsure";
   const extras = branch.extras.filter((extra) => query.getAll("extra").includes(extra.id)).map((extra) => extra.id);
   const day = isDay(query.get("day")) ? query.get("day")! : dayKey();
-  const times = service && size ? must(await db.rpc("staff_times", { p_service: service.id, p_extras: extras, p_size: size, p_day: day })) : null;
-  return { branch, service: service?.id, size, extras, day, times };
+  const times = service ? must(await db.rpc("staff_times", { p_service: service.id, p_extras: extras, p_size: size, p_day: day })) : [];
+  return { branch, service, size, extras, day, times, at: query.get("at"), today: dayKey() };
 }
 
 export async function action({ context, params, request }: Route.ActionArgs) {
   const { db } = context.get(signedIn);
   const form = await request.formData();
   const [service, start, email, extras] = [text(form, "service"), text(form, "start"), text(form, "email"), form.getAll("extra").map(String)];
-  if (!isId(service) || !extras.every(isId) || Number.isNaN(Date.parse(start)) || !text(form, "name") || !text(form, "pet")) return { error: "Please fill in everything marked with a star." };
+  if (!isId(service) || !extras.every(isId) || Number.isNaN(Date.parse(start)) || !text(form, "name") || !text(form, "pet")) return { error: "Please choose a time, and fill in the customer and pet names." };
   if (email && !isEmail(email)) return { error: "Please check the email address." };
   const added = await db.rpc("add_booking", {
     p_service: service, p_extras: extras, p_size: text(form, "size"), p_start: start, p_source: text(form, "source"),
@@ -38,38 +40,48 @@ export async function action({ context, params, request }: Route.ActionArgs) {
 }
 
 export default function AddBooking({ loaderData, actionData }: Route.ComponentProps) {
-  const { branch, service, size, extras, day, times } = loaderData;
-  const minutes = branch.services.find((one) => one.id === service)?.minutes;
+  const { branch, service, size, extras, day, times, at, today } = loaderData;
+  const go = useNavigate();
+  const submit = useSubmit();
   const busy = useNavigation().state !== "idle";
+  const close = () => go(`/calendar/${branch.id}?day=${day}`, { preventScrollReset: true });
+  const chosen = branch.extras.filter((extra) => extras.includes(extra.id));
+  // The time pressed on the calendar, or the first one after it.
+  const first = (at && times.find((time) => minuteOf(time) >= Number(at))) || times[0];
+  /** The service, size, extras or date changed, so ask for the times that fit. What is typed stays. */
+  const refresh = (form: HTMLFormElement) => {
+    const data = new FormData(form);
+    const query = new URLSearchParams({ service: String(data.get("service")), size: String(data.get("size")), day: String(data.get("day")), ...(at && { at }) });
+    data.getAll("extra").forEach((id) => query.append("extra", String(id)));
+    submit(query, { replace: true, preventScrollReset: true });
+  };
   return (
-    <>
-      <p><Link to={`/calendar/${branch.id}`}>Back to the calendar</Link></p>
-      <h1>Phone or walk-in booking</h1>
-      {actionData?.error && <p role="alert">{actionData.error}</p>}
-      <Form method="get">
-        <label>Service<select name="service" required defaultValue={service ?? ""}><option value="" disabled>Choose</option>{branch.services.map((one) => <option key={one.id} value={one.id}>{one.name}, {peso(one.price_small)}</option>)}</select></label>
-        {branch.extras.length > 0 && <fieldset><legend>Extras</legend>{branch.extras.map((extra) => <label key={extra.id}><input type="checkbox" name="extra" value={extra.id} defaultChecked={extras.includes(extra.id)} /> {extra.name}, {peso(extra.price)}</label>)}</fieldset>}
-        <label>Pet size<select name="size" required defaultValue={size ?? ""}><option value="" disabled>Choose</option>{SIZES.map((one) => <option key={one} value={one}>{sizeText(one, branch)}</option>)}</select></label>
-        <label>Day<input type="date" name="day" required defaultValue={day} /></label>
-        <button>Show times</button>
+    <Modal open onClose={close}>
+      <Form method="post" className="stack" onChange={(event) => ["service", "size", "day", "extra"].includes((event.target as unknown as HTMLInputElement).name) && refresh(event.currentTarget)}>
+        <h2>Add a phone or walk-in booking</h2>
+        <fieldset><legend>How they booked</legend><div className="opts">
+          <label><input type="radio" name="source" value="phone" defaultChecked />Phone</label><label><input type="radio" name="source" value="walk-in" />Walk-in</label></div></fieldset>
+        <label className="f">Service<select name="service" defaultValue={service?.id}>{branch.services.map((one) => <option key={one.id} value={one.id}>{one.name}, {lengthText(one.minutes)}</option>)}</select></label>
+        {branch.extras.length > 0 && <fieldset><legend>Extras</legend><div className="opts">{branch.extras.map((extra) => <label key={extra.id}><input type="checkbox" name="extra" value={extra.id} defaultChecked={extras.includes(extra.id)} />{extra.name}</label>)}</div></fieldset>}
+        <label className="f">Pet size<select name="size" defaultValue={size}>{SIZES.map((one) => <option key={one} value={one}>{sizeText(one, branch)}</option>)}</select></label>
+        {service && <p><strong>Needs {lengthText(visitMinutes(branch, service, chosen, size))}{branch.clean_minutes > 0 && `, plus ${lengthText(branch.clean_minutes)} for clean-up`}</strong></p>}
+        <div className="two">
+          <label className="f">Date<input type="date" name="day" required min={today} defaultValue={day} /></label>
+          <label className="f">Time<select name="start" key={times.join()} required defaultValue={first}>{times.length ? times.map((time) => <option key={time} value={time}>{timeText(time)}</option>) : <option value="">No open time</option>}</select></label>
+        </div>
+        <div className="two">
+          <label className="f">Customer name<input name="name" required maxLength={120} /></label>
+          <label className="f">Mobile number<input name="mobile" type="tel" maxLength={30} /></label>
+          <label className="f">Pet name<input name="pet" required maxLength={60} /></label>
+          <label className="f">Dog or cat<select name="kind">{branch.accepts !== "cats" && <option>Dog</option>}{branch.accepts !== "dogs" && <option>Cat</option>}</select></label>
+        </div>
+        <label className="f">Email, if they have one<input name="email" type="email" maxLength={254} /></label>
+        {service && <><h3>Price</h3><div><Line name="Base price"><strong>{peso(chosen.reduce((sum, extra) => sum + extra.price, service.price_small))}</strong></Line></div></>}
+        <p className="muted small">They pay at the shop. Same price as online. Additional charges for size and coat also apply.</p>
+        <p className="muted small">Before you save, tell the customer all the prices, that there is no refund if they do not come, and how you use their details.</p>
+        {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
+        <div className="row"><button disabled={busy || !times.length}>Save booking</button><button type="button" className="link" onClick={close}>Close</button></div>
       </Form>
-      {times?.length === 0 && <p>No time fits on {dayText(atManila(day))}. Try another day.</p>}
-      {times && times.length > 0 && (
-        <Form method="post">
-          <input type="hidden" name="service" value={service} /><input type="hidden" name="size" value={size} />
-          {extras.map((id) => <input key={id} type="hidden" name="extra" value={id} />)}
-          <label>Time on {dayText(atManila(day))} *<select name="start" key={day + service + size + extras.join()} required>{times.map((time) => <option key={time} value={time}>{timeText(time)}</option>)}</select></label>
-          {minutes && <p>{lengthText(minutes)}, plus time for extras and size.</p>}
-          <label>How did they book? *<select name="source"><option value="phone">Phone</option><option value="walk-in">Walk-in</option></select></label>
-          <label>Customer name *<input name="name" required maxLength={120} /></label>
-          <label>Mobile number<input name="mobile" type="tel" maxLength={30} /></label>
-          <label>Email, to send the booking and a reminder<input name="email" type="email" maxLength={254} /></label>
-          <label>Pet name *<input name="pet" required maxLength={60} /></label>
-          <label>Dog or cat<select name="kind">{branch.accepts !== "cats" && <option>Dog</option>}{branch.accepts !== "dogs" && <option>Cat</option>}</select></label>
-          <p>Will pay at the shop. Before you save, tell the customer all the prices and how we use their details.</p>
-          <button disabled={busy}>Save booking</button>
-        </Form>
-      )}
-    </>
+    </Modal>
   );
 }

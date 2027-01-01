@@ -1,18 +1,24 @@
-import { Form, Link, Outlet } from "react-router";
+import { Outlet } from "react-router";
 import type { Route } from "./+types/staff";
+import { must } from "../server/db";
 import { requireLogin, signedIn } from "../server/session";
 
 export const middleware: Route.MiddlewareFunction[] = [requireLogin];
-export const loader = ({ context }: Route.LoaderArgs) => ({ email: context.get(signedIn).email });
 
-export default function Staff({ loaderData }: Route.ComponentProps) {
-  return (
-    <>
-      <nav>
-        <Link to="/branches">Branches</Link>
-        <Form method="post" action="/logout" style={{ display: "inline" }}>{loaderData.email} <button>Log out</button></Form>
-      </nav>
-      <main><Outlet /></main>
-    </>
-  );
+/** Who is logged in and what they may see. The bar and menu in lib/staff.tsx use it. */
+export async function loader({ context }: Route.LoaderArgs) {
+  const { db } = context.get(signedIn);
+  const [members, branches] = await Promise.all([
+    db.from("members").select("role, name, shops(name)").limit(1),
+    db.from("branches").select("id, name, shops(name)").order("name"),
+  ]);
+  const member = must(members)[0];
+  return {
+    shop: member?.shops.name ?? "", owner: member?.role === "owner", name: member?.name ?? "",
+    branches: must(branches).map((branch) => ({ id: branch.id, name: branch.name, title: `${branch.shops.name} ${branch.name}` })),
+  };
+}
+
+export default function Staff() {
+  return <Outlet />;
 }

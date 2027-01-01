@@ -1,6 +1,7 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { Form, Link } from "react-router";
 import type { Route } from "./+types/forgot-password";
+import { SiteTop } from "../lib/ui";
 import { isEmail, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
 import { sendEmail } from "../server/emails";
 
@@ -29,26 +30,30 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function ForgotPassword({ actionData }: Route.ComponentProps) {
+  const back = <Link className="btn alt" to="/login">Back to log in</Link>;
   return (
-    <main>
-      {actionData?.sent ? (
-        <>
-          <h1>Check your email</h1>
-          <p>If that email has a login here, we sent it a link to choose a new password.</p>
-          <p>The link works once, for 1 hour.</p>
-        </>
-      ) : (
-        <>
-          <h1>Forgot password</h1>
-          <p>Type your email. We will send you a link to choose a new password.</p>
-          <Form method="post">
-            <label>Email<input name="email" type="email" required autoComplete="username" /></label>
-            {actionData?.error && <p role="alert">{actionData.error}</p>}
-            <button>Send me the link</button>
-          </Form>
-        </>
-      )}
-      <p><Link to="/login">Back to log in</Link></p>
-    </main>
+    <>
+      <SiteTop />
+      <main className="stack phone">
+        {actionData?.sent ? (
+          <>
+            <h1>Check your email</h1>
+            <p>If that email has a login here, we sent it a link to choose a new password.</p>
+            <p>The link works once, for 1 hour.</p>
+            <div className="row">{back}</div>
+          </>
+        ) : (
+          <>
+            <h1>Forgot password</h1>
+            <p>Type your email. We will send you a link to choose a new password.</p>
+            <Form method="post" className="stack">
+              <label className="f">Email<input name="email" type="email" required autoComplete="username" /></label>
+              {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
+              <div className="row"><button>Send me the link</button>{back}</div>
+            </Form>
+          </>
+        )}
+      </main>
+    </>
   );
 }

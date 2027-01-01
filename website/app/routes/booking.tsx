@@ -1,8 +1,12 @@
 import { waitUntil } from "cloudflare:workers";
-import { useEffect, useState } from "react";
-import { Form, Link, redirect, useNavigation, useRevalidator } from "react-router";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Form, Link, redirect, useNavigate, useNavigation, useRevalidator, useSearchParams, useSubmit } from "react-router";
 import type { Route } from "./+types/booking";
-import { BREEDS, GENDERS, peso, serviceText, timeText, whenText, type Extra } from "../lib/format";
+import { Expected, Summary } from "../lib/booking";
+import { BREEDS, GENDERS, peso, plural, serviceText, whenText, type Extra } from "../lib/format";
+import { keep } from "../lib/kept";
+import { useWide } from "../lib/screen";
+import { FirstBold, Line, Pop, Split, TextLink, TimeLeft } from "../lib/ui";
 import { explain, isEmail, must, serverDb, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { confirmPayment, paymentsArePretend, startPayment } from "../server/payments";
@@ -38,7 +42,7 @@ export async function loader({ params, url }: Route.LoaderArgs) {
   if (step === "prices" && url.searchParams.has("edit")) step = "details";
   const visit = booking.visits[0];
   return {
-    step, title, branch, shop, visit, amount: booking.amount, reference: booking.reference, paid: !!booking.paid_at, source: booking.source,
+    step, link: `/booking/${params.token}`, title, branch, shop, visit, amount: booking.amount, reference: booking.reference, paid: !!booking.paid_at, source: booking.source,
     customer: { name: booking.customer_name, email: booking.customer_email, mobile: booking.customer_mobile },
     service: services.find((one) => one.name === visit.service_name) ?? null,
     tooLateToMove: Date.parse(visit.starts_at) < Date.now() + branch.cutoff_hours * 36e5,
@@ -52,7 +56,7 @@ export async function action({ params, request }: Route.ActionArgs) {
   const db = serverDb();
   const booking = await findBooking(params.token);
   const here = `/booking/${params.token}`;
-  const { branch, shop } = await findBranch(booking.branches.slug);
+  const { branch, shop, services, extras } = await findBranch(booking.branches.slug);
 
   switch (form.get("do")) {
     case "details": {
@@ -60,7 +64,7 @@ export async function action({ params, request }: Route.ActionArgs) {
       const kind = text(form, "kind");
       const missing = ["name", "mobile", "pet", "breed", "gender"].some((name) => !text(form, name)) || !["Dog", "Cat"].includes(kind)
         || shop.questions.some((question, i) => question.required && !answers[i].answer);
-      if (missing) return { error: "Please fill in everything marked with a star." };
+      if (missing) return { error: "Please fill in everything that is needed." };
       if (!isEmail(text(form, "email"))) return { error: "Please check your email address." };
       if (!/^[+\d][\d\s()-]{6,19}$/.test(text(form, "mobile"))) return { error: "Please check your mobile number." };
       if (!form.get("consent")) return { error: "Please read the privacy notice and tick the box." };
@@ -86,6 +90,16 @@ export async function action({ params, request }: Route.ActionArgs) {
     case "release":
       must(await db.rpc("release_hold", { p_token: params.token }));
       return redirect(`/book?shop=${branch.slug}`);
+    case "back": {
+      // Back to step 1, with the same choices. The time opens again until the customer presses Continue.
+      must(await db.rpc("release_hold", { p_token: params.token }));
+      const visit = booking.visits[0];
+      const again = new URLSearchParams({ shop: branch.slug, time: visit.starts_at, size: visit.size, step: "time" });
+      const service = services.find((one) => one.name === visit.service_name);
+      if (service) again.set("service", service.id);
+      (visit.extras as Extra[]).forEach((extra) => extras.filter((one) => one.name === extra.name).forEach((one) => again.append("extra", one.id)));
+      return redirect(`/book/new?${again}`);
+    }
     case "pretend-paid": {
       if (!paymentsArePretend()) throw new Response("Not found", { status: 404 });
       const payment = booking.payments.find((one) => one.provider === "placeholder");
@@ -99,138 +113,217 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 type Data = Route.ComponentProps["loaderData"];
+type Props = Data & { error: ReactNode };
 
 export default function Booking({ loaderData, actionData }: Route.ComponentProps) {
-  const { step } = loaderData;
-  const error = actionData?.error && <p role="alert">{actionData.error}</p>;
+  const { step, branch, title, visit, link, reference } = loaderData;
+  const home = `/book?shop=${branch.slug}`;
+  const keeping = step === "details" || step === "prices" || step === "pay";
+  // The shop's home page shows the way back to a time that is still kept.
+  useEffect(() => {
+    keep(keeping ? { slug: branch.slug, link, until: visit.hold_until!, when: whenText(visit.starts_at), paying: step === "pay" } : null);
+  }, [keeping, branch.slug, link, visit.hold_until, visit.starts_at, step]);
+  const props = { ...loaderData, error: actionData?.error && <p className="err" role="alert">{actionData.error}</p> };
+  const call = <p className="big">{branch.phone}</p>;
+  const leave = <div className="go row"><Link className="btn" to={home}>Back to home page</Link></div>;
+
+  if (step === "details") return <Details {...props} home={home} />;
+  if (step === "prices") return <Prices {...props} home={home} />;
+  if (step === "pay") return <Pay {...props} home={home} />;
+  if (step === "booked") return <Booked {...props} home={home} />;
+  if (step === "ended") return <Ended {...props} home={home} />;
+  if (step === "late")
+    return (
+      <Pop title="Your payment arrived late" shop={title} close={home} message>
+        <p>Someone else took your time before your payment arrived. Your money is safe.</p>
+        <p>Please call the shop to choose a new time or get a full refund. Your reference number is <strong>{reference}</strong>.</p>
+        {call}{leave}
+      </Pop>
+    );
   return (
-    <main>
-      <p>{loaderData.title}</p>
-      {step === "details" && <Details {...loaderData} error={error} />}
-      {step === "prices" && <Prices {...loaderData} error={error} />}
-      {step === "pay" && <Pay {...loaderData} />}
-      {step === "ended" && <Ended {...loaderData} />}
-      {step === "booked" && <Booked {...loaderData} />}
-      {step === "late" && (
-        <>
-          <h1>Your payment arrived late</h1>
-          <p>Someone else took your time before your payment arrived. Your money is safe.</p>
-          <p>Please call the shop to choose a new time or get a full refund. Your reference number is <strong>{loaderData.reference}</strong>.</p>
-          <p><strong>{loaderData.branch.phone}</strong></p>
-        </>
-      )}
-      {step === "over" && (
-        <>
-          <h1>Your booking {loaderData.reference}</h1>
-          <Visit {...loaderData} />
-          <p>{loaderData.visit.status === "cancelled"
-            ? `The shop cancelled this visit. ${loaderData.source === "online" ? "You can choose a new time or get a full refund." : ""} Please call the shop.`
-            : "This visit is over."}</p>
-          <p><strong>{loaderData.branch.phone}</strong></p>
-        </>
-      )}
-    </main>
+    <Pop title="Your booking" shop={title} close={home} message>
+      <div className="box stack tight"><h2>{visit.pet_name}, {serviceText(visit)}</h2><p>{whenText(visit.starts_at)}</p><p>Reference number {reference}</p></div>
+      <p>{visit.status === "cancelled"
+        ? `The shop cancelled this visit. ${loaderData.source === "online" ? "You can choose a new time or get a full refund." : ""} Please call the shop.`
+        : "This visit is over."}</p>
+      {call}{leave}
+    </Pop>
   );
 }
 
-const Visit = ({ visit }: Data) => <p><strong>{visit.pet_name && `${visit.pet_name}, `}{serviceText(visit)}</strong><br />{whenText(visit.starts_at)}</p>;
-const KeepUntil = ({ visit }: Data) => <p>We will keep this time for you until <strong>{timeText(visit.hold_until!)}</strong>.</p>;
-const Release = () => <Form method="post"><button name="do" value="release">Choose another time</button></Form>;
+const minutesOf = (visit: Data["visit"]) => (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4;
+const Sum = ({ visit, service, amount, full }: Data & { full?: boolean }) => (
+  <Summary pet={visit.pet_name} service={visit.service_name} base={visit.base_price} extras={visit.extras as Extra[]} time={visit.starts_at} minutes={minutesOf(visit)} amount={amount}
+    expected={full && service && <Expected service={service} size={visit.size} paying={amount} />} />
+);
+function useBack() {
+  const submit = useSubmit();
+  return () => { keep(null); submit({ do: "back" }, { method: "post" }); };
+}
 
-function Details(props: Data & { error: React.ReactNode }) {
-  const { visit, branch, shop, customer, title, error } = props;
+function Privacy({ shop, title, branch }: Data) {
+  return (
+    <TextLink words="privacy notice" title="Privacy notice">
+      <p><strong>What we ask for:</strong> your name, email and mobile number, and your pet's details and answers.</p>
+      <p><strong>Why:</strong> to take your booking, contact you, and care for your pet.</p>
+      <p><strong>Who can see it:</strong> {shop.name} and the company that runs this booking site. Other shops cannot see it.</p>
+      <p><strong>Your choices:</strong> you can ask us to show, fix or delete your details.</p>
+      <p><strong>Questions?</strong> {title}, {branch.phone}</p>
+      <p className="muted">Sample text. A lawyer should check the final notice, including how long details are kept.</p>
+    </TextLink>
+  );
+}
+
+function Details(props: Props & { home: string }) {
+  const { visit, branch, shop, customer, title, home, pretend, error } = props;
+  const wide = useWide();
+  const go = useNavigate();
+  const back = useBack();
+  const [query] = useSearchParams();
+  const form = useRef<HTMLFormElement>(null);
   const kinds = (["Dog", "Cat"] as const).filter((kind) => branch.accepts === "both" || branch.accepts === `${kind.toLowerCase()}s`);
   const [kind, setKind] = useState<"Dog" | "Cat">(visit.pet_kind === "Cat" || kinds[0] === "Cat" ? "Cat" : "Dog");
+  const [pet, setPet] = useState(visit.pet_name);
   const answers = new Map((visit.answers as { id: string; answer: string }[]).map((answer) => [answer.id, answer.answer]));
   const busy = useNavigation().state !== "idle";
-  return (
+
+  // On a phone the questions about the pet are a second page of the same form.
+  const second = !wide && query.get("part") === "pet";
+  const edit = query.has("edit") ? "edit=1" : "";
+  const firstPage = `?${edit}`;
+  const petPage = `?${edit && `${edit}&`}part=pet`;
+  /** The first answer that is missing or wrong, on either page. */
+  const wrong = () => form.current!.querySelector<HTMLInputElement>("input:invalid,select:invalid");
+  const check = (event: FormEvent) => {
+    const found = wrong();
+    const onSecond = !!found?.closest("[data-page=pet]");
+    if (!wide && !second && (!found || onSecond)) { event.preventDefault(); return void go(petPage); }
+    if (!found) return;
+    event.preventDefault();
+    if (second && !onSecond) { go(firstPage); setTimeout(() => found.reportValidity(), 300); }
+    else found.reportValidity();
+  };
+
+  const input = (name: string, label: string, rest: React.ComponentProps<"input">) => <label className="f">{label}<input name={name} {...rest} /></label>;
+  const you = (
     <>
-      <h1>Your details</h1>
-      <p>Step 2 of 4</p>
-      <Visit {...props} />
-      <KeepUntil {...props} />
-      <Form method="post">
-        <label>Your name *<input name="name" required maxLength={120} autoComplete="name" defaultValue={customer.name} /></label>
-        <label>Email (we send your booking here) *<input name="email" type="email" required maxLength={254} autoComplete="email" defaultValue={customer.email} /></label>
-        <label>Mobile number *<input name="mobile" type="tel" required maxLength={20} autoComplete="tel" defaultValue={customer.mobile} /></label>
-        <h2>Your pet</h2>
-        <label>Pet name *<input name="pet" required maxLength={60} defaultValue={visit.pet_name} /></label>
-        <label>Dog or cat *<select name="kind" value={kind} onChange={(event) => setKind(event.target.value as "Dog" | "Cat")}>{kinds.map((one) => <option key={one}>{one}</option>)}</select></label>
-        <label>Breed *<select name="breed" key={kind} required defaultValue={visit.pet_breed}><option value="">Choose</option>{BREEDS[kind].map((breed) => <option key={breed}>{breed}</option>)}</select></label>
-        <label>Gender *<select name="gender" required defaultValue={visit.pet_gender}><option value="">Choose</option>{GENDERS.map((gender) => <option key={gender}>{gender}</option>)}</select></label>
-        <label>Age<input name="age" maxLength={30} defaultValue={visit.pet_age} /></label>
-        <h2>About your pet</h2>
-        {shop.questions.map(({ id, question, type, options, required }) => type === "choice" ? (
-          <fieldset key={id}>
-            <legend>{question}{required && " *"}</legend>
-            {options?.map((option) => <label key={option}><input type="radio" name={`q-${id}`} value={option} required={required} defaultChecked={answers.get(id) === option} /> {option}</label>)}
-          </fieldset>
-        ) : <label key={id}>{question}{required && " *"}<input name={`q-${id}`} required={required} maxLength={300} defaultValue={answers.get(id)} /></label>)}
-        <details>
-          <summary>Privacy notice</summary>
-          <p><strong>What we ask for:</strong> your name, email and mobile number, and your pet's details and answers.</p>
-          <p><strong>Why:</strong> to take your booking, contact you, and care for your pet.</p>
-          <p><strong>Who can see it:</strong> {shop.name} and the company that runs this booking site. Other shops cannot see it.</p>
-          <p><strong>Your choices:</strong> you can ask us to show, fix or delete your details.</p>
-          <p><strong>Questions?</strong> {title}, {branch.phone}</p>
-          <p>Sample text. A lawyer should check the final notice, including how long details are kept.</p>
-        </details>
-        <label><input type="checkbox" name="consent" required /> I read the privacy notice and agree to how you use my details.</label>
-        {error}
-        <button name="do" value="details" disabled={busy}>Continue</button>
-      </Form>
-      <Release />
+      {input("name", "Your name", { required: true, maxLength: 120, autoComplete: "name", defaultValue: customer.name })}
+      {input("email", wide ? "Email for your booking" : "Email (we send your booking here)", { type: "email", required: true, maxLength: 254, autoComplete: "email", defaultValue: customer.email })}
+      {input("mobile", "Mobile number", { type: "tel", required: true, maxLength: 20, autoComplete: "tel", defaultValue: customer.mobile })}
     </>
+  );
+  const petName = <label className="f">Pet name<input name="pet" required maxLength={60} value={pet} onChange={(event) => setPet(event.target.value)} /></label>;
+  const petKind = <label className="f">Dog or cat<select name="kind" value={kind} onChange={(event) => setKind(event.target.value as "Dog" | "Cat")}>{kinds.map((one) => <option key={one}>{one}</option>)}</select></label>;
+  const age = input("age", "Age", { maxLength: 30, defaultValue: visit.pet_age });
+  const breed = <label className="f">Breed<select name="breed" key={kind} required defaultValue={kind === visit.pet_kind ? visit.pet_breed : ""}><option value="">Choose</option>{BREEDS[kind].map((one) => <option key={one}>{one}</option>)}</select></label>;
+  const gender = <label className="f">Gender<select name="gender" required defaultValue={visit.pet_gender}><option value="">Choose</option>{GENDERS.map((one) => <option key={one}>{one}</option>)}</select></label>;
+  const questions = shop.questions.length === 0 ? <p>This shop has no questions for you.</p> : shop.questions.map(({ id, question, type, options, required }) => type === "choice" ? (
+    <fieldset key={id}><legend>{question}{required && " *"}</legend><div className="opts">
+      {options?.map((option) => <label key={option}><input type="radio" name={`q-${id}`} value={option} required={required} defaultChecked={answers.get(id) === option} />{option}</label>)}
+    </div></fieldset>
+  ) : <div key={id}>{input(`q-${id}`, question + (required ? " *" : ""), { required, maxLength: 300, defaultValue: answers.get(id) })}</div>);
+  const star = shop.questions.some((question) => question.required) && <p className="small muted">* Please answer these.</p>;
+  const consent = <label className="check"><input type="checkbox" name="consent" required defaultChecked={query.has("edit")} /><span>I read the <Privacy {...props} /> and agree to how you use my details.</span></label>;
+  const test = pretend && <p className="soft">This is a test website, so please use made-up details.</p>;
+  const left = <strong><TimeLeft until={visit.hold_until!} /></strong>;
+
+  return (
+    <Pop title={second ? `About ${pet || "your pet"}` : "Your details"} step={2} shop={title} close={home} back={second ? () => go(firstPage) : back}>
+      <Form method="post" action={`?${edit}`} ref={form} noValidate onSubmit={check} className={wide ? undefined : "stack"}>
+        <input type="hidden" name="do" value="details" />
+        {wide ? (
+          <Split side={(
+            <>
+              <Sum {...props} />
+              <p>We will keep this time for you for {left} minutes.</p>
+              {error}
+              <button disabled={busy}>Continue</button>
+              <button type="button" className="alt" onClick={back}>Back</button>
+            </>
+          )}>
+            {test}
+            <section className="box stack"><h2>Your details</h2><div className="three">{you}</div></section>
+            <section className="box stack"><h2>Your pet</h2><div className="three">{petName}{petKind}{age}{breed}{gender}</div></section>
+            <section className="box stack" data-page="pet"><h2>About your pet</h2><div className="pair">{questions}</div>{star}</section>
+            {consent}
+          </Split>
+        ) : (
+          <>
+            <div className="stack" hidden={second}>
+              <p>We will keep {whenText(visit.starts_at)} for you for {left} minutes.</p>
+              {test}{you}
+              <h2>Your pet</h2>
+              <div className="two">{petName}{petKind}{breed}{gender}</div>{age}
+              {consent}
+            </div>
+            <div className="stack" data-page="pet" hidden={!second}>{questions}{star}</div>
+            {error}
+            <div className="go"><button disabled={busy}>Continue</button></div>
+          </>
+        )}
+      </Form>
+    </Pop>
   );
 }
 
-function Prices(props: Data & { error: React.ReactNode }) {
-  const { visit, branch, shop, service, amount, customer, tooLateToMove, error } = props;
-  const busy = useNavigation().state !== "idle";
+function PriceTable({ service, branch }: { service: NonNullable<Data["service"]>; branch: Data["branch"] }) {
   const knots = (price: number) => (price ? `add ${peso(price)}` : "No charge");
+  const rows = [
+    [`Small, up to ${branch.kg_small} kg (base price)`, peso(service.price_small)], [`Big, up to ${branch.kg_big} kg`, peso(service.price_big)], [`Very big, over ${branch.kg_big} kg`, peso(service.price_xl)],
+    ["Some knots", knots(service.knots_some)], ["Heavy knots", knots(service.knots_heavy)],
+  ];
+  return <table><tbody>{rows.map(([name, price]) => <tr key={name}><th scope="row">{name}</th><td className="n">{price}</td></tr>)}</tbody></table>;
+}
+/** Visits closer than the shop's reschedule cutoff get a clear warning before the customer pays. */
+const Rules = ({ branch, tooLateToMove }: Data) => tooLateToMove ? (
+  <div className="stack tight"><strong>This visit is less than {plural(branch.cutoff_hours, "hour")} away</strong><p>You cannot reschedule it.</p><p>No refund if you cancel or for a no-show.</p>
+    <p>If the shop cancels, or in an emergency such as a typhoon, you get a free new time or a full refund.</p></div>
+) : (
+  <><strong>If plans change</strong><ul><li>Free reschedule up to {branch.cutoff_hours} hours before. Call the shop.</li><li>No refund if you cancel or for a no-show.</li><li>Typhoon, government suspension or other emergency: a free new time or a refund.</li></ul></>
+);
+/** The price list inside a box, on a phone. */
+const PayLines = ({ visit, amount, service, onlyShop }: Data & { onlyShop?: boolean }) => (
+  <div className="box">
+    <p><strong>{visit.pet_name}</strong>, {whenText(visit.starts_at)}</p>
+    <Line name={`${visit.service_name}, base price`}>{peso(visit.base_price)}</Line>
+    {(visit.extras as Extra[]).map((extra) => <Line key={extra.name} name={extra.name}>{peso(extra.price)}</Line>)}
+    <Line name="Pay now" className="total">{peso(amount)}</Line>
+    {service && <Expected service={service} size={visit.size} paying={amount} onlyShop={onlyShop} />}
+  </div>
+);
+
+function Prices(props: Props & { home: string }) {
+  const { visit, branch, shop, service, customer, title, home, error } = props;
+  const wide = useWide();
+  const go = useNavigate();
+  const busy = useNavigation().state !== "idle";
+  const back = () => go("?edit=1");
+  const extras = visit.extras as Extra[];
+  const note = <FirstBold text={`${extras.length ? "You pay the base price and your extras now." : "You pay the base price now."} ${branch.disclaimer.replace(/^This is the base price\.\s*/, "")}`} />;
+  const sendTo = <p style={{ overflowWrap: "anywhere" }}>We will send your booking to <strong>{customer.email}</strong>. <Link className="link" to="?edit=1" aria-label="Change your email">Change</Link></p>;
+  const agree = (
+    <label className="check"><input type="checkbox" name="agree" form="agree" required /><span>I agree to these prices and rules{shop.terms && <>, and to the shop's <TextLink words="terms and conditions" title="Terms and conditions"><p className="pre">{shop.terms}</p></TextLink></>}.</span></label>
+  );
   return (
-    <>
-      <h1>Prices and rules</h1>
-      <p>Step 3 of 4</p>
-      <Visit {...props} />
-      <KeepUntil {...props} />
-      <table>
-        <tbody>
-          <tr><th scope="row">{visit.service_name}, base price</th><td>{peso(visit.base_price)}</td></tr>
-          {(visit.extras as Extra[]).map((extra) => <tr key={extra.name}><th scope="row">{extra.name}</th><td>{peso(extra.price)}</td></tr>)}
-          <tr><th scope="row">You pay now</th><td><strong>{peso(amount)}</strong></td></tr>
-        </tbody>
-      </table>
-      {service && (
+    <Pop title="Prices and rules" step={3} shop={title} close={home} back={back}>
+      <Form method="post" action="?" id="agree" hidden><input type="hidden" name="do" value="agree" /></Form>
+      {wide ? (
+        <Split side={(
+          <><Sum {...props} full />{error}<button form="agree" disabled={busy}>Continue to payment</button><button type="button" className="alt" onClick={back}>Back</button></>
+        )}>
+          <div className="cols">{service && <section className="box stack tight"><h2>{service.name} prices</h2><PriceTable service={service} branch={branch} /></section>}<section className="box"><Rules {...props} /></section></div>
+          {note}{sendTo}{agree}
+        </Split>
+      ) : (
         <>
-          <h2>{service.name} prices</h2>
-          <table>
-            <tbody>
-              <tr><th scope="row">Small, up to {branch.kg_small} kg (base price)</th><td>{peso(service.price_small)}</td></tr>
-              <tr><th scope="row">Big, up to {branch.kg_big} kg</th><td>{peso(service.price_big)}</td></tr>
-              <tr><th scope="row">Very big, over {branch.kg_big} kg</th><td>{peso(service.price_xl)}</td></tr>
-              <tr><th scope="row">Some knots</th><td>{knots(service.knots_some)}</td></tr>
-              <tr><th scope="row">Heavy knots</th><td>{knots(service.knots_heavy)}</td></tr>
-            </tbody>
-          </table>
+          {service && <section><h2>{service.name}</h2><PriceTable service={service} branch={branch} /></section>}
+          {note}<div className="soft"><Rules {...props} /></div>
+          <PayLines {...props} />
+          {sendTo}{agree}{error}
+          <div className="row go"><button form="agree" disabled={busy}>Continue to payment</button></div>
         </>
       )}
-      <p className="pre">{branch.disclaimer}</p>
-      <h2>Rules</h2>
-      <ul>
-        <li>{tooLateToMove ? `This visit is less than ${branch.cutoff_hours} hours away, so you cannot reschedule it.` : `Free reschedule up to ${branch.cutoff_hours} hours before. Call the shop.`}</li>
-        <li>No refund if you cancel or for a no-show.</li>
-        <li>If the shop cancels, or in an emergency such as a typhoon, you get a free new time or a full refund.</li>
-      </ul>
-      {shop.terms && <details><summary>Terms and conditions</summary><p className="pre">{shop.terms}</p></details>}
-      <p>We will send your booking to <strong>{customer.email}</strong>. <Link to="?edit=1">Change my details</Link></p>
-      <Form method="post" action="?">
-        <label><input type="checkbox" name="agree" required /> I agree to these prices and rules{shop.terms && ", and to the shop's terms and conditions"}.</label>
-        {error}
-        <button name="do" value="agree" disabled={busy}>Continue to payment</button>
-      </Form>
-      <Release />
-    </>
+    </Pop>
   );
 }
 
@@ -243,52 +336,61 @@ function useLiveUpdates() {
   }, [revalidate]);
 }
 
-function Pay(props: Data) {
+function Pay(props: Props & { home: string }) {
   useLiveUpdates();
+  const wide = useWide();
   const busy = useNavigation().state !== "idle";
+  const { visit, amount, title, home, pretend } = props;
+  // The real QR Ph code goes here once PayMongo is connected.
+  const code = <div className="qr"><i /><i /><i /><span>{pretend ? <>Pretend QR Ph<br />Not a real code</> : "QR Ph"}</span></div>;
+  const left = <p style={wide ? undefined : { textAlign: "center" }}>Time left to pay: <strong><TimeLeft until={visit.hold_until!} /></strong></p>;
+  const waiting = <div className="box wait" role="status"><strong>Waiting for your payment</strong><br />This page changes by itself after you pay.</div>;
+  const test = pretend && (
+    <div className="soft stack tight"><strong>Test website: no real payment is made</strong>
+      <Form method="post"><button className="alt" name="do" value="pretend-paid" disabled={busy}>Pretend the payment arrived</button></Form></div>
+  );
   return (
-    <>
-      <h1>Pay with QR Ph</h1>
-      <p>Step 4 of 4</p>
-      <Visit {...props} />
-      <p>Amount: <strong>{peso(props.amount)}</strong></p>
-      <p>Pay before <strong>{timeText(props.visit.hold_until!)}</strong>.</p>
-      {props.pretend && (
-        <div className="test">
-          <p>The QR Ph code will be here once PayMongo is connected. No money moves on this test website.</p>
-          <Form method="post"><button name="do" value="pretend-paid" disabled={busy}>Pretend I paid</button></Form>
-        </div>
-      )}
-      <p aria-live="polite">Waiting for your payment. This page changes by itself.</p>
-    </>
+    <Pop title="Pay" step={4} shop={title} close={home}>
+      {wide ? (
+        <Split side={<><Sum {...props} full />{waiting}</>}>
+          <section className="box payrow">{code}
+            <div className="stack" style={{ flex: "1 1 260px" }}><h2 className="h">Scan to pay {peso(amount)}</h2>
+              <ol><li>Open your bank or e-wallet app on your phone.</li><li>Scan this QR code.</li><li>Pay, and keep this page open.</li></ol>{left}</div>
+          </section>
+          {test}
+        </Split>
+      ) : <><PayLines {...props} onlyShop />{code}{left}{waiting}{test}</>}
+    </Pop>
   );
 }
 
-function Ended(props: Data) {
+function Ended({ title, home, branch, waitingForMoney }: Props & { home: string }) {
   useLiveUpdates();
   return (
-    <>
-      <h1>Time ran out</h1>
-      {props.waitingForMoney
-        ? <p>We have not received a payment, so nothing is booked. If you already paid, do not pay again. This page changes by itself when your payment arrives.</p>
+    <Pop title="Time ran out" shop={title} close={home} message>
+      {waitingForMoney
+        ? <><p>We did not get a payment, so you have no booking.</p><p><strong>Already paid?</strong> Do not pay again. This page changes by itself when your payment arrives, and we will email you.</p></>
         : <p>Nothing was booked, and you have not paid anything.</p>}
-      <p><Link to={`/book?shop=${props.branch.slug}`}>Choose a time again</Link></p>
-    </>
+      <div><Link className="btn" to={`/book/new?shop=${branch.slug}`}>Pick a time again</Link></div>
+      <p>Need help? Contact the shop: {branch.phone}</p>
+    </Pop>
   );
 }
 
-function Booked(props: Data) {
-  const { reference, branch, customer, amount, paid } = props;
-  return (
+function Booked({ reference, branch, customer, visit, amount, paid, title, home }: Props & { home: string }) {
+  const wide = useWide();
+  const extras = (visit.extras as Extra[]).length > 0;
+  const code = <div className="box" style={{ textAlign: "center" }}>Reference number<br /><strong className="refno">{reference}</strong><br />Tell us this number when you arrive.</div>;
+  const rest = (
     <>
-      <h1>You are booked</h1>
-      <p>Reference number<br /><strong style={{ fontSize: "2rem" }}>{reference}</strong><br />Tell us this number when you arrive.</p>
-      <Visit {...props} />
+      <div className="box stack tight"><h2>{visit.pet_name}, {serviceText(visit)}</h2><p>{whenText(visit.starts_at)}</p></div>
       {branch.email_message && <p><strong>From the shop:</strong> {branch.email_message}</p>}
-      <p>{paid ? `Paid ${peso(amount)}.` : "You will pay at the shop."} Additional charges could be added for your pet's size and coat. We will ask for your OK before we start.</p>
-      <p>{branch.address}<br />{branch.phone}{branch.map_url && <><br /><a href={branch.map_url}>Open the map</a></>}</p>
-      {customer.email && <p>We sent this to <strong>{customer.email}</strong>. Wrong email? Call the shop.</p>}
+      <p>{paid ? `Paid ${peso(amount)} (base price${extras ? " and extras" : ""}).` : "You will pay at the shop."} Additional charges could be added for your pet's size and coat. We will ask for your OK before we start.</p>
+      <p>{branch.address}<br />{branch.map_url && <><a href={branch.map_url} target="_blank" rel="noopener noreferrer">Open the map</a><br /></>}{branch.phone}</p>
+      {customer.email && <p style={{ overflowWrap: "anywhere" }}>We sent this to <strong>{customer.email}</strong>. Wrong email? Call the shop: {branch.phone}.</p>}
       <p>Need to reschedule? Please call the shop.</p>
+      <div className="go row"><Link className="btn" to={home}>Done</Link></div>
     </>
   );
+  return <Pop title="You are booked" shop={title} close={home}>{wide ? <div className="okpage">{code}<div className="stack">{rest}</div></div> : <>{code}{rest}</>}</Pop>;
 }
