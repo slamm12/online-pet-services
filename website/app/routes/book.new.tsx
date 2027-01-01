@@ -12,8 +12,8 @@ const isSize = (value: string | null): value is Size => SIZES.includes(value as 
 
 export async function loader({ url }: Route.LoaderArgs) {
   const query = url.searchParams;
-  const { branch, shop, services, extras, title } = await findBranch(query.get("shop"));
-  if (shop.paused || !services.length) throw redirect(`/book?shop=${branch.slug}`);
+  const { branch, services, extras, title, open } = await findBranch(query.get("shop"));
+  if (!open) throw redirect(`/book?shop=${branch.slug}`);
   const service = services.find((one) => one.id === query.get("service")) ?? null;
   const chosen = extras.filter((extra) => query.getAll("extra").includes(extra.id));
   const size = isSize(query.get("size")) ? (query.get("size") as Size) : null;
@@ -34,7 +34,8 @@ export async function loader({ url }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   if (await tooMany(request, "hold")) return { error: SLOW_DOWN, taken: null };
   const form = await request.formData();
-  const { branch } = await findBranch(text(form, "shop"));
+  const { branch, open } = await findBranch(text(form, "shop"));
+  if (!open) return { error: "This shop is not taking new online bookings right now.", taken: null };
   const [service, size, start, extras] = [text(form, "service"), text(form, "size"), text(form, "start"), form.getAll("extra").map(String)];
   if (!isId(service) || !extras.every(isId) || !isSize(size) || Number.isNaN(Date.parse(start))) return { error: "Please check your choices.", taken: null };
   const held = await serverDb().rpc("hold_time", { p_branch: branch.id, p_service: service, p_extras: extras, p_size: size, p_start: start });

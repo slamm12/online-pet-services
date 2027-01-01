@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react";
+import { useFetcher } from "react-router";
+import { Leaving, Toast, type action } from "../routes/settings";
+import { Area, Field, Pick } from "./settings-forms";
+import { clean, KEPT_QUESTIONS, problem, YES_NO, type BookingForm as Data, type Question } from "./settings";
+import { usePhone } from "./screen";
+import { Modal } from "./ui";
+
+const TYPES: Record<Question["type"], string> = { text: "Text", choice: "Radio buttons", list: "Drop-down list" };
+
+/** One question as the customer sees it. */
+export function Ask({ question: { id, question, type, options, required }, answer }: { question: Question; answer?: string }) {
+  const name = `q-${id}`;
+  const words = question + (required ? " *" : "");
+  if (type === "choice")
+    return <fieldset><legend>{words}</legend><div className="opts">{options?.map((option) => <label key={option}><input type="radio" name={name} value={option} required={required} defaultChecked={answer === option} />{option}</label>)}</div></fieldset>;
+  if (type === "list")
+    return <label className="f">{words}<select name={name} required={required} defaultValue={answer ?? ""}><option value="">Choose</option>{options?.map((option) => <option key={option}>{option}</option>)}</select></label>;
+  return <label className="f">{words}<input name={name} required={required} maxLength={300} defaultValue={answer} /></label>;
+}
+
+export function BookingForm({ action: to, start, biteNeeded }: { action: string; start: Data; biteNeeded: boolean }) {
+  const phone = usePhone();
+  const fetcher = useFetcher<typeof action>();
+  const [data, setData] = useState(start);
+  const [savedAs, setSavedAs] = useState(start);
+  const [sent, setSent] = useState<Data | null>(null);
+  const [editing, setEditing] = useState<Question | null>(null);
+  const [look, setLook] = useState<"questions" | "terms" | Question | null>(null);
+  const busy = fetcher.state !== "idle";
+  const result = fetcher.data;
+  useEffect(() => {
+    if (busy || !sent || !result) return;
+    if (result.notice) setSavedAs(sent);
+    setSent(null);
+  }, [busy, sent, result]);
+  const save = (next: Data) => { setSent(next); fetcher.submit({ data: JSON.stringify(next) }, { method: "post", action: to }); };
+  const { questions } = data;
+  const change = (id: string, part: Partial<Question>) => setData({ ...data, questions: questions.map((one) => (one.id === id ? { ...one, ...part } : one)) });
+  const move = (index: number, by: number) => {
+    const list = [...questions];
+    [list[index], list[index + by]] = [list[index + by], list[index]];
+    setData({ ...data, questions: list });
+  };
+  const forced = (one: Question) => biteNeeded && one.id === "bite";
+  const close = () => setLook(null);
+
+  if (editing)
+    return <EditQuestion start={editing} isNew={!questions.some((one) => one.id === editing.id)} forced={forced(editing)} cancel={() => setEditing(null)} save={(question) => {
+      const next = { ...data, questions: questions.some((one) => one.id === question.id) ? questions.map((one) => (one.id === question.id ? question : one)) : [...questions, question] };
+      const wrong = problem.form(clean.form(next as never), { kg_big: 0, kg_max: null });
+      if (wrong) return wrong;
+      setData(next); setEditing(null); save(next);
+    }} />;
+  return (
+    <form className="stack" onSubmit={(event) => { event.preventDefault(); save(data); }}>
+      <section className="stack">
+        <div className="row between"><div><h2>Questions customers answer</h2><p>Ask only what you need. Each question makes booking longer.</p></div>
+          <div className="row"><button type="button" className="alt" onClick={() => setLook("questions")}>Preview questions</button><button type="button" disabled={questions.length >= 20} onClick={() => setEditing({ id: `q${crypto.randomUUID().slice(0, 8)}`, question: "", type: "choice", options: ["", ""], required: false })}>Add a question</button></div></div>
+        <ul className="qlist">{questions.map((one, i) => (
+          <li key={one.id} className="qitem">
+            <div className="qmove"><button type="button" className="alt" aria-label={`Move up: ${one.question}`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button><button type="button" className="alt" aria-label={`Move down: ${one.question}`} disabled={i === questions.length - 1} onClick={() => move(i, 1)}>↓</button></div>
+            <div className="qname"><strong>{one.question}</strong><br /><span className="muted">{TYPES[one.type]}{one.options?.length ? `: ${one.options.join(", ")}` : ""}</span>{forced(one) && <><br /><span className="small">Always on, because of your booking rules.</span></>}</div>
+            <label className="check"><input type="checkbox" aria-label={`Must answer: ${one.question}`} disabled={forced(one)} checked={forced(one) || one.required} onChange={(event) => change(one.id, { required: event.target.checked })} />Must answer</label>
+            <label className="check"><input type="checkbox" aria-label={`Show: ${one.question}`} disabled={forced(one)} checked={forced(one) || !one.hidden} onChange={(event) => change(one.id, { hidden: !event.target.checked })} />Show</label>
+            <div className="row"><button type="button" className="link" aria-label={`Edit: ${one.question}`} onClick={() => setEditing(one)}>Edit</button>{!KEPT_QUESTIONS.includes(one.id) && <button type="button" className="link" aria-label={`Delete: ${one.question}`} onClick={() => setLook(one)}>Delete</button>}</div>
+          </li>
+        ))}</ul>
+        <p><strong>We always ask for</strong> the name, email and mobile number, and the pet's name, type, breed, gender and age.</p>
+      </section>
+      <section className="stack" style={{ maxWidth: phone ? undefined : 760 }}><h2>Terms and conditions</h2>
+        <Area label="Optional. Customers agree to these before they pay." maxLength={8000} style={{ minHeight: 170 }} value={data.terms} change={(terms) => setData({ ...data, terms })} />
+        <p>Every shop also follows these: a full refund if you cancel, a new time or refund in an emergency, and the customer's OK before additional charges.</p>
+        {data.terms && <div><button type="button" className="alt" onClick={() => setLook("terms")}>See what customers see</button></div>}</section>
+      {result?.error && <p className="err" role="alert">{result.error}</p>}
+      <div><button disabled={busy}>Save</button></div>
+      <Toast result={result} />
+      <Leaving changed={!busy && JSON.stringify(data) !== JSON.stringify(savedAs)} />
+      <Modal open={look !== null} onClose={close}>
+        {look === "questions" ? (
+          <div className="stack"><h2>About your pet</h2>{questions.filter((one) => !one.hidden || forced(one)).map((one) => <Ask key={one.id} question={{ ...one, id: `see-${one.id}`, required: one.required || forced(one) }} />)}<p className="muted">This is how customers see your questions. Nothing is saved here.</p><div><button type="button" onClick={close}>Close</button></div></div>
+        ) : look === "terms" ? <div className="stack"><h2>Terms and conditions</h2><p className="pre">{data.terms}</p><div><button type="button" onClick={close}>Close</button></div></div>
+          : look && <div className="stack"><h2>Delete this question?</h2><p>{look.question}</p><p>Answers in earlier bookings stay. To only hide it, uncheck Show.</p>
+            <div className="row"><button type="button" onClick={() => { setData({ ...data, questions: questions.filter((one) => one.id !== look.id) }); close(); }}>Delete</button><button type="button" className="alt" onClick={close}>Keep it</button></div><p className="muted">Press Save on the page to finish.</p></div>}
+      </Modal>
+    </form>
+  );
+}
+
+function EditQuestion({ start, isNew, forced, cancel, save }: { start: Question; isNew: boolean; forced: boolean; cancel: () => void; save: (question: Question) => string | false | undefined | void }) {
+  const [question, setQuestion] = useState(start);
+  const [error, setError] = useState("");
+  const set = (part: Partial<Question>) => setQuestion({ ...question, ...part });
+  const options = question.options ?? ["", ""];
+  const fixed = YES_NO.includes(question.id);
+  return (
+    <div className="cols">
+      <form className="stack" onSubmit={(event) => { event.preventDefault(); setError(save({ ...question, options: question.type === "text" ? undefined : options.map((one) => one.trim()).filter(Boolean) }) || ""); }}>
+        <h2>{isNew ? "Add a question" : "Change a question"}</h2>
+        <Field label="Question *" required maxLength={120} autoComplete="off" autoFocus value={question.question} change={(words) => set({ question: words })} />
+        {fixed ? <p className="soft">The answers stay Yes and No, because your booking rules use them.</p> : (
+          <>
+            <Pick label="Answer type *" name="type" options={Object.entries(TYPES)} value={question.type} change={(type) => set({ type: type as Question["type"] })} />
+            {question.type !== "text" && (
+              <><div className="stack tight"><strong>Choices</strong>{options.map((one, i) => (
+                <div key={i} className="qch"><Field label={`Choice ${i + 1}`} maxLength={60} value={one} change={(words) => set({ options: options.map((other, j) => (j === i ? words : other)) })} />
+                  <button type="button" className="alt" aria-label={`Remove choice ${i + 1}`} disabled={options.length <= 2} onClick={() => set({ options: options.filter((_, j) => j !== i) })}>Remove</button></div>
+              ))}</div><div><button type="button" className="alt" disabled={options.length >= 12} onClick={() => set({ options: [...options, ""] })}>Add a choice</button></div></>
+            )}
+          </>
+        )}
+        <label className="check"><input type="checkbox" disabled={forced} checked={forced || question.required} onChange={(event) => set({ required: event.target.checked })} />Customers must answer this</label>
+        {error && <p className="err" role="alert">{error}</p>}
+        <div className="row"><button>Save question</button><button type="button" className="alt" onClick={cancel}>Cancel</button></div>
+      </form>
+      <section className="stack"><h2>What customers see</h2>
+        <div className="box" key={JSON.stringify(question)}><Ask question={{ ...question, id: "preview", question: question.question || "Your question", options: options.filter(Boolean), required: false }} /></div>
+        <div><strong>The three answer types</strong><ul><li>Text: customers type the answer.</li><li>Radio buttons: all choices show, and customers pick one.</li><li>Drop-down list: customers press it to see the choices.</li></ul></div></section>
+    </div>
+  );
+}

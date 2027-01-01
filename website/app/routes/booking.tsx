@@ -5,6 +5,7 @@ import type { Route } from "./+types/booking";
 import { Expected, Summary } from "../lib/booking";
 import { BREEDS, GENDERS, peso, plural, serviceText, whenText, type Extra } from "../lib/format";
 import { keep } from "../lib/kept";
+import { Ask } from "../lib/settings-questions";
 import { useWide } from "../lib/screen";
 import { FirstBold, Line, Pop, Split, TextLink, TimeLeft } from "../lib/ui";
 import { explain, isEmail, must, serverDb, text } from "../server/db";
@@ -60,7 +61,10 @@ export async function action({ params, request }: Route.ActionArgs) {
 
   switch (form.get("do")) {
     case "details": {
-      const answers = shop.questions.map((question) => ({ id: question.id, question: question.question, answer: text(form, `q-${question.id}`).slice(0, 500) }));
+      const answers = shop.questions.map((question) => {
+        const answer = text(form, `q-${question.id}`).slice(0, 500);
+        return { id: question.id, question: question.question, answer: question.type === "text" || question.options?.includes(answer) ? answer : "" };
+      });
       const kind = text(form, "kind");
       const missing = ["name", "mobile", "pet", "breed", "gender"].some((name) => !text(form, name)) || !["Dog", "Cat"].includes(kind)
         || shop.questions.some((question, i) => question.required && !answers[i].answer);
@@ -217,11 +221,7 @@ function Details(props: Props & { home: string }) {
   const age = input("age", "Age", { maxLength: 30, defaultValue: visit.pet_age });
   const breed = <label className="f">Breed<select name="breed" key={kind} required defaultValue={kind === visit.pet_kind ? visit.pet_breed : ""}><option value="">Choose</option>{BREEDS[kind].map((one) => <option key={one}>{one}</option>)}</select></label>;
   const gender = <label className="f">Gender<select name="gender" required defaultValue={visit.pet_gender}><option value="">Choose</option>{GENDERS.map((one) => <option key={one}>{one}</option>)}</select></label>;
-  const questions = shop.questions.length === 0 ? <p>This shop has no questions for you.</p> : shop.questions.map(({ id, question, type, options, required }) => type === "choice" ? (
-    <fieldset key={id}><legend>{question}{required && " *"}</legend><div className="opts">
-      {options?.map((option) => <label key={option}><input type="radio" name={`q-${id}`} value={option} required={required} defaultChecked={answers.get(id) === option} />{option}</label>)}
-    </div></fieldset>
-  ) : <div key={id}>{input(`q-${id}`, question + (required ? " *" : ""), { required, maxLength: 300, defaultValue: answers.get(id) })}</div>);
+  const questions = shop.questions.length === 0 ? <p>This shop has no questions for you.</p> : shop.questions.map((question) => <Ask key={question.id} question={question} answer={answers.get(question.id)} />);
   const star = shop.questions.some((question) => question.required) && <p className="small muted">* Please answer these.</p>;
   const consent = <label className="check"><input type="checkbox" name="consent" required defaultChecked={query.has("edit")} /><span>I read the <Privacy {...props} /> and agree to how you use my details.</span></label>;
   const test = pretend && <p className="soft">This is a test website, so please use made-up details.</p>;

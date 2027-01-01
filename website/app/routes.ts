@@ -25,6 +25,7 @@ export default [
       route("add", "routes/calendar.add.tsx"),
     ]),
     route("calendar/:branch/block", "routes/calendar.block.tsx"),
+    route("settings/:branch/:tab?", "routes/settings.tsx"),
     route("visit/:id", "routes/visit.tsx"),
   ]),
 

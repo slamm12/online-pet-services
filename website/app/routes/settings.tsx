@@ -1,0 +1,152 @@
+import { waitUntil } from "cloudflare:workers";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useBlocker, useFetcher, useNavigate } from "react-router";
+import type { Route } from "./+types/settings";
+import { plural } from "../lib/format";
+import { Branch, Business, Rules, Services, type Edit } from "../lib/settings-forms";
+import { BookingForm } from "../lib/settings-questions";
+import { clean, isTab, problem, stillNeeded, TABS, WHOLE_SHOP, type Settings, type Tab } from "../lib/settings";
+import { usePhone } from "../lib/screen";
+import { StaffPage } from "../lib/staff";
+import { Modal, NEXT } from "../lib/ui";
+import { explain, SLOW_DOWN, tooMany } from "../server/db";
+import { signedIn } from "../server/session";
+import { addPicture, deletePictures, mySettings, pictureUrl } from "../server/settings";
+
+export async function loader({ context, params }: Route.LoaderArgs) {
+  if (params.tab && !isTab(params.tab)) throw new Response("Not found", { status: 404 });
+  const found = await mySettings(context.get(signedIn).db, params.branch);
+  return { ...found, tab: (params.tab ?? null) as Tab | null, pictures: pictureUrl("") };
+}
+
+export type Saved = { error?: string; notice?: string; picture?: string } | undefined;
+export async function action({ context, params, request }: Route.ActionArgs): Promise<Saved> {
+  const { db } = context.get(signedIn);
+  const { shop, branch, settings } = await mySettings(db, params.branch);
+  const form = await request.formData();
+  if (form.has("picture")) {
+    if (await tooMany(request, "picture")) return { error: SLOW_DOWN };
+    const added = await addPicture(shop, form.get("picture"));
+    return added.error ? { error: added.error } : { picture: added.path };
+  }
+  if (!isTab(params.tab)) return { error: "We cannot find that." };
+  let sent: unknown;
+  try { sent = JSON.parse(String(form.get("data"))); } catch { sent = null; }
+  if (!sent || typeof sent !== "object") return { error: "Something is missing. Please try again." };
+  return save(params.tab, sent as Record<string, unknown>);
+
+  async function save<K extends Tab>(tab: K, sent: Record<string, unknown>): Promise<Saved> {
+    const data = clean[tab](sent);
+    const error = problem[tab](data, { kg_big: settings.services.kg_big, kg_max: settings.rules.kg_max });
+    if (error) return { error };
+    const result = await ({
+      business: () => db.rpc("save_business", { p_shop: shop, p_data: data }), branch: () => db.rpc("save_branch", { p_branch: branch, p_data: data }),
+      services: () => db.rpc("save_services", { p_branch: branch, p_data: data }), rules: () => db.rpc("save_rules", { p_branch: branch, p_data: data }),
+      form: () => db.rpc("save_form", { p_shop: shop, p_data: data }),
+    } as const)[tab]();
+    if (result.error) return { error: explain(result.error) };
+    const pictures = (one: Partial<Settings["business"] & Settings["branch"]>) => [one.logo ?? "", ...(one.photos ?? [])].filter(Boolean);
+    const now = pictures(data as object);
+    waitUntil(deletePictures(pictures(settings[tab] as object).filter((path) => !now.includes(path))));
+    const outside = tab === "branch" ? Number(result.data) : 0;
+    return { notice: `Saved. The booking page now shows this.${outside ? ` ${plural(outside, "booking")} ${outside === 1 ? "is" : "are"} now outside your hours. Please call the customer, and cancel ${outside === 1 ? "it" : "them"} if needed.` : ""}` };
+  }
+}
+
+export default function SettingsPage({ loaderData }: Route.ComponentProps) {
+  const { branch, branches, settings, slug } = loaderData;
+  const phone = usePhone();
+  const go = useNavigate();
+  const tab = loaderData.tab ?? (phone ? null : "business");
+  const needed = stillNeeded(settings.branch, settings.services.services);
+  const at = (tab: Tab) => `/settings/${branch}/${tab}`;
+  const wholeShop = tab !== null && WHOLE_SHOP.includes(tab);
+  const view = <Link className="btn alt" to={`/book?shop=${slug}`}>See booking page</Link>;
+  const choose = branches.length > 1 && !wholeShop && <select id="sbranch" aria-label="Branch" value={branch} style={{ width: phone ? undefined : "auto" }} onChange={(event) => go(`/settings/${event.target.value}${loaderData.tab ? `/${loaderData.tab}` : ""}`)}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select>;
+  const name = settings.business.name + (wholeShop || branches.length < 2 ? "" : ` ${settings.branch.name}`);
+  const missing = needed.length > 0 && <p className="box"><strong>Still needed before customers can book:</strong> {needed.map(([what, where], i) => <span key={what}>{i > 0 && ", "}<Link to={at(where)}>{what}</Link></span>)}.</p>;
+
+  if (!tab)
+    return (
+      <StaffPage branch={branch} on="Settings" title={`Settings for ${settings.business.name}`}>
+        {choose && <label className="f">Branch{choose}</label>}
+        {missing}
+        <nav className="list" aria-label="Settings">{TABS.map(([one, title, what]) => <Link key={one} className="li" to={at(one)}><span><strong>{title}</strong>{needed.some(([, where]) => where === one) && <> <small className="err">Not finished</small></>}<br /><small>{what}</small></span>{NEXT}</Link>)}</nav>
+        <div className="foot">{view}</div>
+      </StaffPage>
+    );
+  const key = `${branch}-${tab}`;
+  return (
+    <StaffPage branch={branch} on="Settings" title={phone ? TABS.find(([one]) => one === tab)![1] : `Settings for ${name}`} back={`/settings/${branch}`}
+      side={<>{choose && <><label htmlFor="sbranch">Branch</label>{choose}</>}{view}</>}>
+      {phone ? choose && <label className="f">Branch{choose}</label> : (
+        <>{missing}<nav className="tabs" aria-label="Settings pages">{TABS.map(([one, title]) => <Link key={one} to={at(one)} aria-current={one === tab ? "page" : undefined}>{title}</Link>)}</nav></>
+      )}
+      {tab === "form" ? <BookingForm key={key} action={at(tab)} start={settings.form} biteNeeded={!settings.rules.allow_biters} />
+        : <Editor key={key} tab={tab} action={at(tab)} start={settings[tab]}>{(edit) => (
+          tab === "business" ? <Business {...(edit as Edit<Settings["business"]>)} pictures={loaderData.pictures} />
+            : tab === "branch" ? <Branch {...(edit as Edit<Settings["branch"]>)} pictures={loaderData.pictures} slug={slug} calendar={`/calendar/${branch}/block`} />
+              : tab === "services" ? <Services {...(edit as Edit<Settings["services"]>)} others={branches.filter((one) => one.services.length > 0)} />
+                : <Rules {...(edit as Edit<Settings["rules"]>)} />
+        )}</Editor>}
+    </StaffPage>
+  );
+}
+
+/** One settings page. It keeps what is typed until Save, and asks before leaving without saving. */
+function Editor<T extends object>({ action: to, start, children }: { tab: Tab; action: string; start: T; children: (edit: Edit<T>) => ReactNode }) {
+  const [data, setData] = useState(start);
+  const [savedAs, setSavedAs] = useState(() => JSON.stringify(start));
+  const fetcher = useFetcher<typeof action>();
+  const now = JSON.stringify(data);
+  const changed = now !== savedAs;
+  const result = fetcher.data;
+  const [sent, setSent] = useState("");
+  // New rows get their ids when they are saved, so start again from what the server has.
+  const fresh = JSON.stringify(start);
+  useEffect(() => {
+    if (fetcher.state !== "idle" || !result?.notice || !sent) return;
+    setSent("");
+    setSavedAs(fresh);
+    if (now === sent) setData(start);
+  }, [fetcher.state, result, sent, now, fresh, start]);
+  return (
+    <fetcher.Form method="post" action={to} className="stack" onSubmit={() => setSent(now)}>
+      <input type="hidden" name="data" value={now} />
+      {children({ data, set: (part) => setData((before) => ({ ...before, ...part })), action: to })}
+      <p className="muted">* Needed before you can take bookings. We filled in the usual answers, so change only what is different.</p>
+      {result?.error && <p className="err" role="alert">{result.error}</p>}
+      <div><button disabled={fetcher.state !== "idle"}>Save</button></div>
+      <Toast result={result} />
+      <Leaving changed={changed && fetcher.state === "idle"} />
+    </fetcher.Form>
+  );
+}
+
+export function Toast({ result }: { result: Saved }) {
+  const [shown, setShown] = useState("");
+  useEffect(() => {
+    if (!result?.notice) return;
+    setShown(result.notice);
+    const timer = setTimeout(() => setShown(""), Math.max(4500, result.notice.length * 70));
+    return () => clearTimeout(timer);
+  }, [result]);
+  return <div className="toast" role="status">{shown}</div>;
+}
+
+export function Leaving({ changed }: { changed: boolean }) {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => changed && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (!changed) return;
+    const stop = (event: BeforeUnloadEvent) => event.preventDefault();
+    addEventListener("beforeunload", stop);
+    return () => removeEventListener("beforeunload", stop);
+  }, [changed]);
+  const stay = () => blocker.reset?.();
+  return (
+    <Modal open={blocker.state === "blocked"} onClose={stay}>
+      <div className="stack"><h2>Leave without saving?</h2><p>Your changes on this page are not saved yet.</p>
+        <div className="row"><button type="button" onClick={stay}>Stay on this page</button><button type="button" className="alt" onClick={() => blocker.proceed?.()}>Leave without saving</button></div></div>
+    </Modal>
+  );
+}

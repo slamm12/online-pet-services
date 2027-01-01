@@ -1,31 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Form, Link, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/shop";
 import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, weekday, weekName, whenText } from "../lib/format";
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
+import { Theme } from "../lib/theme";
 import { TimeLeft } from "../lib/ui";
 import { must, serverDb } from "../server/db";
-import { shopHome, type Home } from "../server/shop";
+import { findBranch, shopHome, type Home } from "../server/shop";
 
 export async function loader({ url, params, request }: Route.LoaderArgs) {
   // On a phone the booking steps fill the screen, so the page behind them is not needed.
-  if (url.pathname !== "/book" && looksLikePhone(request)) return { home: null };
   let slug = url.searchParams.get("shop");
   if (params.token) slug = must(await serverDb().from("bookings").select("branches(slug)").eq("token", params.token).limit(1))[0]?.branches.slug ?? null;
   const week = url.searchParams.get("week");
-  return { home: await shopHome(slug, isDay(week) ? mondayOf(week) : null) };
+  if (url.pathname !== "/book" && looksLikePhone(request)) return { home: null, colors: (await findBranch(slug)).shop.colors };
+  const home = await shopHome(slug, isDay(week) ? mondayOf(week) : null);
+  return { home, colors: home.colors };
 }
 /** The page behind the booking steps stays as it is until the customer comes back to it. */
 export const shouldRevalidate = ({ nextUrl }: ShouldRevalidateFunctionArgs) => nextUrl.pathname === "/book";
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData?.home?.title ?? "Online Pet Services" }];
 
-export default function Shop({ loaderData: { home } }: Route.ComponentProps) {
+export default function Shop({ loaderData: { home, colors } }: Route.ComponentProps) {
   const behind = useLocation().pathname !== "/book";
   const wide = useWide();
   return (
     <>
+      <Theme colors={colors} shopPage />
       <Outlet />
       {home && (!behind || wide) && <div inert={behind} aria-hidden={behind || undefined}><ShopHome home={home} behind={behind} /></div>}
     </>
@@ -60,19 +63,20 @@ function ShopHome({ home, behind }: { home: Home; behind: boolean }) {
   return (
     <>
       <header className="shead">
-        <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>
+        {home.logo ? <img className="logo" src={home.logo} alt={`${home.title} logo`} /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}
         <div><h1>{home.title}</h1>{wide && <p>{contact.map((one, i) => <span key={i}>{i > 0 && ", "}{one}</span>)}</p>}</div>
         {wide && button}
       </header>
       <Main className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
         {!home.open && <div className="box"><strong>{shut}</strong></div>}
-        <section className="about nopics">
+        <section className={`about ${home.photos.length ? "" : "nopics"}`}>
           <div className="lead">
             <h2 className="h">About us</h2>
             <p className="pre">{home.description || `Welcome to ${home.title}.`}</p>
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
           </div>
+          {home.photos.length > 0 && <Photos photos={home.photos} title={home.title} />}
           {!wide && <p>{contact.map((one, i) => <span key={i}>{i > 0 && <br />}{one}</span>)}</p>}
         </section>
         <section className="offer">
@@ -93,6 +97,28 @@ function ShopHome({ home, behind }: { home: Home; behind: boolean }) {
         {button && !wide && <div className="last">{button}</div>}
       </Main>
     </>
+  );
+}
+
+/** Shop photos change by themselves every 5 seconds. They wait while someone points at or touches them. */
+function Photos({ photos, title }: { photos: string[]; title: string }) {
+  const [on, setOn] = useState(0);
+  const [held, setHeld] = useState(false);
+  const touch = useRef<number | null>(null);
+  const show = (next: number) => setOn((next + photos.length) % photos.length);
+  useEffect(() => {
+    if (held || photos.length < 2 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const timer = setTimeout(() => setOn((on + 1) % photos.length), 5000);
+    return () => clearTimeout(timer);
+  }, [on, held, photos.length]);
+  return (
+    <div className={`pics ${photos.length < 2 ? "few" : ""}`} role="group" aria-label="Shop photos">
+      <div className="track" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onTouchStart={(event) => { touch.current = event.touches[0].clientX; setHeld(true); }}
+        onTouchEnd={(event) => { const moved = event.changedTouches[0].clientX - (touch.current ?? 0); setHeld(false); if (Math.abs(moved) > 40) show(on + (moved < 0 ? 1 : -1)); }}>
+        {photos.map((photo, i) => <img key={photo} className={i === on ? "on" : ""} src={photo} alt={`${title}, photo ${i + 1}`} />)}
+      </div>
+      <div className="dots">{photos.map((photo, i) => <button key={photo} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-current={i === on || undefined} onClick={() => show(i)} />)}</div>
+    </div>
   );
 }
 

@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"branches": {
                   Row: {
-                    "accepts": string,"address": string,"ahead_days": number,"allow_biters": boolean,"big_minutes": number,"capacity": number,"clean_minutes": number,"created_at": string,"cutoff_hours": number,"disclaimer": string,"email_message": string,"hours": NonNullable<Json>,"id": string,"info": string,"kg_big": number,"kg_max": number | null,"kg_small": number,"lead_hours": number,"map_url": string,"name": string,"notice_email": string,"phone": string,"shop_id": string,"slug": string,"xl_minutes": number
+                    "accepts": string,"address": string,"ahead_days": number,"allow_biters": boolean,"big_minutes": number,"capacity": number,"clean_minutes": number,"created_at": string,"cutoff_hours": number,"disclaimer": string,"email_message": string,"hours": NonNullable<Json>,"id": string,"info": string,"kg_big": number,"kg_max": number | null,"kg_small": number,"lead_hours": number,"map_url": string,"name": string,"notice_email": string,"phone": string,"photos": (string)[],"shop_id": string,"slug": string,"xl_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours": NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"name": string,"notice_email": string,"phone": string,"shop_id": string,"slug": string,"xl_minutes"?: number
+                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours": NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"name": string,"notice_email": string,"phone": string,"photos"?: (string)[],"shop_id": string,"slug": string,"xl_minutes"?: number
                   }
                   Update: {
-                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours"?: NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"name"?: string,"notice_email"?: string,"phone"?: string,"shop_id"?: string,"slug"?: string,"xl_minutes"?: number
+                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"hours"?: NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"name"?: string,"notice_email"?: string,"phone"?: string,"photos"?: (string)[],"shop_id"?: string,"slug"?: string,"xl_minutes"?: number
                   }
                   Relationships: [
                     {
@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"shops": {
                   Row: {
-                    "code": string,"created_at": string,"description": string,"id": string,"last_number": number,"name": string,"paused": boolean,"questions": NonNullable<Json>,"terms": string
+                    "button_color": string,"button_text": string,"code": string,"created_at": string,"description": string,"id": string,"last_number": number,"logo": string,"name": string,"page_color": string,"paused": boolean,"questions": NonNullable<Json>,"terms": string,"text_color": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"name": string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string
+                    "button_color"?: string,"button_text"?: string,"code": string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name": string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"name"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string
+                    "button_color"?: string,"button_text"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name"?: string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string
                   }
                   Relationships: [
                     
@@ -295,8 +295,23 @@ isOneToOne: false
 "release_hold":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"save_branch":
+{ Args: { "p_branch": string,"p_data": Json }; Returns: number
+                           },
+"save_business":
+{ Args: { "p_data": Json,"p_shop": string }; Returns: undefined
+                           },
 "save_details":
 { Args: { "p_answers": Json,"p_email": string,"p_mobile": string,"p_name": string,"p_pet_age": string,"p_pet_breed": string,"p_pet_gender": string,"p_pet_kind": string,"p_pet_name": string,"p_token": string }; Returns: undefined
+                           },
+"save_form":
+{ Args: { "p_data": Json,"p_shop": string }; Returns: undefined
+                           },
+"save_rules":
+{ Args: { "p_branch": string,"p_data": Json }; Returns: undefined
+                           },
+"save_services":
+{ Args: { "p_branch": string,"p_data": Json }; Returns: undefined
                            },
 "set_visit_status":
 { Args: { "p_status": string,"p_visit": string }; Returns: undefined

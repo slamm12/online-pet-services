@@ -12,8 +12,8 @@ const LogOut = () => <Form method="post" action="/logout"><button>Log out</butto
  * A page for owners and staff, with the bar on top. On a phone the bar is slim: the menu on main pages,
  * or Back and the page's title on the others.
  */
-export function StaffPage({ branch, on, title, back, phone, children }: {
-  branch?: string; on?: "Calendar" | "Branches"; title?: string; back?: string; phone?: boolean; children: ReactNode;
+export function StaffPage({ branch, on, title, back, side, phone, children }: {
+  branch?: string; on?: "Calendar" | "Branches" | "Settings"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
 }) {
   const { shop, owner, branches } = useStaff();
   const small = usePhone();
@@ -35,9 +35,9 @@ export function StaffPage({ branch, on, title, back, phone, children }: {
     <>
       <header className="top">
         <Brand />{name && <strong>{name}</strong>}
-        <nav>{owner && link("/branches", branch ? "All branches" : "Branches")}{branch && link(`/calendar/${branch}`, "Calendar")}<LogOut /></nav>
+        <nav>{owner && link("/branches", branch ? "All branches" : "Branches")}{branch && link(`/calendar/${branch}`, "Calendar")}{owner && branch && link(`/settings/${branch}`, "Settings")}<LogOut /></nav>
       </header>
-      {main(<>{heading}{children}</>)}
+      {main(<>{side ? <div className="row between">{heading}<div className="row">{side}</div></div> : heading}{children}</>)}
     </>
   );
 }
@@ -61,7 +61,7 @@ function Menu({ branch }: { branch?: string }) {
           <div className="mbranch"><label className="f">Branch
             <select value={now} onChange={(event) => { close(); go(`/calendar/${event.target.value}`); }}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label></div>
         )}
-        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{owner && item("/branches", "Branches")}<LogOut /></nav>
+        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{owner && item("/branches", "Branches")}{owner && now && item(`/settings/${now}`, "Settings")}<LogOut /></nav>
       </Modal>, document.body)}
     </>
   );

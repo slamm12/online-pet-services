@@ -11,7 +11,7 @@ The first working version. It uses React Router and TypeScript on Cloudflare Wor
 
 ## Not built yet
 
-PayMongo, online rescheduling, several pets in one booking, promo codes, shop photos, logos and colours, pet and vaccine card photos, check-in with additional charges, pet history, the dashboard and customer list, shop settings pages, inviting staff, the notification bell, and the administrator's pages. Shops are added directly in the database for now.
+PayMongo, online rescheduling, several pets in one booking, promo codes, pet and vaccine card photos, check-in with additional charges, pet history, the dashboard and customer list, inviting staff, the notification bell, and the administrator's pages. Shops are added directly in the database for now.
 
 ## Run it on your computer
 

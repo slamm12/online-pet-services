@@ -219,3 +219,36 @@ test("a reminder is queued once, about an hour before, and only for booked visit
   const claims = await Promise.all([1, 2, 3].map(() => server.rpc("claim_emails", { p_booking: soon }).throwOnError()));
   expect(claims.flatMap((claim) => claim.data)).toHaveLength(1);
 });
+
+test("only the owner can change a shop's settings", async () => {
+  const shop = await makeShop("hset", 1);
+  const [owner, staff, stranger] = [await person("owner", shop, null), await person("staff", shop, shop.branch), await person("owner", two, null)];
+  const business = { name: "New name", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111" };
+  const branch = { name: "Main", address: "1 Street", map_url: "", phone: "0900", notice_email: "a@example.com", info: "", hours: open, special: [{ start_date: DAY, end_date: DAY, opens: 600, closes: 900 }], photos: [] as string[] };
+  const service = { name: "Bath", description: "", minutes: 45, price_small: 400, price_big: 500, price_xl: 600, knots_some: 0, knots_heavy: 0, hidden: false };
+  const services = { kg_small: 10, kg_big: 25, big_minutes: 30, xl_minutes: 60, extras: [], services: [{ ...service, id: null }, { ...service, id: shop.service, name: "Full groom" }] };
+  const rules = { disclaimer: "x", accepts: "both", email_message: "", kg_max: null, allow_biters: false, capacity: 2, clean_minutes: 0, lead_hours: 1, ahead_days: 30, cutoff_hours: 24 };
+  const calls = (db: typeof owner) => [
+    db.rpc("save_business", { p_shop: shop.shop, p_data: business }), db.rpc("save_branch", { p_branch: shop.branch, p_data: branch }), db.rpc("save_services", { p_branch: shop.branch, p_data: services }),
+    db.rpc("save_rules", { p_branch: shop.branch, p_data: rules }), db.rpc("save_form", { p_shop: shop.shop, p_data: { questions: [], terms: "x" } }),
+  ];
+  for (const db of [staff, stranger]) for (const call of calls(db)) expect((await call).error?.message).toBe("not_found");
+  for (const db of [visitor, server]) for (const call of calls(db)) expect((await call).error?.code).toBe("42501");
+  for (const table of ["shops", "branches", "services", "extras"] as const) expect((await owner.from(table).update({ name: "x" }).eq("id", shop.shop)).error?.code).toBe("42501");
+
+  // A visit at 9:00 is outside the special hours, which start at 10:00.
+  await owner.rpc("add_booking", { p_service: shop.service, p_extras: [], p_size: "small", p_start: at("09:00"), p_source: "phone", p_name: "A", p_email: "", p_mobile: "", p_pet_name: "B", p_pet_kind: "Dog" }).throwOnError();
+  expect((await owner.rpc("save_branch", { p_branch: shop.branch, p_data: branch }).throwOnError()).data).toBe(1);
+  for (const call of calls(owner)) await call.throwOnError();
+  expect((await times(shop))[0]).toBe(at("10:00"));
+  const list = (await server.from("services").select("id, name").eq("branch_id", shop.branch).order("position").throwOnError()).data!;
+  expect(list.map((one) => one.name)).toEqual(["Bath", "Full groom"]);
+  expect(list[1].id).toBe(shop.service);
+  // Another shop's service and another shop's pictures are refused or left alone.
+  await owner.rpc("save_services", { p_branch: shop.branch, p_data: { ...services, services: [{ ...service, id: two.service, name: "Mine" }] } }).throwOnError();
+  expect((await server.from("services").select("name").eq("id", two.service).single()).data!.name).toBe("Full groom");
+  expect((await owner.rpc("save_business", { p_shop: shop.shop, p_data: { ...business, logo: `${two.shop}/${crypto.randomUUID()}.jpg` } })).error?.message).toBe("bad_choice");
+  expect((await owner.rpc("save_branch", { p_branch: shop.branch, p_data: { ...branch, hours: [[600, 500], ...open.slice(1)] } })).error?.message).toBe("bad_choice");
+  // Nobody but the server can add files.
+  for (const db of [owner, visitor]) expect((await db.storage.from("shop-photos").upload(`${shop.shop}/${crypto.randomUUID()}.jpg`, new Uint8Array([255, 216, 255]), { contentType: "image/jpeg" })).error).toBeTruthy();
+});

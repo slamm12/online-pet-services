@@ -40,3 +40,7 @@ insert into public.blocks (branch_id, starts_at, ends_at, repeats, reason)
 select b.id, date_trunc('day', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila' + interval '12 hours',
   date_trunc('day', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila' + interval '13 hours', 'daily', 'Lunch'
 from public.branches b;
+
+-- The same colors as in the demo.
+update public.shops set button_color = '#17594a' where code = 'HP';
+update public.shops set button_color = '#7a3b12' where code = 'FC';
