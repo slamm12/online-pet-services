@@ -3,7 +3,25 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "blocks": {
                   Row: {
@@ -27,14 +45,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "agreed_at": string | null,"amount": number,"branch_id": string,"consent_at": string | null,"created_at": string,"customer_email": string,"customer_mobile": string,"customer_name": string,"id": string,"paid_at": string | null,"reference": string | null,"source": string,"token": string
+                    "agreed_at": string | null,"amount": number,"branch_id": string,"consent_at": string | null,"created_at": string,"customer_email": string,"customer_mobile": string,"customer_name": string,"id": string,"paid_at": string | null,"promo_amount": number | null,"promo_code": string,"promo_percent": number | null,"reference": string | null,"source": string,"token": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "agreed_at"?: string | null,"amount"?: number,"branch_id": string,"consent_at"?: string | null,"created_at"?: string,"customer_email"?: string,"customer_mobile"?: string,"customer_name"?: string,"id"?: string,"paid_at"?: string | null,"reference"?: string | null,"source": string,"token"?: string
+                    "agreed_at"?: string | null,"amount"?: number,"branch_id": string,"consent_at"?: string | null,"created_at"?: string,"customer_email"?: string,"customer_mobile"?: string,"customer_name"?: string,"id"?: string,"paid_at"?: string | null,"promo_amount"?: number | null,"promo_code"?: string,"promo_percent"?: number | null,"reference"?: string | null,"source": string,"token"?: string
                   }
                   Update: {
-                    "agreed_at"?: string | null,"amount"?: number,"branch_id"?: string,"consent_at"?: string | null,"created_at"?: string,"customer_email"?: string,"customer_mobile"?: string,"customer_name"?: string,"id"?: string,"paid_at"?: string | null,"reference"?: string | null,"source"?: string,"token"?: string
+                    "agreed_at"?: string | null,"amount"?: number,"branch_id"?: string,"consent_at"?: string | null,"created_at"?: string,"customer_email"?: string,"customer_mobile"?: string,"customer_name"?: string,"id"?: string,"paid_at"?: string | null,"promo_amount"?: number | null,"promo_code"?: string,"promo_percent"?: number | null,"reference"?: string | null,"source"?: string,"token"?: string
                   }
                   Relationships: [
                     {
@@ -47,14 +65,14 @@ isOneToOne: false
                   ]
                 },"branches": {
                   Row: {
-                    "accepts": string,"address": string,"ahead_days": number,"allow_biters": boolean,"big_minutes": number,"capacity": number,"clean_minutes": number,"created_at": string,"cutoff_hours": number,"disclaimer": string,"email_message": string,"heavy_minutes": number,"hours": NonNullable<Json>,"id": string,"info": string,"kg_big": number,"kg_max": number | null,"kg_small": number,"lead_hours": number,"map_url": string,"moves": string,"name": string,"notice_email": string,"phone": string,"photos": (string)[],"shop_id": string,"slug": string,"some_minutes": number,"xl_minutes": number
+                    "accepts": string,"address": string,"ahead_days": number,"allow_biters": boolean,"big_minutes": number,"capacity": number,"clean_minutes": number,"created_at": string,"cutoff_hours": number,"disclaimer": string,"email_message": string,"facebook": string,"heavy_minutes": number,"hours": NonNullable<Json>,"id": string,"info": string,"kg_big": number,"kg_max": number | null,"kg_small": number,"lead_hours": number,"map_url": string,"moves": string,"name": string,"needs_card": boolean,"notice_email": string,"phone": string,"photos": (string)[],"shop_id": string,"slug": string,"some_minutes": number,"xl_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"heavy_minutes"?: number,"hours": NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"moves"?: string,"name": string,"notice_email": string,"phone": string,"photos"?: (string)[],"shop_id": string,"slug": string,"some_minutes"?: number,"xl_minutes"?: number
+                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"facebook"?: string,"heavy_minutes"?: number,"hours": NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"moves"?: string,"name": string,"needs_card"?: boolean,"notice_email": string,"phone": string,"photos"?: (string)[],"shop_id": string,"slug": string,"some_minutes"?: number,"xl_minutes"?: number
                   }
                   Update: {
-                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"heavy_minutes"?: number,"hours"?: NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"moves"?: string,"name"?: string,"notice_email"?: string,"phone"?: string,"photos"?: (string)[],"shop_id"?: string,"slug"?: string,"some_minutes"?: number,"xl_minutes"?: number
+                    "accepts"?: string,"address"?: string,"ahead_days"?: number,"allow_biters"?: boolean,"big_minutes"?: number,"capacity"?: number,"clean_minutes"?: number,"created_at"?: string,"cutoff_hours"?: number,"disclaimer"?: string,"email_message"?: string,"facebook"?: string,"heavy_minutes"?: number,"hours"?: NonNullable<Json>,"id"?: string,"info"?: string,"kg_big"?: number,"kg_max"?: number | null,"kg_small"?: number,"lead_hours"?: number,"map_url"?: string,"moves"?: string,"name"?: string,"needs_card"?: boolean,"notice_email"?: string,"phone"?: string,"photos"?: (string)[],"shop_id"?: string,"slug"?: string,"some_minutes"?: number,"xl_minutes"?: number
                   }
                   Relationships: [
                     {
@@ -151,6 +169,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"note_reads": {
+                  Row: {
+                    "note_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "note_id": string,"user_id": string
+                  }
+                  Update: {
+                    "note_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "note_reads_note_id_fkey"
+      columns: ["note_id"]
+isOneToOne: false
+      referencedRelation: "notes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notes": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"id": string,"kind": string,"pet_name": string,"starts_at": string,"visit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"id"?: string,"kind": string,"pet_name": string,"starts_at": string,"visit_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"pet_name"?: string,"starts_at"?: string,"visit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notes_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notes_visit_id_fkey"
+      columns: ["visit_id"]
+isOneToOne: false
+      referencedRelation: "visits"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"payments": {
                   Row: {
                     "amount": number,"booking_id": string,"created_at": string,"id": string,"paid_at": string | null,"provider": string,"provider_ref": string,"status": string
@@ -168,6 +232,66 @@ isOneToOne: false
       columns: ["booking_id"]
 isOneToOne: false
       referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_changes": {
+                  Row: {
+                    "created_at": string,"id": string,"pet_id": string,"who": string,"words": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"pet_id": string,"who": string,"words": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"pet_id"?: string,"who"?: string,"words"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_changes_pet_id_fkey"
+      columns: ["pet_id"]
+isOneToOne: false
+      referencedRelation: "pets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pets": {
+                  Row: {
+                    "age": string,"breed": string,"created_at": string,"customer_name": string,"emails": (string)[],"gender": string,"id": string,"kind": string,"mobile": string,"name": string,"shop_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "age"?: string,"breed"?: string,"created_at"?: string,"customer_name"?: string,"emails"?: (string)[],"gender"?: string,"id"?: string,"kind": string,"mobile"?: string,"name": string,"shop_id": string
+                  }
+                  Update: {
+                    "age"?: string,"breed"?: string,"created_at"?: string,"customer_name"?: string,"emails"?: (string)[],"gender"?: string,"id"?: string,"kind"?: string,"mobile"?: string,"name"?: string,"shop_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pets_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"promos": {
+                  Row: {
+                    "active": boolean,"amount": number | null,"code": string,"created_at": string,"end_date": string,"id": string,"percent": number | null,"shop_id": string,"start_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"amount"?: number | null,"code": string,"created_at"?: string,"end_date": string,"id"?: string,"percent"?: number | null,"shop_id": string,"start_date": string
+                  }
+                  Update: {
+                    "active"?: boolean,"amount"?: number | null,"code"?: string,"created_at"?: string,"end_date"?: string,"id"?: string,"percent"?: number | null,"shop_id"?: string,"start_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "promos_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
       referencedColumns: ["id"]
     }
                   ]
@@ -193,14 +317,14 @@ isOneToOne: false
                   ]
                 },"shops": {
                   Row: {
-                    "button_color": string,"button_text": string,"code": string,"created_at": string,"description": string,"id": string,"last_number": number,"logo": string,"name": string,"page_color": string,"paused": boolean,"questions": NonNullable<Json>,"terms": string,"text_color": string
+                    "button_color": string,"button_text": string,"code": string,"created_at": string,"description": string,"id": string,"last_number": number,"logo": string,"name": string,"page_color": string,"paused": boolean,"questions": NonNullable<Json>,"terms": string,"text_color": string,"tick": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "button_color"?: string,"button_text"?: string,"code": string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name": string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string
+                    "button_color"?: string,"button_text"?: string,"code": string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name": string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string,"tick"?: string
                   }
                   Update: {
-                    "button_color"?: string,"button_text"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name"?: string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string
+                    "button_color"?: string,"button_text"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name"?: string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string,"tick"?: string
                   }
                   Relationships: [
                     
@@ -227,14 +351,14 @@ isOneToOne: false
                   ]
                 },"visits": {
                   Row: {
-                    "answered_at": string | null,"answers": NonNullable<Json>,"ask_busy_until": string | null,"ask_ends_at": string | null,"ask_starts_at": string | null,"base_only": boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"created_at": string,"ends_at": string,"extras": NonNullable<Json>,"hold_until": string | null,"id": string,"knots_charge": number,"knots_heavy": number,"knots_some": number,"note": string,"pet_age": string,"pet_breed": string,"pet_gender": string,"pet_kind": string,"pet_name": string,"price_big": number,"price_xl": number,"seen_knots": string | null,"seen_size": string | null,"service_name": string,"shop_due": number,"shop_paid": string | null,"shop_paid_at": string | null,"size": string,"size_charge": number,"starts_at": string,"status": string,"told_at": string | null
+                    "answered_at": string | null,"answers": NonNullable<Json>,"ask_busy_until": string | null,"ask_ends_at": string | null,"ask_starts_at": string | null,"base_only": boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"cancel_reason": string,"card": string,"created_at": string,"discount": number,"ends_at": string,"extras": NonNullable<Json>,"hold_until": string | null,"id": string,"knots_charge": number,"knots_heavy": number,"knots_some": number,"note": string,"pet_age": string,"pet_breed": string,"pet_gender": string,"pet_id": string | null,"pet_kind": string,"pet_name": string,"photo": string,"price_big": number,"price_xl": number,"refund_asked_at": string | null,"refunded_at": string | null,"seen_knots": string | null,"seen_size": string | null,"service_name": string,"shop_due": number,"shop_paid": string | null,"shop_paid_at": string | null,"size": string,"size_charge": number,"starts_at": string,"status": string,"told_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"created_at"?: string,"ends_at": string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"price_big"?: number,"price_xl"?: number,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name": string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size": string,"size_charge"?: number,"starts_at": string,"status": string,"told_at"?: string | null
+                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price": number,"booking_id": string,"branch_id": string,"busy_until": string,"cancel_reason"?: string,"card"?: string,"created_at"?: string,"discount"?: number,"ends_at": string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_id"?: string | null,"pet_kind"?: string,"pet_name"?: string,"photo"?: string,"price_big"?: number,"price_xl"?: number,"refund_asked_at"?: string | null,"refunded_at"?: string | null,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name": string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size": string,"size_charge"?: number,"starts_at": string,"status": string,"told_at"?: string | null
                   }
                   Update: {
-                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price"?: number,"booking_id"?: string,"branch_id"?: string,"busy_until"?: string,"created_at"?: string,"ends_at"?: string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_kind"?: string,"pet_name"?: string,"price_big"?: number,"price_xl"?: number,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name"?: string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size"?: string,"size_charge"?: number,"starts_at"?: string,"status"?: string,"told_at"?: string | null
+                    "answered_at"?: string | null,"answers"?: NonNullable<Json>,"ask_busy_until"?: string | null,"ask_ends_at"?: string | null,"ask_starts_at"?: string | null,"base_only"?: boolean,"base_price"?: number,"booking_id"?: string,"branch_id"?: string,"busy_until"?: string,"cancel_reason"?: string,"card"?: string,"created_at"?: string,"discount"?: number,"ends_at"?: string,"extras"?: NonNullable<Json>,"hold_until"?: string | null,"id"?: string,"knots_charge"?: number,"knots_heavy"?: number,"knots_some"?: number,"note"?: string,"pet_age"?: string,"pet_breed"?: string,"pet_gender"?: string,"pet_id"?: string | null,"pet_kind"?: string,"pet_name"?: string,"photo"?: string,"price_big"?: number,"price_xl"?: number,"refund_asked_at"?: string | null,"refunded_at"?: string | null,"seen_knots"?: string | null,"seen_size"?: string | null,"service_name"?: string,"shop_due"?: number,"shop_paid"?: string | null,"shop_paid_at"?: string | null,"size"?: string,"size_charge"?: number,"starts_at"?: string,"status"?: string,"told_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -248,6 +372,12 @@ isOneToOne: false
       columns: ["branch_id"]
 isOneToOne: false
       referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "visits_pet_id_fkey"
+      columns: ["pet_id"]
+isOneToOne: false
+      referencedRelation: "pets"
       referencedColumns: ["id"]
     }
                   ]
@@ -263,6 +393,48 @@ isOneToOne: false
 "add_pet":
 { Args: { "p_extras": (string)[],"p_service": string,"p_size": string,"p_start": string,"p_token": string }; Returns: undefined
                            },
+"admin_add_branch":
+{ Args: { "p_address": string,"p_name": string,"p_phone": string,"p_shop": string }; Returns: string
+                           },
+"admin_add_shop":
+{ Args: { "p_branch": string,"p_email": string,"p_name": string,"p_owner": string,"p_user": string }; Returns: string
+                           },
+"admin_add_user":
+{ Args: { "p_branch"?: string,"p_name": string,"p_role": string,"p_shop": string,"p_user": string }; Returns: undefined
+                           },
+"admin_answer":
+{ Args: { "p_id": string,"p_words": string }; Returns: undefined
+                           },
+"admin_default_plan":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_inbox":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_record_payment":
+{ Args: { "p_amount": number,"p_due": string,"p_how": string,"p_shop": string }; Returns: undefined
+                           },
+"admin_remove_user":
+{ Args: { "p_shop": string,"p_user": string }; Returns: boolean
+                           },
+"admin_save_client":
+{ Args: { "p_client": Json,"p_shop": string }; Returns: undefined
+                           },
+"admin_save_default_plan":
+{ Args: { "p_plan": Json }; Returns: undefined
+                           },
+"admin_save_plan":
+{ Args: { "p_plan": Json,"p_shop": string }; Returns: undefined
+                           },
+"admin_set_paused":
+{ Args: { "p_paused": boolean,"p_reason"?: string,"p_shop": string }; Returns: undefined
+                           },
+"admin_shops":
+{ Args: { "p_shop"?: string }; Returns: Json
+                           },
+"admin_thread":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "after_no":
 { Args: { "p_do": string,"p_visit": string }; Returns: undefined
                            },
@@ -272,11 +444,17 @@ isOneToOne: false
 "answer_move":
 { Args: { "p_visit": string,"p_yes": boolean }; Returns: undefined
                            },
+"ask_refund":
+{ Args: { "p_token": string,"p_visit": string }; Returns: undefined
+                           },
 "cancel_visit":
-{ Args: { "p_visit": string }; Returns: undefined
+{ Args: { "p_reason"?: string,"p_visit": string }; Returns: undefined
                            },
 "check_in":
 { Args: { "p_knots": string,"p_size": string,"p_visit": string,"p_yes": boolean }; Returns: undefined
+                           },
+"choose_pet":
+{ Args: { "p_pet"?: string,"p_visit": string }; Returns: string
                            },
 "claim_emails":
 { Args: { "p_booking"?: string }; Returns: {
@@ -345,22 +523,55 @@ isOneToOne: false
 "finish_visit":
 { Args: { "p_email": boolean,"p_note": string,"p_visit": string }; Returns: boolean
                            },
+"fix_pet":
+{ Args: { "p_data": Json,"p_pet": string }; Returns: undefined
+                           },
 "hold_time":
 { Args: { "p_branch": string,"p_extras": (string)[],"p_service": string,"p_size": string,"p_start": string }; Returns: string
+                           },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "login_of":
 { Args: { "p_email": string }; Returns: {
               "taken": boolean,"user_id": string
             }[]
                            },
+"messages_waiting":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"my_messages":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_notes":
+{ Args: { "p_limit": number }; Returns: Json
+                           },
+"my_plan":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"pet_history":
+{ Args: { "p_pet": string }; Returns: Json
+                           },
+"pet_matches":
+{ Args: { "p_visit": string }; Returns: Json
+                           },
 "queue_reminders":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"read_notes":
+{ Args: { "p_note"?: string }; Returns: undefined
+                           },
+"refund_sent":
+{ Args: { "p_visit": string }; Returns: undefined
                            },
 "release_hold":
 { Args: { "p_token": string }; Returns: undefined
                            },
 "remove_staff":
 { Args: { "p_shop": string,"p_user": string }; Returns: undefined
+                           },
+"request_demo":
+{ Args: { "p_data": Json }; Returns: undefined
                            },
 "save_branch":
 { Args: { "p_branch": string,"p_data": Json }; Returns: number
@@ -374,6 +585,12 @@ isOneToOne: false
 "save_form":
 { Args: { "p_data": Json,"p_shop": string }; Returns: undefined
                            },
+"save_pet_picture":
+{ Args: { "p_path": string,"p_token": string,"p_visit": string,"p_what": string }; Returns: undefined
+                           },
+"save_promo":
+{ Args: { "p_data": Json,"p_id"?: string,"p_shop": string }; Returns: undefined
+                           },
 "save_rules":
 { Args: { "p_branch": string,"p_data": Json }; Returns: undefined
                            },
@@ -383,11 +600,17 @@ isOneToOne: false
 "save_staff":
 { Args: { "p_branch": string,"p_can": (string)[],"p_name": string,"p_shop": string,"p_user": string }; Returns: undefined
                            },
+"send_message":
+{ Args: { "p_words": string }; Returns: undefined
+                           },
 "set_visit_status":
 { Args: { "p_status": string,"p_visit": string }; Returns: undefined
                            },
 "shop_paid":
 { Args: { "p_how": string,"p_visit": string }; Returns: undefined
+                           },
+"split_pet":
+{ Args: { "p_visit": string }; Returns: string
                            },
 "staff_list":
 { Args: { "p_shop": string }; Returns: {
@@ -402,6 +625,12 @@ isOneToOne: false
                            },
 "staff_times":
 { Args: { "p_day": string,"p_extras": (string)[],"p_service": string,"p_size": string }; Returns: string[]
+                           },
+"unused_pictures":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"use_promo":
+{ Args: { "p_code": string,"p_token": string }; Returns: string
                            }
           }
           Enums: {
@@ -519,7 +748,11 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
           Enums: {
             
           }

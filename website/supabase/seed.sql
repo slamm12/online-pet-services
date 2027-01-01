@@ -44,3 +44,15 @@ from public.branches b;
 -- The same colors as in the demo.
 update public.shops set button_color = '#17594a' where code = 'HP';
 update public.shops set button_color = '#7a3b12' where code = 'FC';
+
+-- Made-up client details for the administrator's pages.
+update private.clients c set owner_name = x.owner, mobile = x.mobile, email = x.email, best_time = x.best_time, second_name = x.second, second_mobile = x.second_mobile,
+  facebook = x.facebook, client_since = private.today() - x.days, about = x.about
+from (values
+  ('00000000-0000-4000-8000-000000000001'::uuid, 'Sample Owner 1', '0900 000 0401', 'owner1@example.com', 'After 2 PM', 'Sample Partner 1', '0900 000 0411', 'facebook.com/happy-paws-sample', 36,
+   'Two branches. Sample Owner 1 decides on prices, and Sample Partner 1 runs Cebu. Wants text messages when we have them.'),
+  ('00000000-0000-4000-8000-000000000002'::uuid, 'Sample Owner 3', '0900 000 0403', 'owner3@example.com', 'Mornings', '', '', 'facebook.com/fluff-corner-sample', 40,
+   'Paying late. Call before sending an email.')
+) x(id, owner, mobile, email, best_time, second, second_mobile, facebook, days, about) where c.shop_id = x.id;
+update private.plans p set in_trial = false, started_on = private.today() - 36, due_on = private.today() + 12, extra_branches = 1 where p.shop_id = '00000000-0000-4000-8000-000000000001';
+update private.plans p set in_trial = false, started_on = private.today() - 40, due_on = private.today() - 9, paused_reason = 'Payment is late' where p.shop_id = '00000000-0000-4000-8000-000000000002';

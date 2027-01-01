@@ -443,3 +443,187 @@ test("owner pages: each staff login sees and does only what the owner allows", a
   for (const db of [visitor, owner]) expect((await db.from("invites").select("user_id")).error?.code).toBe("42501");
   expect((await owner.rpc("login_of", { p_email: "ana@example.com" })).error?.code).toBe("42501");
 });
+
+test("pet history: the same pet is found again, doubts are asked, and other shops see nothing", async () => {
+  const [shop, other] = [await makeShop("phis", 3), await makeShop("qoth", 3)];
+  const [owner, staff, stranger] = [await person("owner", shop, null), await person("staff", shop, shop.branch), await person("owner", other, null)];
+  const visitOf = async (booking: string) => (await server.from("visits").select().eq("booking_id", booking).single().throwOnError()).data!;
+  const online = async (time: string, pet: object = {}) => {
+    const token = (await hold(shop, at(time)).throwOnError()).data!;
+    await server.rpc("save_details", { p_token: token, p_name: "Ana", p_email: "ana@example.com", p_mobile: "0917 000 2222", p_pet_name: "Choco", p_pet_kind: "Dog", p_pet_breed: "Shih Tzu", p_pet_gender: "Male", p_pet_age: "3", p_answers: [], ...pet }).throwOnError();
+    await server.rpc("agree_to_pay", { p_token: token }).throwOnError();
+    const booking = (await server.from("bookings").select().eq("token", token).single().throwOnError()).data!;
+    await server.from("payments").insert({ booking_id: booking.id, provider: "test", provider_ref: token, amount: booking.amount }).throwOnError();
+    await pay(token, booking.amount).throwOnError();
+    return visitOf(booking.id);
+  };
+  const first = await online("09:00");
+  const again = await online("10:00", { p_pet_name: " choco " });
+  const doubt = await online("11:00", { p_pet_breed: "Poodle" });
+  expect(first.pet_id).toBeTruthy();
+  expect(again.pet_id).toBe(first.pet_id);
+  expect(doubt.pet_id).toBe(null);
+  // A phone booking has no breed, and the same number is enough.
+  await owner.rpc("add_booking", { p_service: shop.service, p_extras: [], p_size: "small", p_start: at("13:00"), p_source: "phone", p_name: "Ana", p_email: "", p_mobile: "+639170002222", p_pet_name: "Choco", p_pet_kind: "Dog" }).throwOnError();
+  expect((await server.from("visits").select("id").eq("pet_id", first.pet_id!)).data).toHaveLength(3);
+
+  await server.from("members").update({ can: [] }).eq("user_id", (await staff.auth.getUser()).data.user!.id).throwOnError();
+  const matches = async (db: typeof owner) => (await db.rpc("pet_matches", { p_visit: doubt.id }).throwOnError()).data as Record<string, unknown>[];
+  expect(await matches(owner)).toMatchObject([{ id: first.pet_id, email: "ana@example.com", same_email: true, same_name: true, same_breed: false, same_gender: true }]);
+  expect(await matches(staff)).toMatchObject([{ email: null, mobile: null }]);
+  const history = async (db: typeof owner) => (await db.rpc("pet_history", { p_pet: first.pet_id! })) as { data: { visits: { price: number | null }[]; changes: unknown[]; email: string } | null; error: { message: string } | null };
+  expect((await history(staff)).data).toMatchObject({ email: "", changes: [], visits: [{ price: null }, { price: null }, { price: null }] });
+  const fixed = { name: "Choco", breed: "Poodle", gender: "Male", age: "4", customer_name: "Ana", email: "ana@example.com", mobile: "0917" };
+  for (const call of [staff.rpc("choose_pet", { p_visit: doubt.id }), staff.rpc("split_pet", { p_visit: first.id }), staff.rpc("fix_pet", { p_pet: first.pet_id!, p_data: fixed })]) expect((await call).error?.message).toBe("not_allowed");
+  for (const call of [stranger.rpc("pet_matches", { p_visit: doubt.id }), stranger.rpc("choose_pet", { p_visit: doubt.id }), stranger.rpc("split_pet", { p_visit: first.id }), stranger.rpc("fix_pet", { p_pet: first.pet_id!, p_data: fixed }), stranger.rpc("pet_history", { p_pet: first.pet_id! })])
+    expect((await call).error?.message).toBe("not_found");
+  for (const db of [owner, visitor]) for (const table of ["pets", "pet_changes", "notes", "note_reads"] as const) expect((await db.from(table).select("*")).error?.code).toBe("42501");
+  // Another shop's pet cannot be chosen.
+  expect((await owner.rpc("choose_pet", { p_visit: doubt.id, p_pet: shop.shop })).error?.message).toBe("bad_choice");
+
+  expect((await owner.rpc("choose_pet", { p_visit: doubt.id, p_pet: first.pet_id! }).throwOnError()).data).toBe(first.pet_id);
+  expect((await history(owner)).data!.visits).toHaveLength(4);
+  const moved = (await owner.rpc("split_pet", { p_visit: doubt.id }).throwOnError()).data!;
+  expect(moved).not.toBe(first.pet_id);
+  await owner.rpc("fix_pet", { p_pet: first.pet_id!, p_data: fixed }).throwOnError();
+  expect((await history(owner)).data).toMatchObject({ breed: "Poodle", age: "4", visits: [{ price: 700 }, { price: 700 }, { price: 700 }] });
+  expect((await history(owner)).data!.changes).toHaveLength(3);
+  expect((await owner.rpc("earlier_visits", { p_visits: [again.id] })).data).toEqual([]);
+  await server.from("visits").update({ status: "done" }).eq("id", first.id).throwOnError();
+  expect((await owner.rpc("earlier_visits", { p_visits: [again.id] })).data).toMatchObject([{ earlier: first.id }]);
+  // The customer list links to both records.
+  expect((await owner.rpc("customer_list").throwOnError()).data).toMatchObject([{ records: [{ name: "Choco" }, { name: "Choco" }] }]);
+});
+
+test("promo codes: only the owner makes them, the dates count, and the price is right", async () => {
+  const shop = await makeShop("rpro", 4);
+  const [owner, staff, stranger] = [await person("owner", shop, null), await person("staff", shop, shop.branch), await person("owner", other, null)];
+  const today = dayKey();
+  const make = (db: typeof owner, code: string, more: object = {}) => db.rpc("save_promo", { p_shop: shop.shop, p_data: { code, percent: 10, start_date: today, end_date: today, ...more } });
+  for (const db of [staff, stranger]) expect((await make(db, "HACK")).error?.message).toBe("not_found");
+  expect((await make(server, "HACK")).error?.code).toBe("42501");
+  await make(owner, "ten").throwOnError();
+  await make(owner, "FIFTY", { percent: null, amount: 50 }).throwOnError();
+  await make(owner, "LATER", { start_date: addDays(today, 2), end_date: addDays(today, 3) }).throwOnError();
+  await make(owner, "OLD", { start_date: addDays(today, -3), end_date: addDays(today, -1) }).throwOnError();
+  await make(owner, "OFF").throwOnError();
+  const promos = (await owner.from("promos").select().order("code").throwOnError()).data!;
+  expect(promos.map((one) => one.code)).toEqual(["FIFTY", "LATER", "OFF", "OLD", "TEN"]);
+  expect((await staff.from("promos").select()).data).toEqual([]);
+  expect((await owner.from("promos").update({ percent: 99 }).eq("code", "TEN")).error?.code).toBe("42501");
+  await owner.rpc("save_promo", { p_shop: shop.shop, p_id: promos[2].id, p_data: { percent: 10, start_date: today, end_date: today, active: false } }).throwOnError();
+  expect((await make(owner, "Ten")).error?.message).toBe("promo_exists");
+  expect((await make(owner, "BIG", { percent: null, amount: 700 })).error?.message).toBe("promo_too_much");
+  expect((await make(owner, "BACK", { end_date: addDays(today, -1) })).error?.message).toBe("promo_dates");
+  for (const wrong of [{ percent: 100 }, { percent: 0 }, { percent: null }, { amount: 10 }]) expect((await make(owner, "WRONG", wrong)).error).toBeTruthy();
+
+  const token = (await hold(shop, at("09:00"), "small", [shop.extra]).throwOnError()).data!;
+  await server.rpc("add_pet", { p_token: token, p_service: shop.service, p_extras: [], p_size: "small", p_start: at("10:00") }).throwOnError();
+  const use = async (code: string) => (await server.rpc("use_promo", { p_token: token, p_code: code }).throwOnError()).data;
+  const now = async () => {
+    const { data } = await server.from("bookings").select("amount, promo_code, visits(discount)").eq("token", token).order("created_at", { referencedTable: "visits" }).single().throwOnError();
+    return [data!.amount, data!.promo_code, data!.visits.map((visit) => visit.discount)];
+  };
+  expect([await use("nope"), await use("old"), await use("off"), await use("later")]).toEqual(["unknown", "ended", "off", addDays(today, 2)]);
+  expect(await now()).toEqual([1600, "", [0, 0]]);
+  expect(await use(" ten ")).toBe("added");
+  expect(await now()).toEqual([1440, "TEN", [90, 70]]);
+  // A fixed amount comes off once. One more pet keeps the code, and removing the first one moves it.
+  expect(await use("fifty")).toBe("added");
+  expect(await now()).toEqual([1550, "FIFTY", [50, 0]]);
+  await server.rpc("add_pet", { p_token: token, p_service: shop.service, p_extras: [], p_size: "small", p_start: at("11:00") }).throwOnError();
+  expect(await now()).toEqual([2250, "FIFTY", [50, 0, 0]]);
+  const ids = (await server.from("bookings").select("visits(id)").eq("token", token).order("created_at", { referencedTable: "visits" }).single().throwOnError()).data!.visits.map((visit) => visit.id);
+  await server.rpc("drop_pet", { p_token: token, p_visit: ids[0] }).throwOnError();
+  expect(await now()).toEqual([1350, "FIFTY", [50, 0]]);
+  expect(await use("")).toBe("removed");
+  expect(await now()).toEqual([1400, "", [0, 0]]);
+  await use("ten");
+  for (const visit of ids.slice(1)) await server.rpc("save_details", { p_token: token, p_visit: visit, p_name: "Ana", p_email: "a@example.com", p_mobile: "0900", p_pet_name: visit.slice(0, 5), p_pet_kind: "Dog", p_pet_breed: "", p_pet_gender: "", p_pet_age: "", p_answers: [] }).throwOnError();
+  await server.rpc("agree_to_pay", { p_token: token }).throwOnError();
+  expect((await server.rpc("use_promo", { p_token: token, p_code: "fifty" })).error?.message).toBe("already_paying");
+  for (const db of [visitor, owner]) expect((await db.rpc("use_promo", { p_token: token, p_code: "ten" })).error?.code).toBe("42501");
+  // Income counts what was paid.
+  const booking = (await server.from("bookings").select("id").eq("token", token).single().throwOnError()).data!;
+  await server.from("payments").insert({ booking_id: booking.id, provider: "test", provider_ref: token, amount: 1260 }).throwOnError();
+  await pay(token, 1260).throwOnError();
+  expect((await owner.rpc("day_visits", { p_day: DAY }).throwOnError()).data!.map((one) => one.income)).toEqual([630, 630]);
+  expect((await owner.rpc("find_visits", { p_shop: shop.shop, p_filter: {} }).throwOnError()).data).toMatchObject({ rows: [{ discount: 70, promo: "TEN" }, { discount: 70, promo: "TEN" }] });
+});
+
+test("the bell, cancelling with a reason, a free new time and refunds", async () => {
+  const shop = await makeShop("sbel", 2);
+  const [owner, staff, stranger] = [await person("owner", shop, null), await person("staff", shop, shop.branch), await person("owner", other, null)];
+  const user = (await staff.auth.getUser()).data.user!.id;
+  const notes = async (db: typeof owner) => (await db.rpc("my_notes", { p_limit: 20 }).throwOnError()).data as { unread: number; rows: { id: string; kind: string; unread: boolean }[] };
+  const kinds = async (db: typeof owner) => { const { unread, rows } = await notes(db); return [unread, ...rows.map((row) => row.kind)]; };
+  const book = async (time: string) => {
+    const token = (await hold(shop, at(time)).throwOnError()).data!;
+    const booking = await toPayment(token);
+    await pay(token, booking.amount).throwOnError();
+    return { token, booking: booking.id, visit: (await server.from("visits").select("id").eq("booking_id", booking.id).single().throwOnError()).data!.id };
+  };
+  const one = await book("09:00");
+  const two = await book("10:00");
+  await server.from("members").update({ can: [] }).eq("user_id", user).throwOnError();
+  expect([await kinds(owner), await kinds(staff), await kinds(stranger)]).toEqual([[2, "booking", "booking"], [2, "booking", "booking"], [0]]);
+  // Each login has its own marks.
+  await owner.rpc("read_notes", { p_note: (await notes(owner)).rows[0].id }).throwOnError();
+  await stranger.rpc("read_notes").throwOnError();
+  expect([(await notes(owner)).unread, (await notes(staff)).unread]).toEqual([1, 2]);
+  await owner.rpc("read_notes").throwOnError();
+  expect((await notes(owner)).unread).toBe(0);
+
+  // What someone at the shop did is not new to them, and staff without "manage" do not see it.
+  await owner.rpc("cancel_visit", { p_visit: one.visit, p_reason: "Typhoon" }).throwOnError();
+  await owner.rpc("cancel_visit", { p_visit: two.visit }).throwOnError();
+  expect([await kinds(owner), (await kinds(staff)).length]).toEqual([[0, "cancel", "cancel", "booking", "booking"], 3]);
+  expect((await server.from("visits").select("status, cancel_reason").eq("id", one.visit).single()).data).toEqual({ status: "cancelled", cancel_reason: "Typhoon" });
+  // A new time without asking the shop, even when it wants to be asked.
+  await server.from("branches").update({ moves: "approve" }).eq("id", shop.branch).throwOnError();
+  expect((await server.rpc("customer_move_times", { p_token: one.token, p_visit: one.visit }).throwOnError()).data!.length).toBeGreaterThan(5);
+  expect((await server.rpc("customer_move", { p_token: one.token, p_visit: one.visit, p_start: at("15:00") }).throwOnError()).data).toBe("moved");
+  expect((await server.from("visits").select("status, cancel_reason").eq("id", one.visit).single()).data).toEqual({ status: "booked", cancel_reason: "" });
+  expect((await kinds(owner)).slice(0, 2)).toEqual([1, "moved"]);
+  // A request is new until it is answered.
+  await server.rpc("customer_move", { p_token: one.token, p_visit: one.visit, p_start: at("16:00") }).throwOnError();
+  expect((await kinds(owner)).slice(0, 2)).toEqual([2, "request"]);
+  await server.rpc("save_pet_picture", { p_token: one.token, p_visit: one.visit, p_what: "photo", p_path: "" }).then(({ error }) => expect(error?.message).toBe("hold_ended"));
+  await owner.rpc("answer_move", { p_visit: one.visit, p_yes: false }).throwOnError();
+  expect((await notes(owner)).unread).toBe(1);
+
+  // A refund instead: asked once, then no new time, and sent once.
+  expect((await server.rpc("ask_refund", { p_token: one.token, p_visit: one.visit })).error?.message).toBe("bad_choice");
+  await server.rpc("ask_refund", { p_token: two.token, p_visit: two.visit }).throwOnError();
+  for (const call of [server.rpc("ask_refund", { p_token: two.token, p_visit: two.visit }), server.rpc("customer_move", { p_token: two.token, p_visit: two.visit, p_start: at("11:00") })]) expect((await call).error?.message).toBe("not_found");
+  expect((await staff.rpc("refund_sent", { p_visit: two.visit })).error?.message).toBe("not_allowed");
+  expect((await stranger.rpc("refund_sent", { p_visit: two.visit })).error?.message).toBe("not_found");
+  await owner.rpc("refund_sent", { p_visit: two.visit }).throwOnError();
+  for (const call of [owner.rpc("refund_sent", { p_visit: two.visit }), owner.rpc("staff_move", { p_visit: two.visit, p_start: at("11:00") })]) expect((await call).error?.message).toBe("bad_choice");
+  const emails = (await server.from("emails").select("kind").eq("booking_id", two.booking).order("created_at").throwOnError()).data!.map((email) => email.kind);
+  expect(emails.sort()).toEqual(["booked", "cancelled", "refunded", "shop_new", "shop_refund"]);
+});
+
+test("pet photos and vaccine cards are private, and unused ones are found", async () => {
+  const shop = await makeShop("tpic", 1);
+  const owner = await person("owner", shop, null);
+  const token = (await hold(shop, at("09:00")).throwOnError()).data!;
+  const visit = (await server.from("bookings").select("visits(id)").eq("token", token).single().throwOnError()).data!.visits[0].id;
+  const path = `${shop.shop}/${crypto.randomUUID()}.jpg`;
+  const save = (p_path: string, p_what = "card") => server.rpc("save_pet_picture", { p_token: token, p_visit: visit, p_what, p_path });
+  await server.storage.from("pet-photos").upload(path, new Uint8Array([255, 216, 255]), { contentType: "image/jpeg" });
+  await save(path).throwOnError();
+  for (const wrong of [`${other.shop}/${crypto.randomUUID()}.jpg`, "x.jpg", `${shop.shop}/../x.jpg`]) expect((await save(wrong)).error?.message).toBe("bad_choice");
+  expect((await save(path, "note")).error?.message).toBe("bad_choice");
+  // Nobody reaches the file without the website's server, not even the owner.
+  for (const db of [owner, visitor]) {
+    expect((await db.storage.from("pet-photos").download(path)).error).toBeTruthy();
+    expect((await db.storage.from("pet-photos").createSignedUrl(path, 60)).error).toBeTruthy();
+    expect((await db.storage.from("pet-photos").list(shop.shop)).data ?? []).toEqual([]);
+    expect((await db.storage.from("pet-photos").upload(`${shop.shop}/${crypto.randomUUID()}.jpg`, new Uint8Array([255, 216, 255]), { contentType: "image/jpeg" })).error).toBeTruthy();
+    expect((await db.rpc("unused_pictures")).error?.code).toBe("42501");
+  }
+  expect((await fetch(`${local.API_URL}/storage/v1/object/public/pet-photos/${path}`)).ok).toBe(false);
+  expect((await server.storage.from("pet-photos").download(path)).data?.size).toBe(3);
+  expect((await server.rpc("unused_pictures").throwOnError()).data).not.toContain(path);
+});
