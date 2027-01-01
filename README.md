@@ -2,7 +2,7 @@
 
 A booking website for pet groomers in the Philippines. Each grooming shop subscribes and gets its own booking link. Customers pick a service and time, pay the base price with QR Ph, and the booking lands on the shop's calendar.
 
-The project is in the design stage. There is no working payment or server yet.
+The first working website is being built in [`website/`](website). Payments are still a placeholder.
 
 ## What is here
 
@@ -13,6 +13,7 @@ The project is in the design stage. There is no working payment or server yet.
 | `wireframes/gen.py` | Source of the wireframes |
 | `wireframes/wording.md` | Old and new wording for the text on the screens |
 | [`docs/`](docs) | Planning documents |
+| [`website/`](website) | The real website, with its own README |
 
 ## Planning documents
 

@@ -1,0 +1,104 @@
+import { env } from "cloudflare:workers";
+import { serviceText, shopTitle, timeText, whenText, peso, dayKey } from "../lib/format";
+import { must, serverDb } from "./db";
+
+export type Message = { to: string; subject: string; text: string; link?: { label: string; url: string } };
+
+const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+function html({ text, link }: Message) {
+  const body = text.split("\n\n").map((part) => `<p>${escape(part).replaceAll("\n", "<br>")}</p>`).join("");
+  return body + (link ? `<p><a href="${escape(link.url)}">${escape(link.label)}</a></p>` : "");
+}
+
+/** Sends one email through Resend. The key stops Resend from sending the same email twice. */
+export async function sendEmail(message: Message, key: string) {
+  if (!env.RESEND_API_KEY) {
+    if (!env.APP_URL.startsWith("http://localhost")) throw new Error("RESEND_API_KEY is not set");
+    // On a developer's own computer, show the email instead of sending it.
+    console.log(`EMAIL (not sent) to ${message.to}: ${message.subject}\n${message.text}\n${message.link?.url ?? ""}`);
+    return;
+  }
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": key },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM,
+      to: [message.to],
+      subject: message.subject.replace(/\s+/g, " "),
+      text: message.text + (message.link ? `\n\n${message.link.label}: ${message.link.url}` : ""),
+      html: html(message),
+    }),
+  });
+  if (!response.ok) throw new Error(`Resend answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
+}
+
+async function bookingForEmail(id: string) {
+  return must(
+    await serverDb()
+      .from("bookings")
+      .select("token, reference, source, customer_name, customer_mobile, amount, visits(id, starts_at, service_name, extras, pet_name), branches(id, name, address, phone, email_message, shops(name, branches(count)))")
+      .eq("id", id)
+      .single(),
+  );
+}
+type Booking = Awaited<ReturnType<typeof bookingForEmail>>;
+
+export function writeEmail(kind: string, to: string, booking: Booking, visitId: string | null): Message {
+  const branch = booking.branches;
+  const title = shopTitle({ name: branch.shops.name, branches: branch.shops.branches[0].count }, branch);
+  const visits = booking.visits.filter((visit) => !visitId || visit.id === visitId);
+  const first = visits[0];
+  const what = visits.map((visit) => `${visit.pet_name}, ${serviceText(visit)}\n${whenText(visit.starts_at)}`).join("\n\n");
+  const where = [title, branch.address, branch.phone].filter(Boolean).join("\n");
+  const note = branch.email_message ? `\n\nFrom the shop: ${branch.email_message}` : "";
+  const link = { label: "See your booking", url: `${env.APP_URL}/booking/${booking.token}` };
+
+  switch (kind) {
+    case "booked":
+      return {
+        to, link, subject: `You are booked, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nYou are booked. Your reference number is ${booking.reference}. Tell us this number when you arrive.\n\n${what}\n\n${where}\n\n${
+          booking.source === "online" ? `Paid ${peso(booking.amount)}.` : "You will pay at the shop."
+        } Additional charges could be added for your pet's size and coat. We will ask for your OK before we start.${note}\n\nNeed to reschedule? Please call the shop.`,
+      };
+    case "shop_new":
+      return {
+        to, subject: `New paid booking, ${booking.reference}`, link: { label: "Open the calendar", url: `${env.APP_URL}/calendar/${branch.id}?day=${dayKey(first.starts_at)}` },
+        text: `${title}\n\n${what}\n\nCustomer: ${booking.customer_name}, ${booking.customer_mobile}\nPaid online: ${peso(booking.amount)}`,
+      };
+    case "late":
+      return {
+        to, link, subject: `Your payment arrived late, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nYour payment of ${peso(booking.amount)} arrived after your time was given to someone else. Your money is safe.\n\nPlease call the shop to choose a new time or get a full refund. Tell them your reference number: ${booking.reference}.\n\n${where}`,
+      };
+    case "cancelled":
+      return {
+        to, link, subject: `The shop cancelled your visit, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nWe are sorry. The shop had to cancel this visit:\n\n${what}\n\n${
+          booking.source === "online" ? "You can choose a new time or get a full refund. Please call the shop." : "Please call the shop to choose a new time."
+        }\n\n${where}`,
+      };
+    case "reminder":
+      return {
+        to, link, subject: `See you at ${timeText(first.starts_at)} today`,
+        text: `Hi ${booking.customer_name},\n\n${first.pet_name}'s visit is in about 1 hour.\n\n${what}\n\n${where}\n\nReference number ${booking.reference}. Tell us this number when you arrive.${note}\n\nRunning late or cannot make it? Please call the shop.`,
+      };
+  }
+  throw new Error(`Unknown email: ${kind}`);
+}
+
+/** Sends the waiting emails: one booking's right after it is made, or all of them from the 5-minute job. */
+export async function sendWaiting(bookingId?: string) {
+  const db = serverDb();
+  const waiting = must(await db.rpc("claim_emails", bookingId ? { p_booking: bookingId } : {}));
+  for (const email of waiting) {
+    let error: string | null = null;
+    try {
+      await sendEmail(writeEmail(email.kind, email.recipient, await bookingForEmail(email.booking_id), email.visit_id), email.id);
+    } catch (reason) {
+      error = reason instanceof Error ? reason.message : String(reason);
+      console.error(`Email ${email.id} (${email.kind}) was not sent: ${error}`);
+    }
+    must(await db.rpc("email_result", { p_id: email.id, p_error: error as string }));
+  }
+}

@@ -1,0 +1,221 @@
+/**
+ * Checks the booking rules inside the database. Needs the local copy: npm run db:start
+ * Every run makes its own shops, so it can be repeated.
+ */
+import { createClient } from "@supabase/supabase-js";
+import { execFileSync } from "node:child_process";
+import { beforeAll, expect, test } from "vitest";
+import { addDays, atManila, dayKey } from "../app/lib/format";
+import type { Database } from "../app/server/database.types";
+
+const local = Object.fromEntries(
+  execFileSync("npx", ["supabase", "status", "-o", "env"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+    .split("\n").filter((line) => line.includes("=")).map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1).replaceAll('"', "")]),
+);
+const connect = (key: string) => createClient<Database>(local.API_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
+const server = connect(local.SECRET_KEY);
+const visitor = connect(local.PUBLISHABLE_KEY);
+
+const run = Array.from({ length: 6 }, () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]).join("");
+// Ten days from now, so lead time and today's closing hours do not matter.
+const DAY = addDays(dayKey(), 10);
+const at = (time: string, day = DAY) => new Date(atManila(day, time)).toISOString();
+const open = Array.from({ length: 7 }, () => [540, 1020]);
+
+async function makeShop(name: string, capacity: number, more: object = {}) {
+  const code = (name[0] + run.slice(0, 3)).toUpperCase();
+  const shop = await server.from("shops").insert({ name, code }).select().single().throwOnError();
+  const branch = await server.from("branches").insert({ shop_id: shop.data.id, slug: `${name}-${run}`, name, phone: "1", notice_email: "shop@example.com", hours: open, capacity, kg_max: 40, ...more }).select().single().throwOnError();
+  const service = await server.from("services").insert({ branch_id: branch.data.id, name: "Full groom", minutes: 60, price_small: 700, price_big: 900, price_xl: 1200 }).select().single().throwOnError();
+  const extra = await server.from("extras").insert({ branch_id: branch.data.id, name: "Teeth cleaning", price: 200, minutes: 15 }).select().single().throwOnError();
+  return { shop: shop.data.id, branch: branch.data.id, service: service.data.id, extra: extra.data.id };
+}
+type Shop = Awaited<ReturnType<typeof makeShop>>;
+const hold = (shop: Shop, start: string, size = "small", extras: string[] = []) =>
+  server.rpc("hold_time", { p_branch: shop.branch, p_service: shop.service, p_extras: extras, p_size: size, p_start: start });
+const times = async (shop: Shop, minutes = 60, day = DAY) =>
+  (await server.rpc("customer_times", { p_branch: shop.branch, p_minutes: minutes, p_from: day, p_to: day }).throwOnError()).data!.map((time) => new Date(time).toISOString());
+const details = (token: string) =>
+  server.rpc("save_details", { p_token: token, p_name: "Ana", p_email: "Ana@Example.com", p_mobile: "0900", p_pet_name: "Choco", p_pet_kind: "Dog", p_pet_breed: "Shih Tzu", p_pet_gender: "Male", p_pet_age: "3", p_answers: [] });
+/** Goes through every step up to the payment, and returns the payment's reference. */
+async function toPayment(token: string) {
+  await details(token).throwOnError();
+  await server.rpc("agree_to_pay", { p_token: token }).throwOnError();
+  const booking = (await server.from("bookings").select().eq("token", token).single().throwOnError()).data!;
+  await server.from("payments").insert({ booking_id: booking.id, provider: "test", provider_ref: token, amount: booking.amount }).throwOnError();
+  return booking;
+}
+const pay = (token: string, amount: number) => server.rpc("confirm_payment", { p_provider: "test", p_provider_ref: token, p_amount: amount });
+const expire = (booking: string) => server.from("visits").update({ hold_until: new Date(Date.now() - 1000).toISOString() }).eq("booking_id", booking).throwOnError();
+
+let one: Shop, two: Shop, other: Shop;
+beforeAll(async () => {
+  one = await makeShop("aone", 1);
+  two = await makeShop("btwo", 2);
+  other = await makeShop("coth", 1);
+});
+
+test("20 people press the same time at once and only one gets it", async () => {
+  const results = await Promise.all(Array.from({ length: 20 }, () => hold(one, at("09:00"))));
+  expect(results.filter((result) => result.data)).toHaveLength(1);
+  expect(results.filter((result) => result.error?.message === "time_taken")).toHaveLength(19);
+});
+
+test("overlapping times at once: never more pets than the shop can take", async () => {
+  const starts = ["09:00", "09:30", "10:00", "10:30"];
+  const results = await Promise.all(Array.from({ length: 24 }, (_, i) => hold(two, at(starts[i % 4]))));
+  const held = results.flatMap((result, i) => (result.data ? [Date.parse(at(starts[i % 4]))] : []));
+  // 60 minutes of grooming and 15 of clean-up
+  for (const moment of held) expect(held.filter((start) => start <= moment && moment < start + 75 * 6e4).length).toBeLessThanOrEqual(2);
+  expect(held.length).toBeGreaterThanOrEqual(2);
+});
+
+test("the table itself refuses a double booking", async () => {
+  const visit = { branch_id: other.branch, starts_at: at("09:00"), ends_at: at("10:00"), busy_until: at("10:15"), status: "booked", service_name: "x", base_price: 1, size: "small" };
+  const booking = (await server.from("bookings").insert({ branch_id: other.branch, source: "phone" }).select().single().throwOnError()).data!;
+  await server.from("visits").insert({ ...visit, booking_id: booking.id }).throwOnError();
+  const second = await server.from("visits").insert({ ...visit, booking_id: booking.id, starts_at: at("10:00"), ends_at: at("10:30"), busy_until: at("10:30") });
+  expect(second.error?.message).toBe("time_taken");
+});
+
+test("times respect open hours, clean-up, breaks, holidays and how long the visit takes", async () => {
+  const shop = await makeShop("dtim", 1);
+  const all = await times(shop);
+  expect(all[0]).toBe(at("09:00"));
+  expect(all.at(-1)).toBe(at("16:00")); // ends at 5 PM, and clean-up may run past it
+  expect(await times(shop, 120)).not.toContain(at("15:30"));
+
+  await server.from("blocks").insert({ branch_id: shop.branch, starts_at: atManila(DAY, "12:00"), ends_at: atManila(DAY, "13:00"), repeats: "daily" }).throwOnError();
+  const lunch = await times(shop);
+  expect(lunch).toContain(at("11:00"));
+  for (const time of ["11:30", "12:00", "12:30"]) expect(lunch).not.toContain(at(time));
+  expect(lunch).toContain(at("13:00"));
+  expect(await times(shop, 60, addDays(DAY, 3))).not.toContain(at("12:00", addDays(DAY, 3)));
+
+  // A big pet with teeth cleaning: 60 + 15 + 30 minutes, then 15 of clean-up. 9:00 to 11:00.
+  const held = await hold(shop, at("09:00"), "big", [shop.extra]).throwOnError();
+  const after = await times(shop);
+  expect(after).not.toContain(at("10:30"));
+  expect(after).toContain(at("11:00"));
+  const booking = await server.from("bookings").select("amount").eq("token", held.data!).single();
+  expect(booking.data!.amount).toBe(900); // base price and extra only, not the big price
+
+  await server.from("special_days").insert({ branch_id: shop.branch, start_date: addDays(DAY, 1), end_date: addDays(DAY, 1) }).throwOnError();
+  expect(await times(shop, 60, addDays(DAY, 1))).toEqual([]);
+  expect((await hold(shop, at("09:10", addDays(DAY, 2)))).error?.message).toBe("time_taken");
+  expect((await hold(shop, at("09:00", addDays(DAY, 60)))).error?.message).toBe("time_taken");
+});
+
+test("a paid booking is confirmed once, even if the payment message comes many times", async () => {
+  const token = (await hold(one, at("13:00")).throwOnError()).data!;
+  const booking = await toPayment(token);
+  expect((await pay(token, booking.amount - 1)).error?.message).toBe("wrong_amount");
+  const results = await Promise.all(Array.from({ length: 5 }, () => pay(token, booking.amount)));
+  expect(results.map((result) => result.data)).toEqual(Array(5).fill("booked"));
+  const emails = await server.from("emails").select("kind, recipient").eq("booking_id", booking.id).order("kind").throwOnError();
+  expect(emails.data).toEqual([{ kind: "booked", recipient: "ana@example.com" }, { kind: "shop_new", recipient: "shop@example.com" }]);
+});
+
+test("an unpaid time opens again, and a late payment never takes someone else's time", async () => {
+  const shop = await makeShop("elat", 1);
+  const late = (await hold(shop, at("10:00")).throwOnError()).data!;
+  const lateBooking = await toPayment(late);
+  expect(await times(shop)).not.toContain(at("10:00"));
+  await expire(lateBooking.id);
+  expect(await times(shop)).toContain(at("10:00"));
+  const quick = (await hold(shop, at("10:00")).throwOnError()).data!;
+  await toPayment(quick);
+  expect((await pay(late, 700)).data).toBe("late");
+  expect((await pay(quick, 700)).data).toBe("booked");
+
+  // Nobody else took this one, so the late payment still gets it.
+  const free = (await hold(shop, at("14:00")).throwOnError()).data!;
+  await expire((await toPayment(free)).id);
+  expect((await pay(free, 700)).data).toBe("booked");
+});
+
+test("details and agreement are refused after the time ran out", async () => {
+  const token = (await hold(one, at("15:00")).throwOnError()).data!;
+  expect((await server.rpc("agree_to_pay", { p_token: token })).error?.message).toBe("no_details");
+  const booking = await server.from("bookings").select("id").eq("token", token).single();
+  await expire(booking.data!.id);
+  expect((await details(token)).error?.message).toBe("hold_ended");
+});
+
+test("a paused shop takes no online bookings", async () => {
+  const shop = await makeShop("fpau", 1);
+  await server.from("shops").update({ paused: true }).eq("id", shop.shop).throwOnError();
+  expect((await hold(shop, at("09:00"))).error?.message).toBe("shop_paused");
+});
+
+async function person(role: "owner" | "staff", shop: Shop, branch: string | null) {
+  const email = `${role}-${run}-${Math.random().toString(36).slice(2)}@example.com`;
+  const password = crypto.randomUUID();
+  const user = await server.auth.admin.createUser({ email, password, email_confirm: true });
+  await server.from("members").insert({ user_id: user.data.user!.id, shop_id: shop.shop, role, branch_id: branch }).throwOnError();
+  const db = connect(local.PUBLISHABLE_KEY);
+  await db.auth.signInWithPassword({ email, password });
+  return db;
+}
+
+test("visitors can read and run nothing directly", async () => {
+  for (const table of ["shops", "branches", "bookings", "visits", "payments", "emails", "members"] as const)
+    expect((await visitor.from(table).select("*")).error?.code).toBe("42501");
+  expect((await visitor.rpc("customer_times", { p_branch: one.branch, p_minutes: 60, p_from: DAY, p_to: DAY })).error?.code).toBe("42501");
+  expect((await visitor.rpc("confirm_payment", { p_provider: "test", p_provider_ref: "x", p_amount: 1 })).error?.code).toBe("42501");
+  expect((await visitor.rpc("set_visit_status", { p_visit: one.branch, p_status: "done" })).error?.code).toBe("42501");
+});
+
+test("owners see only their own shop, and staff only their own branch", async () => {
+  const second = await server.from("branches").insert({ shop_id: one.shop, slug: `second-${run}`, name: "Second", phone: "1", notice_email: "x@example.com", hours: open }).select().single().throwOnError();
+  const owner = await person("owner", one, null);
+  const staff = await person("staff", one, second.data.id);
+  const stranger = await person("owner", two, null);
+
+  expect((await owner.from("branches").select("id")).data).toHaveLength(2);
+  expect((await staff.from("branches").select("id")).data).toEqual([{ id: second.data.id }]);
+  expect((await owner.from("visits").select("branch_id")).data!.every((visit) => visit.branch_id === one.branch)).toBe(true);
+  expect((await owner.from("visits").select("id")).data!.length).toBeGreaterThan(0);
+  expect((await staff.from("visits").select("id")).data).toEqual([]);
+
+  const visit = (await server.from("visits").select("id").eq("branch_id", one.branch).eq("status", "booked").limit(1).single().throwOnError()).data!.id;
+  const block = { branch_id: one.branch, starts_at: at("16:00"), ends_at: at("17:00") };
+  for (const person of [staff, stranger]) {
+    expect((await person.rpc("cancel_visit", { p_visit: visit })).error?.message).toBe("not_found");
+    expect((await person.rpc("add_booking", { p_service: one.service, p_extras: [], p_size: "small", p_start: at("11:00"), p_source: "phone", p_name: "A", p_email: "", p_mobile: "", p_pet_name: "B", p_pet_kind: "Dog" })).error?.message).toBe("not_found");
+    expect((await person.from("blocks").insert(block)).error?.code).toBe("42501");
+  }
+  // Nobody with a shop login can change bookings around the rules, or see the customers' secret links.
+  expect((await owner.from("visits").update({ status: "done" }).eq("id", visit)).error?.code).toBe("42501");
+  expect((await owner.from("bookings").select("token")).error?.code).toBe("42501");
+  expect((await owner.from("payments").select("id")).error?.code).toBe("42501");
+  expect((await owner.rpc("confirm_payment", { p_provider: "test", p_provider_ref: "x", p_amount: 1 })).error?.code).toBe("42501");
+
+  // A phone booking uses the same places as online ones.
+  const phone = { p_service: one.service, p_extras: [], p_size: "small", p_start: at("15:00"), p_source: "phone", p_name: "Ben", p_email: "", p_mobile: "", p_pet_name: "Max", p_pet_kind: "Dog" };
+  expect((await owner.rpc("add_booking", phone)).data).toMatch(/^[A-Z]{2,4}-\d+$/);
+  expect((await hold(one, at("15:00"))).error?.message).toBe("time_taken");
+  expect((await owner.rpc("add_booking", phone)).error?.message).toBe("time_taken");
+
+  // Cancelling opens the time again.
+  await owner.rpc("cancel_visit", { p_visit: visit }).throwOnError();
+  expect(await times(one)).toContain(at("13:00"));
+});
+
+test("a reminder is queued once, about an hour before, and only for booked visits", async () => {
+  const shop = await makeShop("grem", 5);
+  const make = async (minutes: number, status: string) => {
+    const booking = await server.from("bookings").insert({ branch_id: shop.branch, source: "phone", customer_email: "r@example.com", created_at: new Date(Date.now() - 864e5).toISOString() }).select().single().throwOnError();
+    const time = (more: number) => new Date(Date.now() + (minutes + more) * 6e4).toISOString();
+    await server.from("visits").insert({ booking_id: booking.data.id, branch_id: shop.branch, starts_at: time(0), ends_at: time(30), busy_until: time(30), status, service_name: "x", base_price: 1, size: "small" }).throwOnError();
+    return booking.data.id;
+  };
+  const [soon, later, cancelled] = [await make(55, "booked"), await make(90, "booked"), await make(50, "cancelled")];
+  await server.rpc("queue_reminders").throwOnError();
+  await server.rpc("queue_reminders").throwOnError();
+  const queued = await server.from("emails").select("booking_id").in("booking_id", [soon, later, cancelled]).throwOnError();
+  expect(queued.data).toEqual([{ booking_id: soon }]);
+  // Two jobs at once never send the same email twice.
+  const claims = await Promise.all([1, 2, 3].map(() => server.rpc("claim_emails", { p_booking: soon }).throwOnError()));
+  expect(claims.flatMap((claim) => claim.data)).toHaveLength(1);
+});

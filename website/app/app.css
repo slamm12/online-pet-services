@@ -1,0 +1,15 @@
+/* Plain on purpose: the design comes later. */
+body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 720px; padding: 0 16px 40px; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; }
+fieldset { margin: 0 0 16px; } legend { font-weight: bold; }
+label { display: block; margin: 8px 0; }
+fieldset label { margin: 4px 0; }
+input:not([type="radio"], [type="checkbox"]), select, textarea { display: block; width: 100%; max-width: 400px; box-sizing: border-box; font: inherit; padding: 8px; }
+button { font: inherit; padding: 8px 16px; min-height: 44px; }
+table { border-collapse: collapse; } th, td { text-align: left; padding: 4px 16px 4px 0; vertical-align: top; }
+nav a { margin-right: 16px; }
+.times { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; } .times a { display: inline-block; padding: 6px 0; }
+.test { border: 1px solid; padding: 8px; }
+.pre { white-space: pre-line; }
+[role="alert"] { font-weight: bold; }
+body { overflow-wrap: anywhere; }

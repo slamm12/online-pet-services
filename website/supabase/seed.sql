@@ -1,0 +1,41 @@
+-- Made-up shops for trying the website. These are the same sample shops as in the clickable demo.
+-- Runs on a local copy. To load it into the test project, see README.md. Never load it into the real website.
+
+insert into public.shops (id, name, code, description, questions, paused) values
+  ('00000000-0000-4000-8000-000000000001', 'Happy Paws', 'HP', 'A calm grooming salon for dogs and cats.', '[
+    {"id":"vax","question":"Are your pet''s vaccines up to date?","type":"choice","options":["Yes","No"],"required":true},
+    {"id":"sick","question":"Any health problems or medicine?","type":"text","required":false},
+    {"id":"bite","question":"Has your pet ever bitten someone?","type":"choice","options":["Yes","No"],"required":true},
+    {"id":"touch","question":"Does your pet hate being touched anywhere?","type":"text","required":false},
+    {"id":"last","question":"When was the last grooming?","type":"choice","options":["Recently","Long ago","Never"],"required":false},
+    {"id":"cut","question":"Haircut you want, or anything else","type":"text","required":false}
+  ]', false),
+  ('00000000-0000-4000-8000-000000000002', 'Fluff Corner', 'FC', 'Neighborhood pet grooming.', '[
+    {"id":"bite","question":"Has your pet ever bitten someone?","type":"choice","options":["Yes","No"],"required":true}
+  ]', true);
+
+insert into public.branches (id, shop_id, slug, name, address, phone, notice_email, info, email_message, hours, capacity, kg_max) values
+  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000001', 'happy-paws-makati', 'Makati', '12 Sample Street, Makati', '0900 000 0001', 'makati@example.com',
+   'Parking is behind the shop. Please bring your pet on a leash or in a carrier.', 'Please arrive 10 minutes early.',
+   '[null,[540,1020],[540,1020],[540,1020],[540,1020],[540,1020],[540,1020]]', 1, 40),
+  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000001', 'happy-paws-cebu', 'Cebu', '8 Example Road, Cebu City', '0900 000 0002', 'cebu@example.com',
+   'We are on the second floor, with an elevator.', 'Please arrive 10 minutes early.',
+   '[[600,1140],[600,1140],[600,1140],[600,1140],[600,1140],[600,1140],[600,1140]]', 2, 40),
+  ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000002', 'fluff-corner', 'Davao', '5 Placeholder Lane, Davao City', '0900 000 0004', 'davao@example.com', '', '',
+   '[null,[540,1020],[540,1020],[540,1020],[540,1020],[540,1020],[540,1020]]', 1, 40);
+
+insert into public.services (branch_id, name, description, minutes, price_small, price_big, price_xl, knots_some, knots_heavy, position)
+select b.id, s.* from public.branches b cross join (values
+  ('Bath and dry', 'Shampoo, blow dry and brush.', 45, 400, 550, 700, 100, 250, 1),
+  ('Full groom', 'Bath, haircut, nails and ears.', 60, 700, 900, 1200, 150, 350, 2),
+  ('Nail trim', 'Nails trimmed and filed.', 15, 150, 150, 200, 0, 0, 3)
+) s;
+
+insert into public.extras (branch_id, name, price, minutes, position)
+select b.id, 'Teeth cleaning', 200, 15, 1 from public.branches b;
+
+-- Lunch break, every day.
+insert into public.blocks (branch_id, starts_at, ends_at, repeats, reason)
+select b.id, date_trunc('day', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila' + interval '12 hours',
+  date_trunc('day', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila' + interval '13 hours', 'daily', 'Lunch'
+from public.branches b;
