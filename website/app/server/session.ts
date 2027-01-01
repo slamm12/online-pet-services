@@ -34,4 +34,4 @@ export const requireLogin: MiddlewareFunction<Response> = async ({ request, url,
 };
 
 /** Only pages on this website, so a link cannot send people somewhere else after they log in. */
-export const safeNext = (next: string | null) => (next && /^\/(?![/\\])[^\s\\]*$/.test(next) ? next : "/branches");
+export const safeNext = (next: string | null) => (next && /^\/(?![/\\])[^\s\\]*$/.test(next) ? next : null);

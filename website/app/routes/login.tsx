@@ -13,9 +13,10 @@ export async function action({ request, url }: Route.ActionArgs) {
   const email = text(form, "email");
   const { error } = isEmail(email) ? await db.auth.signInWithPassword({ email, password: String(form.get("password") ?? "") }) : { error: true };
   if (error) return { error: "That email or password is not right." };
+  const next = safeNext(url.searchParams.get("next")) ?? ((await db.rpc("is_admin")).data ? "/admin" : "/branches");
   const headers = new Headers();
   addCookies(headers);
-  return redirect(safeNext(url.searchParams.get("next")), { headers });
+  return redirect(next, { headers });
 }
 
 export default function Login({ loaderData, actionData }: Route.ComponentProps) {

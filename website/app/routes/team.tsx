@@ -1,26 +1,31 @@
 import { useState } from "react";
 import { Form, Link, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/team";
+import { plural } from "../lib/format";
+import { limits } from "../lib/plan";
 import { usePhone } from "../lib/screen";
 import { StaffPage } from "../lib/staff";
 import { Modal } from "../lib/ui";
-import { myShop } from "../server/branch";
+import { myShop, readMyPlan } from "../server/branch";
 import { explain, isEmail, isId, must, serverDb, text } from "../server/db";
 import { sendInvite } from "../server/invites";
-import { signedIn } from "../server/session";
+import { signedIn, type SessionDb } from "../server/session";
+
+/** How many logins the plan has when they are all in use, or null when one more fits. More logins cost more, so the administrator adds them. */
+async function fullPlan(db: SessionDb) {
+  const mine = await readMyPlan(db);
+  return mine && mine.users.length >= limits(mine.plan).logins ? limits(mine.plan).logins : null;
+}
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
   const { shop_id } = await myShop(db, "owner");
-  const [people, branches] = await Promise.all([db.rpc("staff_list", { p_shop: shop_id }), db.from("branches").select("id, name").order("name")]);
-  return { people: must(people), branches: must(branches) };
+  const [people, branches, limit] = await Promise.all([db.rpc("staff_list", { p_shop: shop_id }), db.from("branches").select("id, name").order("name"), fullPlan(db)]);
+  return { people: must(people), branches: must(branches), limit };
 }
 
 const NOT_SENT = "We could not send the email. Press Send again in the list above.";
-const invited = (user: string, email: string) => sendInvite(user).then(
-  () => ({ error: null, sent: email }),
-  (reason) => { console.error(`Invite was not sent: ${reason}`); return { error: NOT_SENT, sent: null }; },
-);
+const invited = async (user: string, email: string) => ((await sendInvite(user)).sent ? { error: null, sent: email } : { error: NOT_SENT, sent: null });
 
 export async function action({ context, request }: Route.ActionArgs) {
   const { db } = context.get(signedIn);
@@ -39,12 +44,14 @@ export async function action({ context, request }: Route.ActionArgs) {
     if (gone.error) console.error(`Login was not deleted: ${gone.error.message}`);
     return { error: null, sent: null };
   }
+  if (await fullPlan(db)) return stop("Your plan has no free login left.");
   const [name, email, branch] = [text(form, "name").slice(0, 80), text(form, "email").toLowerCase(), text(form, "branch")];
   if (!name || !isEmail(email)) return stop("Please fill in the name, and check the email address.");
   if (!isId(branch) || !must(await db.from("branches").select("id").eq("shop_id", shop_id).eq("id", branch)).length) return stop("Please choose a branch.");
   const server = serverDb();
   const found = must(await server.rpc("login_of", { p_email: email }))[0];
-  if (found?.taken) return stop("Someone already uses that email.");
+  const used = found && (found.taken || (await server.auth.admin.getUserById(found.user_id)).data.user?.last_sign_in_at);
+  if (used) return stop("Someone already uses that email.");
   let id = found?.user_id;
   if (!id) {
     const made = await server.auth.admin.createUser({ email, email_confirm: true });
@@ -57,7 +64,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export default function Team({ loaderData, actionData }: Route.ComponentProps) {
-  const { people, branches } = loaderData;
+  const { people, branches, limit } = loaderData;
   const phone = usePhone();
   const busy = useNavigation().state !== "idle";
   const [leaving, setLeaving] = useState<(typeof people)[number] | null>(null);
@@ -73,14 +80,16 @@ export default function Team({ loaderData, actionData }: Route.ComponentProps) {
               <td><div className="row"><Link className="btn alt" to={`/staff/${one.user_id}`}>Permissions</Link>{one.invited && <Again user={one.user_id} />}<button type="button" className="alt" aria-label={`Remove ${one.name}`} onClick={() => setLeaving(one)}>Remove</button></div></td></tr>
           ))}</tbody></table></div>
       )}
-      <Form method="post" className="box stack" style={{ maxWidth: 640 }} key={people.length}>
+      {limit !== null ? (
+        <section className="box stack" style={{ maxWidth: 640 }}><h2>Add a staff member</h2><p>Your plan has {plural(limit, "login")}, and {limit === 1 ? "it is" : "all are"} in use. Remove someone first, or ask us to add a login.</p><div><Link className="btn" to="/messages?about=plan">Message us</Link></div></section>
+      ) : <Form method="post" className="box stack" style={{ maxWidth: 640 }} key={people.length}>
         <h2>Add a staff member</h2>
         <div className="two w"><label className="f">Name<input name="name" required maxLength={80} /></label><label className="f">Email<input name="email" type="email" required maxLength={254} /></label></div>
         <label className="f">Branch<select name="branch">{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label>
         <p>They get an email to choose their own password.</p>
         {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
         <div><button disabled={busy}>Send invite</button></div>
-      </Form>
+      </Form>}
       {actionData?.sent && <p className="soft" role="status">We sent an invite to <strong>{actionData.sent}</strong>.</p>}
       <Modal open={leaving !== null} onClose={() => setLeaving(null)}>
         {leaving && (

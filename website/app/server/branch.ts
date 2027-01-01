@@ -1,4 +1,5 @@
 import { addDays, atManila, dayKey, LIVE, mondayOf, shopTitle } from "../lib/format";
+import type { Plan } from "../lib/plan";
 import { isId, must } from "./db";
 import type { SessionDb } from "./session";
 
@@ -57,4 +58,10 @@ export async function countVisits(db: SessionDb, branch: string) {
   };
   const [thisWeek, thisMonth] = await Promise.all([count(week, addDays(week, 7)), count(month, addDays(month, 32).slice(0, 8) + "01")]);
   return { thisWeek, thisMonth };
+}
+
+/** The owner's own plan, in the same shape the administrator's pages use. Staff have none. */
+export async function readMyPlan(db: SessionDb) {
+  const mine = must(await db.rpc("my_plan")) as { paused: boolean; plan: Plan; users: number; branches: number; bookings: number } | null;
+  return mine && { ...mine, users: { length: mine.users }, branches: { length: mine.branches } };
 }

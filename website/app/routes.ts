@@ -14,6 +14,7 @@ export default [
   ]),
 
   // Logging in
+  route("request-demo", "routes/request-demo.tsx"),
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.tsx"),
   route("forgot-password", "routes/forgot-password.tsx"),
@@ -31,6 +32,8 @@ export default [
     route("bookings", "routes/bookings.tsx"),
     route("customers", "routes/customers.tsx"),
     route("customers/list.csv", "routes/customers.list.ts"),
+    route("plan", "routes/your-plan.tsx"),
+    route("messages", "routes/messages.tsx"),
     route("staff", "routes/team.tsx"),
     route("staff/:user", "routes/team.person.tsx"),
     route("settings/:branch/:tab?", "routes/settings.tsx"),
@@ -39,6 +42,18 @@ export default [
     route("visit/:id", "routes/visit.tsx"),
     route("visit/:id/check-in", "routes/visit.check-in.tsx"),
     route("visit/:id/move", "routes/visit.move.tsx"),
+  ]),
+
+  // The system administrator
+  route("admin", "routes/admin.tsx", [
+    index("routes/admin.shops.tsx"),
+    route("shops/new", "routes/admin.new.tsx"),
+    route("shops/:shop", "routes/admin.shop.tsx"),
+    route("shops/:shop/contact", "routes/admin.contact.tsx"),
+    route("shops/:shop/plan", "routes/admin.plan.tsx"),
+    route("shops/:shop/users", "routes/admin.users.tsx"),
+    route("messages/:id?", "routes/admin.messages.tsx"),
+    route("default-plan", "routes/admin.default-plan.tsx"),
   ]),
 
   route("webhooks/paymongo", "routes/webhooks.paymongo.ts"),

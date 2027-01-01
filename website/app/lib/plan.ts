@@ -1,4 +1,4 @@
-import { addDays, dayKey, peso, plural } from "./format";
+import { addDays, dayKey, longDay, peso, plural, shortDay } from "./format";
 
 /** The numbers in a plan, in whole pesos. No limit on bookings when it is null. */
 export type PlanNumbers = {
@@ -16,14 +16,11 @@ export type AdminShop = {
   users: { id: string; name: string; role: "owner" | "staff"; email: string; branch: string | null; last_login: string | null }[];
   payments: { paid_on: string; amount: number; how: string }[];
 };
-type Used = Pick<AdminShop, "bookings" | "users" | "branches">;
+type Used = { bookings: number; users: { length: number }; branches: { length: number } };
 
 export const PAUSE_REASONS = ["Payment is late", "The owner asked for it", "Other"];
 export const PAY_WAYS = ["Bank transfer", "QR Ph", "Cash"];
 
-/** January 13, 2027 */
-export const longDay = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-export const shortDay = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 export const branchCount = (count: number) => `${count} ${count === 1 ? "branch" : "branches"}`;
 
 export const limits = (plan: Plan) => ({ logins: plan.logins + plan.extra_logins, branches: plan.branches + plan.extra_branches });
@@ -49,6 +46,19 @@ export function subscription({ paused, plan }: Pick<AdminShop, "paused" | "plan"
   if (paused) return "Paused";
   if (plan.due_on >= today) return plan.in_trial ? "Free trial" : "Active";
   return addDays(plan.due_on, plan.grace_days) >= today ? "Payment due" : "Payment very late";
+}
+
+/** What an owner must see about the plan on every page, if anything. */
+export function planNotes(shop: Used & Pick<AdminShop, "paused" | "plan">): string[] {
+  const { plan } = shop;
+  const over = overBy(shop, plan);
+  const used = [over.logins && `${shop.users.length} of ${limits(plan).logins} logins`, over.branches && `${shop.branches.length} of ${limits(plan).branches} branches`].filter(Boolean);
+  const grace = addDays(plan.due_on, plan.grace_days);
+  return [
+    used.length > 0 && `You use more than your plan includes: ${used.join(", ")}. ${plan.over_until && plan.over_until >= dayKey() ? `Please fix this by ${longDay(plan.over_until)}.` : "The 14 days are over, so we will contact you."} Everyone can still log in and all bookings stay.`,
+    shop.paused ? "New online bookings are stopped for now. Paid bookings stay."
+      : plan.due_on < dayKey() && `Your payment was due ${longDay(plan.due_on)}. We may stop new bookings ${grace >= dayKey() ? `after ${longDay(grace)}` : "at any time"}.`,
+  ].filter((one) => one !== false);
 }
 
 /** Reads the plan's form. Fields that are empty or not numbers keep what was there. */

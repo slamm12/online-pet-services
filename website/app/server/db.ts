@@ -23,6 +23,7 @@ const MESSAGES: Record<string, string> = {
   not_allowed: "Your login cannot do this. Ask the owner if you need it.",
   already_asked: "You already asked for a new time. Please wait for the shop's answer.",
   too_many_pets: "One booking can have up to five pets. Please make another booking for the next one.",
+  too_many: "That was a lot of messages. Please wait an hour, then try again.",
   too_late: "It is too late to reschedule online. Please call the shop.",
 };
 /** Plain words for the errors the database raises on purpose. Anything else is a real fault. */
