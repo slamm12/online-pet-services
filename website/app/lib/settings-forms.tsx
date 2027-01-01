@@ -4,6 +4,7 @@ import type { action } from "../routes/settings";
 import { addDays, dayKey, lengthText } from "./format";
 import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessData, type ExtraService, type Rules as RulesData, type Service, type Services as ServicesData } from "./settings";
 import { shrink } from "./picture";
+import { RichArea } from "./rich";
 import { usePhone } from "./screen";
 import { colorWarning, PLAIN } from "./theme";
 
@@ -52,7 +53,7 @@ export function Business({ data, set, action, pictures }: Edit<BusinessData> & {
     <div className="cols">
       <section className="stack"><h2>Your shop</h2>
         <Field label="Shop name *" required maxLength={80} value={data.name} change={(name) => set({ name })} />
-        <Area label="About your shop" rows={5} maxLength={2000} value={data.description} change={(description) => set({ description })} />
+        <RichArea label="About your shop" maxLength={2000} value={data.description} change={(description) => set({ description })} />
         {data.logo ? <div><strong>Logo</strong><div className="row"><Picture src={pictures + data.logo} alt="the logo" remove={() => set({ logo: "" })} /></div></div> : <AddPicture label="Logo" longest={400} action={action} add={(logo) => set({ logo })} />}
       </section>
       <section className="stack"><h2>Theme colors</h2>
@@ -105,7 +106,8 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
             </div>
           );
         })}
-        <p>For lunch and other breaks, use <Link to={calendar}>Block time</Link> on the calendar and repeat it every day.</p>
+        <label className="check"><input type="checkbox" checked={data.lunch} onChange={(event) => set({ lunch: event.target.checked })} />Close for lunch, 12 PM to 1 PM</label>
+        <p>For other breaks, use <Link to={calendar}>Block time</Link> on the calendar and repeat it every day.</p>
         <h2>Holidays and special days</h2>
         {data.special.length === 0 && <p className="muted">None yet.</p>}
         {data.special.map((one, i) => (
@@ -149,7 +151,7 @@ export function Services({ data, set, others }: Edit<ServicesData> & { others: {
             <Field label="Service name *" required maxLength={80} value={one.name} change={(name) => service(i, { name })} />
             <label className="f">How long *<select value={one.minutes} onChange={(event) => service(i, { minutes: Number(event.target.value) })}>{[...new Set([...LENGTHS, one.minutes])].sort((a, b) => a - b).map((minutes) => <option key={minutes} value={minutes}>{lengthText(minutes)}</option>)}</select></label>
           </div>
-          <Area label="What is included" rows={2} maxLength={500} value={one.description} change={(description) => service(i, { description })} />
+          <RichArea label="What is included" maxLength={500} value={one.description} change={(description) => service(i, { description })} />
           <div style={four}>{price("Small (base) *", one, i, "price_small")}{price("Big *", one, i, "price_big")}{price("Very big *", one, i, "price_xl")}{price("Add for some knots", one, i, "knots_some")}{price("Add for heavy knots", one, i, "knots_heavy")}</div>
           <div className="row between"><label className="check"><input type="checkbox" checked={!one.hidden} onChange={(event) => service(i, { hidden: !event.target.checked })} />Show on the booking page</label>
             <button type="button" className="link" aria-label={`Remove ${one.name || "this service"}`} onClick={() => set({ services: data.services.filter((_, j) => j !== i) })}>Remove this service</button></div>

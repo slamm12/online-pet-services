@@ -3,6 +3,7 @@ import { Form, Link, redirect, useNavigate, useNavigation, useSearchParams, useS
 import type { Route } from "./+types/book.new";
 import { Summary } from "../lib/booking";
 import { dayKey, dayText, lengthText, peso, serviceText, SIZES, sizeText, timeText, visitMinutes, whenText, type Size } from "../lib/format";
+import { RichText } from "../lib/rich";
 import { useWide } from "../lib/screen";
 import { DayTimes, MonthTimes } from "../lib/pick-time";
 import { Pop, Split } from "../lib/ui";
@@ -113,7 +114,7 @@ const Count = ({ more }: Data) => more && <p><strong>Pet {more.pet} of this book
 const ServiceCards = ({ services, service }: Data) => services.map((one) => (
   <label key={one.id} className="svc">
     <input type="radio" name="service" value={one.id} defaultChecked={one.id === service?.id} required />
-    <span><strong>{one.name}</strong><br />{one.description && <>{one.description}<br /></>}<span className="muted">{lengthText(one.minutes)}</span></span>
+    <span><strong>{one.name}</strong><br />{one.description && <RichText text={one.description} />}<span className="muted">{lengthText(one.minutes)}</span></span>
     <span>from<br /><strong>{peso(one.price_small)}</strong></span>
   </label>
 ));

@@ -1,3 +1,4 @@
+import { RichText } from "../lib/rich";
 import { useEffect, useRef, useState } from "react";
 import { Form, Link, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/shop";
@@ -72,7 +73,7 @@ function ShopHome({ home, behind }: { home: Home; behind: boolean }) {
         <section className={`about ${home.photos.length ? "" : "nopics"}`}>
           <div className="lead">
             <h2 className="h">About us</h2>
-            <p className="pre">{home.description || `Welcome to ${home.title}.`}</p>
+            <RichText text={home.description || `Welcome to ${home.title}.`} />
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
           </div>

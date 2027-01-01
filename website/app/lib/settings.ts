@@ -7,7 +7,7 @@ export type Service = {
 };
 export type ExtraService = { id: string | null; name: string; price: number; minutes: number };
 export type Business = Colors & { name: string; description: string; logo: string };
-export type Branch = { name: string; address: string; map_url: string; phone: string; facebook: string; notice_email: string; info: string; hours: Hours; special: SpecialDay[]; photos: string[] };
+export type Branch = { name: string; address: string; map_url: string; phone: string; facebook: string; notice_email: string; info: string; hours: Hours; lunch: boolean; special: SpecialDay[]; photos: string[] };
 export type Services = { services: Service[]; extras: ExtraService[]; kg_small: number; kg_big: number; big_minutes: number; xl_minutes: number; some_minutes: number; heavy_minutes: number };
 export type Rules = {
   disclaimer: string; accepts: string; email_message: string; kg_max: number | null; allow_biters: boolean; needs_card: boolean; capacity: number; clean_minutes: number; lead_hours: number; ahead_days: number; cutoff_hours: number; moves: string;
@@ -66,6 +66,7 @@ export const clean: { [K in Tab]: (data: Loose) => Settings[K] } = {
       const hours = Array.isArray(data.hours) ? data.hours[i] : null;
       return Array.isArray(hours) ? [whole(hours[0], 0, 1440), whole(hours[1], 0, 1440)] : null;
     }),
+    lunch: data.lunch === true,
     special: list(data.special, 60).map((one) => ({
       start_date: day(one.start_date), end_date: day(one.end_date) || day(one.start_date),
       opens: one.opens === null ? null : whole(one.opens, 0, 1440), closes: one.opens === null ? null : whole(one.closes, 0, 1440),

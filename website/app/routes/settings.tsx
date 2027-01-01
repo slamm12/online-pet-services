@@ -12,7 +12,7 @@ import { StaffPage } from "../lib/staff";
 import { Modal, NEXT } from "../lib/ui";
 import { explain, SLOW_DOWN, text, tooMany } from "../server/db";
 import { signedIn, type SessionDb } from "../server/session";
-import { addPicture, deletePictures, mySettings, pictureUrl } from "../server/settings";
+import { addPicture, deletePictures, mySettings, pictureUrl, setLunch } from "../server/settings";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   if (params.tab && !isTab(params.tab)) throw new Response("Not found", { status: 404 });
@@ -50,11 +50,12 @@ export async function action({ context, params, request }: Route.ActionArgs): Pr
     const pictures = (one: Partial<Settings["business"] & Settings["branch"]>) => [one.logo ?? "", ...(one.photos ?? [])].filter(Boolean);
     const now = pictures(data as object);
     waitUntil(deletePictures(pictures(settings[tab] as object).filter((path) => !now.includes(path))));
+    const atLunch = tab === "branch" && settings.branch.lunch !== (data as Settings["branch"]).lunch ? await setLunch(db, branch, !settings.branch.lunch) : 0;
     const outside = tab === "branch" ? Number(result.data) : 0;
     // The last missing part was just filled in.
     const needed = (one: Settings) => stillNeeded(one.branch, one.services.services).length > 0;
     const ready = needed(settings) && !needed((await mySettings(db, params.branch!)).settings);
-    return { ready, notice: `Saved. The booking page now shows this.${outside ? ` ${plural(outside, "booking")} ${outside === 1 ? "is" : "are"} now outside your hours. Reschedule or cancel ${outside === 1 ? "it" : "them"} yourself.` : ""}` };
+    return { ready, notice: `Saved. The booking page now shows this.${outside ? ` ${plural(outside, "booking")} ${outside === 1 ? "is" : "are"} now outside your hours. Reschedule or cancel ${outside === 1 ? "it" : "them"} yourself.` : ""}${atLunch ? ` ${plural(atLunch, "booking")} ${atLunch === 1 ? "is" : "are"} now during lunch. Reschedule or cancel ${atLunch === 1 ? "it" : "them"} yourself.` : ""}` };
   }
 }
 
