@@ -748,3 +748,10 @@ Owner, staff and administrator (M1 to M15, new):
 - "Mark as no-show" in M2 still shows only after the start time.
 - Other tables follow M10 and M15. Other forms follow M14. Messages show the list first, then the conversation.
 - The computer layout does not change.
+
+## Changed on January 1, 2027, 6:45 PM: selecting a time on a phone
+
+- Shop home page on a phone: pressing a time only selects and highlights it. It does not open the pop-up. Pressing it again clears it. Changing the day clears it too.
+- With a time selected, the bottom bar shows "Your time: Wed, January 6, 10:00 AM" above "Ready for booking" (frame "1, scrolled down, with a time selected").
+- "Ready for booking" opens 1a with "Your time: Wed, January 6, 10:00 AM" at the top, and the day and time screen (2) is skipped. With nothing selected, 1a opens without that line and frame 2 appears after 1b.
+- On a computer, pressing a time still opens the pop-up.

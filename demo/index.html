@@ -169,6 +169,7 @@ body:has(.foot) main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}bod
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.four>*{padding:4px;font-size:13px;min-height:44px}
 p .link{min-height:0;padding:0;margin:0}.dots button{width:40px;min-height:44px}.row>[data-act=accept],.row>[data-act=decline]{flex:1}.qitem{gap:0 12px;padding:10px 0}.tools{gap:4px;flex-wrap:nowrap}.tools button{width:44px;flex:0 1 44px;min-width:36px;padding:0}.tools select{min-width:58px;flex:0 1 auto;padding-inline:6px 0}.tools select:first-child{flex-shrink:5}.qitem .link{min-width:44px;text-align:left}.inbox>section h2{display:none}.inbox>section .row.between{justify-content:flex-end}.pic{width:60px;height:60px}.colors{gap:10px}
 }
+.yourtime{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;background:var(--brand);color:var(--on-brand);border-radius:var(--radius);padding:10px 12px}.last .keep.sel{text-align:center}
 </style>
 </head>
 <body>
@@ -680,6 +681,8 @@ function leavePop(then){
 }
 const freshDraft=slug=>({slug,cust:{},pets:[{pet:{}}],i:0,held:0});
 /* A customer who closed the payment step can come back to it while the time is kept. */
+/* A new day or week on a phone clears the time chosen on the home page. */
+const dropTime=()=>{const p=cur();if(!wideOn()&&p.want&&!holding(S.draft.slug)){p.t=null;delete p.want}};
 const holding=slug=>S.draft?.slug===slug&&S.draft.held>Date.now()&&done().length>0;
 const leftText=()=>{const s=Math.max(0,Math.ceil((S.draft.held-Date.now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 /* Short pages, such as "This time was just taken", keep their words and use the same wide page. */
@@ -727,7 +730,7 @@ function freeWeek(b){
   if(!W){
     const ok=days.filter(k=>openAt(b,k,minStay(b)).length),d=ok.includes(ui.hday)?ui.hday:ok.includes(p.want?.date)?p.want.date:ok[0];
     return `${head}<div class="seven">${days.map(k=>`<button type="button" class="dayb" data-act="hday" data-d="${k}" aria-label="${fmt(k)}" aria-pressed="${k===d}" ${ok.includes(k)?'':'disabled'}>${fmt(k,{weekday:'short'})}<br><strong>${dt(k).getDate()}</strong></button>`).join('')}</div>
-      ${d?`<h3 class="hd">${fmt(d)}</h3><div class="times">${openAt(b,d,minStay(b)).map(s=>`<button type="button" data-act="htime" data-d="${d}" data-t="${s.t}">${clock(s.t)}</button>`).join('')}</div>`:'<p class="hd"><strong>No available times this week.</strong></p>'}<p class="open">${openHours(b)}</p>`;
+      ${d?`<h3 class="hd">${fmt(d)}</h3><div class="times">${openAt(b,d,minStay(b)).map(s=>`<button type="button" data-act="htime" data-d="${d}" data-t="${s.t}" aria-pressed="${p.want?.date===d&&p.want.t===s.t}">${clock(s.t)}</button>`).join('')}</div>`:'<p class="hd"><strong>No available times this week.</strong></p>'}<p class="open">${openHours(b)}</p>`;
   }
   const open=days.map(k=>hoursOn(b,k)).filter(Boolean),from=Math.floor(Math.min(...(open.length?open.map(h=>h[0]):[540]))/60)*60,to=Math.ceil(Math.max(...(open.length?open.map(h=>h[1]):[1020]))/60)*60,H=(to-from)/60,pc=t=>100*(t-from)/(to-from),l=days.map(k=>freeParts(b,k));
   return `${head}${l.some(x=>x.length)?'':'<p class="hd"><strong>No available times this week.</strong></p>'}<div class="wk" style="--hours:${H}"><div class="ax" aria-hidden="true">${Array.from({length:H+1},(_,i)=>`<span style="top:${100*i/H}%">${ck(from+i*60)}</span>`).join('')}</div>${days.map((k,i)=>`<div class="wd ${k===today()?'now':''}"><div class="wh">${fmt(k,{weekday:'short'})} <strong>${dt(k).getDate()}</strong></div><div class="wb">${l[i].map(x=>`<button type="button" class="free ${x.e-x.t<45?'tiny':''}" data-act="want" data-d="${k}" data-t="${x.t}" aria-label="${fmt(k)}, ${clock(x.t)} to ${clock(x.e)}" style="top:${pc(x.t)}%;height:${pc(x.e)-pc(x.t)}%">${ck(x.t)}${x.e-x.t<75?'':'<br>to '+ck(x.e)}</button>`).join('')}</div></div>`).join('')}</div>`;
@@ -753,7 +756,7 @@ const openHours=b=>{const h=hoursHtml(b);return DAYS.reduce((x,d)=>x.replace(new
 function shopHome(slug,shut){
   const b=branchOf(slug),s=shopOf(slug),W=wideOn(),l=b.services.filter(x=>!x.hide),from=x=>new Set([x.small,x.big,x.xl]).size>1||x.some||x.heavy?'<small>from</small> ':'',
     map=mapLink(b).replace(/<br>$/,''),all=[...l.map(x=>[x.name,from(x)+peso(x.small)]),...b.addons.map(x=>[x.name,peso(x.price)])],
-    cash='<p><strong>Paying in cash?</strong> Call or visit us to book. Same price.</p>',contact=[b.address,b.phone,b.fb].filter(Boolean).map(esc).concat(map||[]),kept=!shut&&holding(slug)?done():null,btn=shut?'':kept?`<div class="keep"><strong>Your time is kept for <span id="hold2">${leftText()}</span></strong><br>${kept.map(q=>fmt(q.date)+', '+clock(q.t)).join('<br>')}</div>${a(slug+'--pay','Continue to payment','ready')}${act('startOver','Start over','link')}`:a(slug+'--book','Ready for booking','ready');
+    cash='<p><strong>Paying in cash?</strong> Call or visit us to book. Same price.</p>',contact=[b.address,b.phone,b.fb].filter(Boolean).map(esc).concat(map||[]),kept=!shut&&holding(slug)?done():null,btn=shut?'':kept?`<div class="keep"><strong>Your time is kept for <span id="hold2">${leftText()}</span></strong><br>${kept.map(q=>fmt(q.date)+', '+clock(q.t)).join('<br>')}</div>${a(slug+'--pay','Continue to payment','ready')}${act('startOver','Start over','link')}`:(!W&&cur().want?`<div class="keep sel">Your time: <strong>${fmt(cur().want.date)}, ${clock(cur().want.t)}</strong></div>`:'')+a(slug+'--book','Ready for booking','ready');
   return wrap(`<header class="shead">${logo(s)}<div><h1 tabindex="-1">${esc(title(slug))}</h1>${W?`<p>${contact.join(', ')}</p>`:''}</div>${W?btn:''}</header>`,`${shut?`<div class="box"><strong>${shut}</strong></div>`:''}
     <section class="about"><div class="lead"><h2 class="h">About us</h2><div>${rt(s.desc)||`<p>Welcome to ${esc(title(slug))}.</p>`}</div>${b.info?`<p class="pre">${esc(b.info)}</p>`:''}${W?cash:''}</div>${carousel(b.photos)}${W?'':`<p>${contact.join('<br>')}</p>`}</section>
     <section class="offer"><h2 class="h">Services and prices</h2>${all.length?`<ul class="strip" style="--c:${all.length<7?all.length:Math.min(6,Math.ceil(all.length/2))}">${all.map(x=>`<li><span>${esc(x[0])}</span><strong>${x[1]}</strong></li>`).join('')}</ul><p>Additional charges may apply for size and coat.</p>`:''}${W?'':cash}</section>
@@ -833,7 +836,7 @@ function customer(slug,step,ref){
   const base=slug,W=wideOn(),wait=missing(s,b),shut=wait.length?'This shop is not open for online booking yet.':s.paused?'This shop is not taking new online bookings right now. Paid bookings stay.':'';
   if(!step||shut&&['book','extras','time','short'].includes(step))return shopHome(slug,shut);
   if(W&&['book','extras','time','short'].includes(step))return wideBook(slug);
-  if(step==='book')return pop(slug,1,head(base),`${h1('Choose a service')}${n}${p.want?`<p><strong>Your time:</strong> ${fmt(p.want.date)}, ${clock(p.want.t)}</p>`:''}<form class="stack" data-form="service"><fieldset class="stack" style="gap:10px"><legend class="sr">Service</legend>${svcCards(b,p,'required')}</fieldset>
+  if(step==='book')return pop(slug,1,head(base),`${h1('Choose a service')}${n}${p.want?`<p class="yourtime"><span>Your time</span><strong>${fmt(p.want.date)}, ${clock(p.want.t)}</strong></p>`:''}<form class="stack" data-form="service"><fieldset class="stack" style="gap:10px"><legend class="sr">Service</legend>${svcCards(b,p,'required')}</fieldset>
       <p>These are base prices. Additional charges may apply for size and coat. You will see all prices before you pay.</p><div class="go"><button>Continue</button></div></form>`);
   if(s.paused||missing(s,b).length||!v){setTimeout(()=>jump(shut||here.back?base:base+'--book'));return ''}
   if(step==='extras')return pop(slug,1,head(base+'--book'),`${h1('Extras and pet size')}${n}<form class="stack" data-form="extras">
@@ -1540,7 +1543,9 @@ const ACT={
   popLeave(){leavePop()},
   popDrop(){S.draft=freshDraft(S.draft.slug);photos={};leavePop()},
   startOver(){S.draft=freshDraft(S.draft.slug);render();say('Your time is no longer kept. You can start a new booking.')},
-  hday(e){ui.hday=e.dataset.d;render()},htime(e){ACT.want(e)},
+  hday(e){if(e.dataset.d!==cur().want?.date)dropTime();ui.hday=e.dataset.d;render()},
+  /* On a phone, a tap only chooses the time. "Ready for booking" opens the pop-up. A second tap clears it. */
+  htime(e){if(holding(S.draft.slug))return ACT.want(e);const p=cur(),w={date:e.dataset.d,t:+e.dataset.t};p.t=null;if(p.want?.date===w.date&&p.want.t===w.t)delete p.want;else p.want=w;ui.hday=w.date;render()},
   allTimes(){const p=cur();p.date=p.want?.date;p.t=null;delete p.want;go(S.draft.slug+'--time')},
   month(e){const d=dt(ui.month);ui.month=key(new Date(d.getFullYear(),d.getMonth()+ +e.dataset.n,1));render()},
   toDetails(){if(holdSlot())go(S.draft.slug+'--details')},
@@ -1586,7 +1591,7 @@ const ACT={
   message(e){const c=chatOf(S.shops.find(x=>x.id===e.dataset.id));ui.msg={id:c.id,from:'shop',text:e.dataset.t};go('messages--'+c.shop)},
   cweek(e){ui.cweek=+e.dataset.n?plus(ui.cweek,7):monday(today());const x=picked();x.date=x.t=null;render()},
   pic(e){showPic(+e.dataset.i)},
-  hweek(e){ui.hweek=+e.dataset.n?plus(ui.hweek,7):monday(today());ui.hday=null;render()},
+  hweek(e){dropTime();ui.hweek=+e.dataset.n?plus(ui.hweek,7):monday(today());ui.hday=null;render()},
   fmt(e){useChosen(e);document.execCommand('styleWithCSS',false,false);document.execCommand(e.dataset.c);fmtState()},
   addDay(){if(!readSetup())return;const b=branchOf(route()[1]);let d=plus(today(),1);while(b.days.some(x=>inDays(x,d)))d=plus(d,1);b.days.push({date:d,end:d,h:null});render();$('#dd'+(b.days.length-1)).focus();say('Choose the dates, then press Save.')},
   delDay(e){if(!readSetup())return;branchOf(route()[1]).days.splice(+e.dataset.i,1);render()},
