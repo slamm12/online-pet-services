@@ -2,18 +2,22 @@ import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import { Leaving, Toast, type action } from "../routes/settings";
 import { Area, Field, Pick } from "./settings-forms";
-import { clean, KEPT_QUESTIONS, problem, YES_NO, type BookingForm as Data, type Question } from "./settings";
+import { clean, KEPT_QUESTIONS, problem, TICK, YES_NO, type BookingForm as Data, type Question } from "./settings";
 import { usePhone } from "./screen";
 import { Modal } from "./ui";
 
 const TYPES: Record<Question["type"], string> = { text: "Text", choice: "Radio buttons", list: "Drop-down list" };
 
+/** What to type when the answer to these is Yes. */
+const MORE: Record<string, string> = { sick: "What should the shop know?", touch: "Where?" };
 /** One question as the customer sees it. */
 export function Ask({ question: { id, question, type, options, required }, answer }: { question: Question; answer?: string }) {
   const name = `q-${id}`;
   const words = question + (required ? " *" : "");
+  const yes = answer?.startsWith("Yes, ") ? answer.slice(5) : "";
   if (type === "choice")
-    return <fieldset><legend>{words}</legend><div className="opts">{options?.map((option) => <label key={option}><input type="radio" name={name} value={option} required={required} defaultChecked={answer === option} />{option}</label>)}</div></fieldset>;
+    return <fieldset><legend>{words}</legend><div className="opts">{options?.map((option) => <label key={option}><input type="radio" name={name} value={option} required={required} defaultChecked={answer === option || (option === "Yes" && !!yes)} />{option}</label>)}</div>
+      {MORE[id] && options?.includes("Yes") && <div className="more"><label className="f">{MORE[id]}<input name={`${name}-more`} maxLength={300} defaultValue={yes} /></label></div>}</fieldset>;
   if (type === "list")
     return <label className="f">{words}<select name={name} required={required} defaultValue={answer ?? ""}><option value="">Choose</option>{options?.map((option) => <option key={option}>{option}</option>)}</select></label>;
   return <label className="f">{words}<input name={name} required={required} maxLength={300} defaultValue={answer} /></label>;
@@ -71,7 +75,10 @@ export function BookingForm({ action: to, start, biteNeeded }: { action: string;
       <section className="stack" style={{ maxWidth: phone ? undefined : 760 }}><h2>Terms and conditions</h2>
         <Area label="Optional. Customers agree to these before they pay." maxLength={8000} style={{ minHeight: 170 }} value={data.terms} change={(terms) => setData({ ...data, terms })} />
         <p>Every shop also follows these: a full refund if you cancel, a new time or refund in an emergency, and the customer's OK before additional charges.</p>
-        {data.terms && <div><button type="button" className="alt" onClick={() => setLook("terms")}>See what customers see</button></div>}</section>
+        {data.terms && <div><button type="button" className="alt" onClick={() => setLook("terms")}>See what customers see</button></div>}
+        <h2>The box customers tick</h2>
+        <Area label="Words beside the box" rows={2} maxLength={300} value={data.tick || TICK} change={(tick) => setData({ ...data, tick })} />
+        <p>Customers must tick it before they pay. It links to your terms and conditions.</p></section>
       {result?.error && <p className="err" role="alert">{result.error}</p>}
       <div><button disabled={busy}>Save</button></div>
       <Toast result={result} />

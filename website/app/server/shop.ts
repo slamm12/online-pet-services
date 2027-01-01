@@ -9,7 +9,7 @@ export async function findBranch(slug: string | null) {
   const db = serverDb();
   const { data, error } = await db
     .from("branches")
-    .select("*, shops(id, name, code, description, terms, questions, paused, logo, button_color, button_text, page_color, text_color, branches(count)), services(*), extras(*), special_days(*)")
+    .select("*, shops(id, name, code, description, terms, tick, questions, paused, logo, button_color, button_text, page_color, text_color, branches(count)), services(*), extras(*), special_days(*)")
     .eq("slug", slug ?? "")
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -18,10 +18,10 @@ export async function findBranch(slug: string | null) {
   return {
     branch: { ...branch, hours: branch.hours as Hours },
     special,
-    shop: { name: shop.name, code: shop.code, description: shop.description, terms: shop.terms, paused: shop.paused, logo: shop.logo && pictureUrl(shop.logo),
+    shop: { name: shop.name, code: shop.code, description: shop.description, terms: shop.terms, tick: shop.tick, paused: shop.paused, logo: shop.logo && pictureUrl(shop.logo),
       colors: { button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color },
-      // Hidden questions are left out. The one about biting is always asked when those pets must call first.
-      questions: (shop.questions as Question[]).map((one) => (one.id === "bite" && !branch.allow_biters ? { ...one, hidden: false, required: true } : one)).filter((one) => !one.hidden) },
+      // Hidden questions are left out, except the ones the booking rules need.
+      questions: (shop.questions as Question[]).map((one) => ((one.id === "bite" && !branch.allow_biters) || (one.id === "vax" && branch.needs_card) ? { ...one, hidden: false, required: true } : one)).filter((one) => !one.hidden) },
     open: !shop.paused && stillNeeded({ ...branch, notice_email }, services).length === 0,
     title: shopTitle({ name: shop.name, branches: shop.branches[0].count }, branch),
     services: services.filter((service) => !service.hidden).sort((a, b) => a.position - b.position),
@@ -67,7 +67,7 @@ export async function shopHome(slug: string | null, askedWeek: string | null) {
   const hours = days.flatMap(({ day }) => hoursOn(branch.hours, special, day) ?? []);
   const varies = (service: (typeof services)[number]) => new Set([service.price_small, service.price_big, service.price_xl]).size > 1 || service.knots_some + service.knots_heavy > 0;
   return {
-    slug: branch.slug, title, code: shop.code, logo: shop.logo, colors: shop.colors, photos: branch.photos.map(pictureUrl), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, map: branch.map_url,
+    slug: branch.slug, title, code: shop.code, logo: shop.logo, colors: shop.colors, photos: branch.photos.map(pictureUrl), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
     open, paused: shop.paused, today, week, days,
     prices: [...services.map((one) => ({ name: one.name, price: one.price_small, from: varies(one) })), ...extras.map((one) => ({ name: one.name, price: one.price, from: false }))],
     isFirst: week <= mondayOf(today), isLast: addDays(week, 7) > last,

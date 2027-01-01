@@ -2,10 +2,11 @@ import { waitUntil } from "cloudflare:workers";
 import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/visit.check-in";
-import { clock, dayKey, dayText, hoursOn, lengthText, LIVE, minuteOf, peso, plural, serviceText, sizeText, STATUS, timeText, whenText, type Extra, type Hours } from "../lib/format";
+import { clock, dayKey, dayText, hoursOn, lengthText, LIVE, minuteOf, onlinePrice, peso, plural, serviceText, sizeText, STATUS, timeText, whenText, type Extra, type Hours } from "../lib/format";
 import { Pick } from "../lib/settings-forms";
 import { StaffPage, useCan } from "../lib/staff";
 import { Line } from "../lib/ui";
+import { CardLink, PetPhoto } from "../lib/visit";
 import { myShop, withContacts } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
@@ -60,7 +61,7 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
   const { bookings: booking, branches: branch, status, pet_name: pet } = visit;
   const open = status === "booked";
   const paid = !!booking.paid_at;
-  const base = visit.base_price + (visit.extras as Extra[]).reduce((sum, extra) => sum + extra.price, 0);
+  const base = onlinePrice(visit);
   const charge = {
     size: open ? Math.max(0, (size === "big" ? visit.price_big : size === "xl" ? visit.price_xl : visit.base_price) - visit.base_price) : visit.size_charge,
     knots: open ? (knots === "some" ? visit.knots_some : knots === "heavy" ? visit.knots_heavy : 0) : visit.knots_charge,
@@ -81,8 +82,10 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
       {open && dayKey(visit.starts_at) !== today && <p className="soft"><strong>This booking is not for today.</strong> It is for {whenText(visit.starts_at)}. <Link to={`/visit/${visit.id}/move`}>Reschedule it</Link> first if the pet is here now.</p>}
       <div className="cols">
         <section className="box stack"><h2>What the customer told us</h2>
+          {visit.photo && <div><PetPhoto visit={visit.id} name={pet} /></div>}
           <p><strong>{serviceText(visit)}</strong><br />{details && <>{details}<br /></>}{booking.customer_name}{booking.customer_mobile && <><br />{call}</>}</p>
           <div>{answers.map((one) => <Line key={one.question} name={one.question}><strong>{one.answer || "None"}</strong></Line>)}
+            {visit.card && <Line name="Vaccine card"><CardLink visit={visit.id} /></Line>}
             <Line name="Weight"><strong>{sizeText(visit.size, branch)}</strong></Line><Line name="Been here before"><strong>{before.length ? plural(before.length, "visit") : "First visit"}</strong></Line></div>
           {notes.length > 0 && <div className="soft"><strong>Notes from earlier visits</strong>{notes.map((one) => <span key={one.earlier}><br />{dayText(one.starts_at)}: {one.note}</span>)}</div>}
         </section>

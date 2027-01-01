@@ -7,27 +7,33 @@ export type Service = {
 };
 export type ExtraService = { id: string | null; name: string; price: number; minutes: number };
 export type Business = Colors & { name: string; description: string; logo: string };
-export type Branch = { name: string; address: string; map_url: string; phone: string; notice_email: string; info: string; hours: Hours; special: SpecialDay[]; photos: string[] };
+export type Branch = { name: string; address: string; map_url: string; phone: string; facebook: string; notice_email: string; info: string; hours: Hours; special: SpecialDay[]; photos: string[] };
 export type Services = { services: Service[]; extras: ExtraService[]; kg_small: number; kg_big: number; big_minutes: number; xl_minutes: number; some_minutes: number; heavy_minutes: number };
 export type Rules = {
-  disclaimer: string; accepts: string; email_message: string; kg_max: number | null; allow_biters: boolean; capacity: number; clean_minutes: number; lead_hours: number; ahead_days: number; cutoff_hours: number; moves: string;
+  disclaimer: string; accepts: string; email_message: string; kg_max: number | null; allow_biters: boolean; needs_card: boolean; capacity: number; clean_minutes: number; lead_hours: number; ahead_days: number; cutoff_hours: number; moves: string;
 };
-export type BookingForm = { questions: Question[]; terms: string };
+export type BookingForm = { questions: Question[]; terms: string; tick: string };
 export type Settings = { business: Business; branch: Branch; services: Services; rules: Rules; form: BookingForm };
+/** Each of these saves all its fields with one button. */
 export type Tab = keyof Settings;
+/** Every page of the settings. */
+export type Page = Tab | "promos";
+export type Promo = { id: string; code: string; percent: number | null; amount: number | null; start_date: string; end_date: string; active: boolean };
 
-export const TABS: [Tab, string, string][] = [
+export const TABS: [Page, string, string][] = [
   ["business", "1. Business", "Name, logo, colors"], ["branch", "2. Branch", "Address, open hours, photos"], ["services", "3. Services and prices", "Services, sizes and extras"],
-  ["rules", "4. Booking rules", "Times, notice and limits"], ["form", "5. Booking form", "Questions, terms and conditions"],
+  ["rules", "4. Booking rules", "Times, notice and limits"], ["form", "5. Booking form", "Questions, terms and conditions"], ["promos", "6. Promo codes", "Discounts"],
 ];
-export const isTab = (value: string | undefined): value is Tab => TABS.some(([tab]) => tab === value);
+export const isTab = (value: string | undefined): value is Page => TABS.some(([tab]) => tab === value);
 /** Settings of the whole shop. The others belong to one branch. */
-export const WHOLE_SHOP: Tab[] = ["business", "form"];
+export const WHOLE_SHOP: Page[] = ["business", "form", "promos"];
 
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const MAX_PHOTOS = 5;
 /** The questions every shop starts with. They can be changed or hidden, but not deleted. */
 export const KEPT_QUESTIONS = ["vax", "sick", "bite", "touch", "last", "cut"];
+/** The usual words beside the box customers tick. Nothing is saved for a shop that keeps them. */
+export const TICK = "I agree to these prices and rules, and to the shop's terms and conditions.";
 /** The booking rules use these answers, so they stay Yes and No. */
 export const YES_NO = ["vax", "bite"];
 
@@ -55,7 +61,7 @@ export const clean: { [K in Tab]: (data: Loose) => Settings[K] } = {
     button_color: color(data.button_color), button_text: color(data.button_text), page_color: color(data.page_color), text_color: color(data.text_color),
   }),
   branch: (data) => ({
-    name: words(data.name, 60), address: words(data.address, 200), map_url: words(data.map_url, 500), phone: words(data.phone, 40), notice_email: words(data.notice_email, 254), info: words(data.info, 1000),
+    name: words(data.name, 60), address: words(data.address, 200), map_url: words(data.map_url, 500), phone: words(data.phone, 40), facebook: words(data.facebook, 200), notice_email: words(data.notice_email, 254), info: words(data.info, 1000),
     hours: Array.from({ length: 7 }, (_, i) => {
       const hours = Array.isArray(data.hours) ? data.hours[i] : null;
       return Array.isArray(hours) ? [whole(hours[0], 0, 1440), whole(hours[1], 0, 1440)] : null;
@@ -77,11 +83,11 @@ export const clean: { [K in Tab]: (data: Loose) => Settings[K] } = {
   }),
   rules: (data) => ({
     disclaimer: words(data.disclaimer, 1000), accepts: ["dogs", "cats"].includes(String(data.accepts)) ? String(data.accepts) : "both", email_message: words(data.email_message, 300),
-    kg_max: Number(data.kg_max) > 0 ? whole(data.kg_max, 1, 200) : null, allow_biters: data.allow_biters === true, capacity: whole(data.capacity, 1, 50), clean_minutes: whole(data.clean_minutes, 0, 120),
+    kg_max: Number(data.kg_max) > 0 ? whole(data.kg_max, 1, 200) : null, allow_biters: data.allow_biters === true, needs_card: data.needs_card === true, capacity: whole(data.capacity, 1, 50), clean_minutes: whole(data.clean_minutes, 0, 120),
     lead_hours: whole(data.lead_hours, 0, 720), ahead_days: whole(data.ahead_days, 1, 120), cutoff_hours: whole(data.cutoff_hours, 0, 720), moves: data.moves === "approve" ? "approve" : "auto",
   }),
   form: (data) => ({
-    terms: words(data.terms, 8000),
+    terms: words(data.terms, 8000), tick: words(data.tick, 300) === TICK ? "" : words(data.tick, 300),
     questions: list(data.questions, 20).map((one) => {
       const id = words(one.id, 40).replace(/[^a-z0-9-]/gi, "");
       const type = one.type === "choice" || one.type === "list" ? one.type : "text";

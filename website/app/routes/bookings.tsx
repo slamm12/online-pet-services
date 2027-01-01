@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form, Link } from "react-router";
 import type { Route } from "./+types/bookings";
-import { addDays, dayKey, isDay, mondayOf, peso, plural, serviceText, shortWhen, STATUS, type Extra } from "../lib/format";
+import { addDays, dayKey, isDay, mondayOf, onlinePrice, peso, plural, serviceText, shortWhen, STATUS, type Extra } from "../lib/format";
 import { usePhone } from "../lib/screen";
 import { pageOf, Pages, showing, useSearch } from "../lib/search";
 import { StaffPage } from "../lib/staff";
@@ -13,7 +13,7 @@ import { signedIn } from "../server/session";
 const TEXTS = ["q", "ref", "cust", "pet", "place", "svc", "pay", "status", "sort", "dir"];
 const PAY: [string, string][] = [["online", "Online"], ["shop", "At the shop"], ["none", "Not paid yet"]];
 const DATES: [string, string][] = [["today", "Today"], ["week", "This week"], ["month", "This month"], ["pick", "Choose dates"]];
-type Row = { id: string; reference: string | null; branch: string; starts_at: string; customer: string; pet_name: string; service_name: string; extras: Extra[]; status: string; online: boolean; base_price: number; shop_paid: string | null; shop_due: number };
+type Row = { id: string; reference: string | null; branch: string; starts_at: string; customer: string; pet_name: string; service_name: string; extras: Extra[]; status: string; online: boolean; base_price: number; discount: number; promo: string; refund: "asked" | "sent" | null; shop_paid: string | null; shop_due: number };
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
@@ -29,8 +29,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
 }
 
 const paid = (row: Row) => {
-  const online = row.base_price + row.extras.reduce((sum, extra) => sum + extra.price, 0);
-  return [row.online && `Online, ${peso(online)}`, row.shop_paid && row.shop_due > 0 && `${row.shop_paid === "qr" ? "QR Ph at the shop" : "Cash"}, ${peso(row.shop_due)}`].filter(Boolean) as string[];
+  return [row.online && `Online, ${peso(onlinePrice(row))}`, row.promo && `Promo ${row.promo}`, row.refund && (row.refund === "sent" ? "Refund sent" : "Asked for a refund"), row.shop_paid && row.shop_due > 0 && `${row.shop_paid === "qr" ? "QR Ph at the shop" : "Cash"}, ${peso(row.shop_due)}`].filter(Boolean) as string[];
 };
 
 export default function Bookings({ loaderData }: Route.ComponentProps) {

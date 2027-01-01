@@ -88,6 +88,10 @@ export function visitMinutes(branch: { big_minutes: number; xl_minutes: number }
 }
 
 export type Extra = { name: string; price: number };
+/** What one visit costs online: the base price and extras, less the promo. */
+export const onlinePrice = (visit: { base_price: number; extras: unknown; discount: number }) => (visit.extras as Extra[]).reduce((sum, extra) => sum + extra.price, visit.base_price) - visit.discount;
+/** "₱50 off" or "10% off" */
+export const offText = (promo: { percent: number | null; amount: number | null }) => (promo.amount ? `${peso(promo.amount)} off` : `${promo.percent}% off`);
 /** "Full groom and teeth cleaning" */
 export function serviceText(visit: { service_name: string; extras: unknown }) {
   const names = [visit.service_name, ...(visit.extras as Extra[]).map((extra) => extra.name.toLowerCase())];

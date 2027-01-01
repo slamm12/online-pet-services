@@ -2,9 +2,13 @@ import { useState } from "react";
 import { Link, useFetcher } from "react-router";
 import type { action, loader } from "../routes/visit";
 import { useCan } from "./staff";
-import { dayText, LIVE, peso, serviceText, sizeText, STATUS, timeText, whenText, type Extra } from "./format";
+import { dayText, LIVE, onlinePrice, peso, serviceText, sizeText, STATUS, timeText, whenText } from "./format";
 
 type Data = Awaited<ReturnType<typeof loader>>;
+
+/** Only this shop can open these. They come from routes/visit.photo.ts, not from a public address. */
+export const PetPhoto = ({ visit, name }: { visit: string; name: string }) => <a href={`/visit/${visit}/photo`} target="_blank" rel="noopener"><img className="pic" src={`/visit/${visit}/photo`} alt={name} /></a>;
+export const CardLink = ({ visit }: { visit: string }) => <a href={`/visit/${visit}/card`} target="_blank" rel="noopener">See the vaccine card</a>;
 
 /** One booking, in boxes on its own page and as plain text in the window over the calendar. */
 export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
@@ -18,7 +22,7 @@ export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
       {serviceText(visit)}<br />
       {live && visit.busy_until !== visit.ends_at && <>Clean-up until {timeText(visit.busy_until)}<br /></>}
       Reference number {booking.reference}<br />
-      {booking.paid_at ? `Paid online ${peso((visit.extras as Extra[]).reduce((sum, extra) => sum + extra.price, visit.base_price))}` : visit.status === "no_show" || visit.status === "ended" ? "Not paid" : "Will pay at the shop"}<br />
+      {booking.paid_at ? `Paid online ${peso(onlinePrice(visit))}${booking.promo_code && `, promo ${booking.promo_code}`}` : visit.status === "no_show" || visit.status === "ended" ? "Not paid" : "Will pay at the shop"}<br />
       {visit.shop_paid && <>Paid at the shop: {peso(visit.shop_due)} {visit.shop_paid === "qr" ? "by QR Ph" : "in cash"}<br /></>}
       Booked {{ online: "online", phone: "by phone", "walk-in": "as a walk-in" }[booking.source]}
       {visit.ask_starts_at && <><br /><strong>Asked for {whenText(visit.ask_starts_at)}.</strong>{can("manage") && <> <Link to={`/requests/${visit.branch_id}`}>Answer</Link></>}</>}
@@ -31,12 +35,14 @@ export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
       {booking.customer_mobile && <><a href={`tel:${booking.customer_mobile.replace(/[^+\d]/g, "")}`}>{booking.customer_mobile}</a><br /></>}
       {booking.customer_email && <><span style={{ overflowWrap: "anywhere" }}>{booking.customer_email}</span><br /></>}
       {pet && <>{pet}<br /></>}Weight: {sizeText(visit.size, visit.branches)}
+      {visit.card && (can("checkin") || can("contact")) && <><br /><CardLink visit={visit.id} /></>}
     </p>
   );
   const answers = (visit.answers as { question: string; answer: string }[]).filter((one) => one.answer);
   const said = answers.length > 0 && <div className="stack tight">{answers.map((one) => <p key={one.question}>{one.question} <strong>{one.answer}</strong></p>)}</div>;
-  if (!boxes) return <>{about}{who}{said}</>;
-  return <><section className="box">{about}</section><section className="box">{who}</section>{said && <section className="box">{said}</section>}</>;
+  const pictured = visit.photo ? <div className="row" style={{ flexWrap: "nowrap" }}><PetPhoto visit={visit.id} name={visit.pet_name} />{who}</div> : who;
+  if (!boxes) return <>{about}{pictured}{said}</>;
+  return <><section className="box">{about}</section><section className="box">{pictured}</section>{said && <section className="box">{said}</section>}</>;
 }
 
 /** Check-in, no-show, rescheduling and cancelling. Cancelling asks first, because it cannot be undone. */

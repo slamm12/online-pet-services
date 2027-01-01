@@ -2,27 +2,28 @@ import { waitUntil } from "cloudflare:workers";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useBlocker, useFetcher, useNavigate } from "react-router";
 import type { Route } from "./+types/settings";
-import { plural } from "../lib/format";
+import { dayKey, isDay, longDay, plural } from "../lib/format";
 import { Branch, Business, Rules, Services, type Edit } from "../lib/settings-forms";
+import { Promos } from "../lib/settings-promos";
 import { BookingForm } from "../lib/settings-questions";
-import { clean, isTab, problem, stillNeeded, TABS, WHOLE_SHOP, type Settings, type Tab } from "../lib/settings";
+import { clean, isTab, problem, stillNeeded, TABS, WHOLE_SHOP, type Page, type Promo, type Settings, type Tab } from "../lib/settings";
 import { usePhone } from "../lib/screen";
 import { StaffPage } from "../lib/staff";
 import { Modal, NEXT } from "../lib/ui";
-import { explain, SLOW_DOWN, tooMany } from "../server/db";
-import { signedIn } from "../server/session";
+import { explain, SLOW_DOWN, text, tooMany } from "../server/db";
+import { signedIn, type SessionDb } from "../server/session";
 import { addPicture, deletePictures, mySettings, pictureUrl } from "../server/settings";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   if (params.tab && !isTab(params.tab)) throw new Response("Not found", { status: 404 });
   const found = await mySettings(context.get(signedIn).db, params.branch);
-  return { ...found, tab: (params.tab ?? null) as Tab | null, pictures: pictureUrl("") };
+  return { ...found, tab: (params.tab ?? null) as Page | null, pictures: pictureUrl("") };
 }
 
 export type Saved = { error?: string; notice?: string; picture?: string } | undefined;
 export async function action({ context, params, request }: Route.ActionArgs): Promise<Saved> {
   const { db } = context.get(signedIn);
-  const { shop, branch, settings } = await mySettings(db, params.branch);
+  const { shop, branch, settings, promos } = await mySettings(db, params.branch);
   const form = await request.formData();
   if (form.has("picture")) {
     if (await tooMany(request, "picture")) return { error: SLOW_DOWN };
@@ -30,6 +31,7 @@ export async function action({ context, params, request }: Route.ActionArgs): Pr
     return added.error ? { error: added.error } : { picture: added.path };
   }
   if (!isTab(params.tab)) return { error: "We cannot find that." };
+  if (params.tab === "promos") return savePromo(db, shop, promos, form);
   let sent: unknown;
   try { sent = JSON.parse(String(form.get("data"))); } catch { sent = null; }
   if (!sent || typeof sent !== "object") return { error: "Something is missing. Please try again." };
@@ -53,13 +55,36 @@ export async function action({ context, params, request }: Route.ActionArgs): Pr
   }
 }
 
+async function savePromo(db: SessionDb, shop: string, promos: Promo[], form: FormData): Promise<Saved> {
+  const old = promos.find((one) => one.id === text(form, "id"));
+  const made = text(form, "do") === "make";
+  if (!made && !old) return { error: "We cannot find that." };
+  let data: Omit<Promo, "id">;
+  if (text(form, "do") === "turn") data = { ...old!, active: form.get("on") === "1" };
+  else {
+    const code = made ? text(form, "code").toUpperCase() : old!.code;
+    const [off, amount] = [Number(text(form, "off")), form.get("kind") === "amount"];
+    const [start, end] = [text(form, "start"), text(form, "end")];
+    if (!/^[A-Z0-9]{3,20}$/.test(code)) return { error: "Use 3 to 20 letters and numbers for the code, with no spaces." };
+    if (!Number.isInteger(off) || off < 1 || off > 1e6) return { error: "Type a whole number, 1 or more." };
+    if (!amount && off > 99) return { error: "The percentage must be from 1 to 99." };
+    if (!isDay(start) || !isDay(end)) return { error: "Please fill in the dates." };
+    data = { code, percent: amount ? null : off, amount: amount ? off : null, start_date: start, end_date: end, active: old?.active ?? true };
+  }
+  const { error } = await db.rpc("save_promo", { p_shop: shop, p_data: data, ...(old && !made ? { p_id: old.id } : {}) });
+  if (error) return { error: explain(error) };
+  const later = data.start_date > dayKey();
+  if (text(form, "do") === "edit") return { notice: "Saved." };
+  return { notice: !data.active ? `${data.code} is off. Customers cannot use it.` : later ? `${data.code} starts on ${longDay(data.start_date)}.` : `${data.code} is ${made ? "ready to use" : "on"}.` };
+}
+
 export default function SettingsPage({ loaderData }: Route.ComponentProps) {
   const { branch, branches, settings, slug } = loaderData;
   const phone = usePhone();
   const go = useNavigate();
   const tab = loaderData.tab ?? (phone ? null : "business");
   const needed = stillNeeded(settings.branch, settings.services.services);
-  const at = (tab: Tab) => `/settings/${branch}/${tab}`;
+  const at = (tab: Page) => `/settings/${branch}/${tab}`;
   const wholeShop = tab !== null && WHOLE_SHOP.includes(tab);
   const view = <Link className="btn alt" to={`/book?shop=${slug}`}>See booking page</Link>;
   const choose = branches.length > 1 && !wholeShop && <select id="sbranch" aria-label="Branch" value={branch} style={{ width: phone ? undefined : "auto" }} onChange={(event) => go(`/settings/${event.target.value}${loaderData.tab ? `/${loaderData.tab}` : ""}`)}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select>;
@@ -82,7 +107,8 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
       {phone ? choose && <label className="f">Branch{choose}</label> : (
         <>{missing}<nav className="tabs" aria-label="Settings pages">{TABS.map(([one, title]) => <Link key={one} to={at(one)} aria-current={one === tab ? "page" : undefined}>{title}</Link>)}</nav></>
       )}
-      {tab === "form" ? <BookingForm key={key} action={at(tab)} start={settings.form} biteNeeded={!settings.rules.allow_biters} />
+      {tab === "promos" ? <Promos action={at(tab)} promos={loaderData.promos} lowest={Math.min(...[settings.services, ...branches].flatMap((one) => one.services).filter((one) => !one.hidden && one.price_small > 0).map((one) => one.price_small).concat(1e9)) % 1e9} />
+        : tab === "form" ? <BookingForm key={key} action={at(tab)} start={settings.form} biteNeeded={!settings.rules.allow_biters} />
         : <Editor key={key} tab={tab} action={at(tab)} start={settings[tab]}>{(edit) => (
           tab === "business" ? <Business {...(edit as Edit<Settings["business"]>)} pictures={loaderData.pictures} />
             : tab === "branch" ? <Branch {...(edit as Edit<Settings["branch"]>)} pictures={loaderData.pictures} slug={slug} calendar={`/calendar/${branch}/block`} />

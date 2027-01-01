@@ -3,6 +3,7 @@ import { Link, useFetcher } from "react-router";
 import type { action } from "../routes/settings";
 import { addDays, dayKey, lengthText } from "./format";
 import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessData, type ExtraService, type Rules as RulesData, type Service, type Services as ServicesData } from "./settings";
+import { shrink } from "./picture";
 import { usePhone } from "./screen";
 import { colorWarning, PLAIN } from "./theme";
 
@@ -20,20 +21,6 @@ export const Pick = ({ label, name, options, value, change }: Text & { name: str
   <fieldset><legend>{label}</legend><div className="opts">{options.map(([key, words]) => <label key={key}><input type="radio" name={name} value={key} checked={key === value} onChange={() => change(key)} />{words}</label>)}</div></fieldset>
 );
 
-/** Makes a picture smaller in the browser, so it loads fast on a phone. */
-async function shrink(file: File, longest: number): Promise<Blob | null> {
-  const picture = await createImageBitmap(file).catch(() => null);
-  if (!picture) return null;
-  const scale = Math.min(1, longest / Math.max(picture.width, picture.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(picture.width * scale));
-  canvas.height = Math.max(1, Math.round(picture.height * scale));
-  const draw = canvas.getContext("2d")!;
-  draw.fillStyle = "#fff";
-  draw.fillRect(0, 0, canvas.width, canvas.height);
-  draw.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.8));
-}
 function AddPicture({ label, longest, action: to, add }: { label: string; longest: number; action: string; add: (path: string) => void }) {
   const fetcher = useFetcher<typeof action>();
   const [error, setError] = useState("");
@@ -101,7 +88,7 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
         <Field label="Branch name *" required maxLength={60} value={data.name} change={(name) => set({ name })} />
         <Field label="Address *" required maxLength={200} value={data.address} change={(address) => set({ address })} />
         <Field label="Google Maps link" type="url" placeholder="https://" maxLength={500} value={data.map_url} change={(map_url) => set({ map_url })} />
-        <Field label="Phone number *" type="tel" required maxLength={40} value={data.phone} change={(phone) => set({ phone })} />
+        <div className="two w"><Field label="Phone number *" type="tel" required maxLength={40} value={data.phone} change={(phone) => set({ phone })} /><Field label="Facebook page" maxLength={200} value={data.facebook} change={(facebook) => set({ facebook })} /></div>
         <Field label="Email for notifications *" type="email" required maxLength={254} value={data.notice_email} change={(notice_email) => set({ notice_email })} />
         <Area label="Good to know, such as parking" rows={4} maxLength={1000} value={data.info} change={(info) => set({ info })} />
         <div className="stack tight"><strong>Photos, up to five</strong>
@@ -196,6 +183,7 @@ export function Rules({ data, set }: Edit<RulesData>) {
       <section className="stack"><h2>Before the customer pays</h2>
         <Area label="Booking disclaimer, customers agree to this *" required maxLength={1000} style={{ minHeight: 150 }} value={data.disclaimer} change={(disclaimer) => set({ disclaimer })} />
         <Pick label="Pets you groom *" name="accepts" options={[["dogs", "Dogs"], ["cats", "Cats"], ["both", "Both"]]} value={data.accepts} change={(accepts) => set({ accepts })} />
+        <Pick label="Do pets need a vaccine card? *" name="card" options={[["yes", "Yes"], ["no", "No"]]} value={data.needs_card ? "yes" : "no"} change={(value) => set({ needs_card: value === "yes" })} />
         <Field label="Message in your emails to customers" maxLength={300} value={data.email_message} change={(email_message) => set({ email_message })} />
         <h2>Customers must call you first if</h2>
         <div style={{ maxWidth: 260 }}><Num label="The pet is heavier than (kg), or leave empty" required={false} min={1} max={200} value={data.kg_max || null} change={(kg_max) => set({ kg_max: kg_max || null })} /></div>

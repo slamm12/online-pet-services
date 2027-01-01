@@ -22,8 +22,11 @@ export function FirstBold({ text }: { text: string }) {
   return <p className="pre"><strong>{first}</strong>{text.slice(first.length)}</p>;
 }
 
-/** A small window over the page. */
-/** With `keep`, what is inside stays on the page while closed, such as fields of a form. */
+/** A shop's Facebook page. It is a link when they gave the address, and plain words when they gave only its name. */
+export const Facebook = ({ page }: { page: string }) => /^(https?:\/\/)?([a-z]+\.)?(facebook|fb)\.com\//i.test(page)
+  ? <a href={`https://${page.replace(/^https?:\/\//i, "")}`} target="_blank" rel="noopener noreferrer">Facebook page</a> : <>Facebook: {page}</>;
+
+/** A small window over the page. With `keep`, what is inside stays on the page while closed, such as fields of a form. */
 export function Modal({ open, onClose, id, label, keep, children }: { open: boolean; onClose: () => void; id?: string; label?: string; keep?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => {

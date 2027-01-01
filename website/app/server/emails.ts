@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { serviceText, shopTitle, timeText, whenText, peso, dayKey, plural, hoursOn, clock, type Extra, type Hours } from "../lib/format";
+import { serviceText, shopTitle, timeText, whenText, peso, dayKey, plural, hoursOn, clock, onlinePrice, type Hours } from "../lib/format";
 import { must, serverDb } from "./db";
 
 export type Message = { to: string; subject: string; text: string; link?: { label: string; url: string } };
@@ -36,7 +36,7 @@ async function bookingForEmail(id: string) {
   return must(
     await serverDb()
       .from("bookings")
-      .select("token, reference, source, customer_name, customer_mobile, amount, visits(id, starts_at, ask_starts_at, base_price, service_name, extras, pet_name, shop_due, shop_paid), branches(id, name, address, phone, email_message, cutoff_hours, hours, special_days(start_date, end_date, opens, closes), shops(name, branches(count)))")
+      .select("token, reference, source, customer_name, customer_mobile, amount, promo_code, visits(id, starts_at, ask_starts_at, base_price, discount, cancel_reason, service_name, extras, pet_name, shop_due, shop_paid), branches(id, name, address, phone, email_message, cutoff_hours, hours, special_days(start_date, end_date, opens, closes), shops(name, branches(count)))")
       .eq("id", id)
       .single(),
   );
@@ -58,7 +58,7 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
       return {
         to, link, subject: `You are booked, ${booking.reference}`,
         text: `Hi ${booking.customer_name},\n\nYou are booked. Your reference number is ${booking.reference}. Tell us this number when you arrive.\n\n${what}\n\n${where}\n\n${
-          booking.source === "online" ? `Paid ${peso(booking.amount)}.` : "You will pay at the shop."
+          booking.source === "online" ? `Paid ${peso(booking.amount)}${booking.promo_code && `, with promo ${booking.promo_code}`}.` : "You will pay at the shop."
         } Additional charges could be added for your pet's size and coat. We will ask for your OK before we start.${note}\n\nNeed to reschedule? Use your booking page, up to ${plural(branch.cutoff_hours, "hour")} before.`,
       };
     case "shop_new":
@@ -110,7 +110,7 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
       return {
         to, link, subject: `We could not groom ${first.pet_name}, ${booking.reference}`,
         text: `Hi ${booking.customer_name},\n\nYou said no to the additional charge, and the shop could not groom ${first.pet_name} at the base price.\n\n${
-          booking.source === "online" ? `You get the full ${peso(first.base_price + (first.extras as Extra[]).reduce((sum, extra) => sum + extra.price, 0))} back. The shop will contact you about it.` : "You pay nothing."}\n\n${where}`,
+          booking.source === "online" ? `You get the full ${peso(onlinePrice(first))} back. The shop will contact you about it.` : "You pay nothing."}\n\n${where}`,
       };
     case "reminder":
       return {

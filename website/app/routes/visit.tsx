@@ -10,7 +10,7 @@ import { signedIn, type SessionDb } from "../server/session";
 
 async function findVisit(db: SessionDb, id: string) {
   const { data, error } = isId(id)
-    ? await db.from("visits").select("*, branches(name, kg_small, kg_big, kg_max), bookings(id, reference, source, amount, paid_at)").eq("id", id).maybeSingle()
+    ? await db.from("visits").select("*, branches(name, kg_small, kg_big, kg_max), bookings(id, reference, source, amount, paid_at, promo_code)").eq("id", id).maybeSingle()
     : { data: null, error: null };
   if (error) throw new Error(error.message);
   if (!data) throw new Response("Not found", { status: 404 });

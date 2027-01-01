@@ -1,22 +1,25 @@
 import { waitUntil } from "cloudflare:workers";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Form, Link, redirect, useNavigate, useNavigation, useRevalidator, useSearchParams, useSubmit } from "react-router";
+import { Form, Link, redirect, useFetcher, useNavigate, useNavigation, useRevalidator, useSearchParams, useSubmit } from "react-router";
 import type { Route } from "./+types/booking";
 import { Expected } from "../lib/booking";
-import { BREEDS, GENDERS, lengthText, peso, plural, serviceText, whenText, type Extra } from "../lib/format";
+import { BREEDS, GENDERS, isDay, lengthText, longDay, offText, onlinePrice, peso, plural, serviceText, whenText, type Extra } from "../lib/format";
 import { keep } from "../lib/kept";
+import { shrink } from "../lib/picture";
+import { TICK } from "../lib/settings";
 import { Ask } from "../lib/settings-questions";
 import { useWide } from "../lib/screen";
 import { FirstBold, Line, Pop, Split, TextLink, TimeLeft } from "../lib/ui";
-import { explain, isEmail, must, serverDb, text } from "../server/db";
+import { explain, isEmail, must, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
 import { sendWaiting } from "../server/emails";
 import { confirmPayment, paymentsArePretend, startPayment } from "../server/payments";
+import { addPicture, deletePictures, PRIVATE } from "../server/settings";
 import { findBranch } from "../server/shop";
 
 async function findBooking(token: string) {
   const { data, error } = await serverDb()
     .from("bookings")
-    .select("id, token, reference, source, amount, consent_at, agreed_at, paid_at, customer_name, customer_email, customer_mobile, branches(slug), visits(*), payments(provider, provider_ref, amount, status)")
+    .select("id, token, reference, source, amount, promo_code, promo_percent, promo_amount, consent_at, agreed_at, paid_at, customer_name, customer_email, customer_mobile, branches(slug, shop_id), visits(*), payments(provider, provider_ref, amount, status)")
     .eq("token", token)
     .order("created_at", { referencedTable: "visits" })
     .maybeSingle();
@@ -24,6 +27,9 @@ async function findBooking(token: string) {
   if (!data) throw new Response("Not found", { status: 404 });
   return data;
 }
+
+/** A visit without what only the shop may see. Of the photos, the customer's page needs to know only that they are there. */
+const shown = ({ note: _, photo, card, ...visit }: Awaited<ReturnType<typeof findBooking>>["visits"][number]) => ({ ...visit, photo: !!photo, card: !!card });
 
 type Step = "details" | "prices" | "pay" | "ended" | "booked" | "late";
 function stepOf(booking: Awaited<ReturnType<typeof findBooking>>): Step {
@@ -47,7 +53,8 @@ export async function loader({ params, url }: Route.LoaderArgs) {
   const visit = (step === "details" && (asked ?? visits.find((one) => !one.pet_name))) || visits[0];
   const cutoff = Date.now() + branch.cutoff_hours * 36e5;
   return {
-    step, token: params.token, link: `/booking/${params.token}`, title, branch, shop, visits, visit, editing: !!asked, amount: booking.amount, reference: booking.reference, paid: !!booking.paid_at, source: booking.source,
+    step, token: params.token, link: `/booking/${params.token}`, title, branch, shop, visits: visits.map(shown), visit: shown(visit),
+    promo: booking.promo_code ? { code: booking.promo_code, percent: booking.promo_percent, amount: booking.promo_amount } : null, editing: !!asked, amount: booking.amount, reference: booking.reference, paid: !!booking.paid_at, source: booking.source,
     customer: { name: booking.customer_name, email: booking.customer_email, mobile: booking.customer_mobile },
     tooLate: visits.filter((one) => Date.parse(one.starts_at) < cutoff).map((one) => one.id),
     waitingForMoney: booking.payments.some((payment) => payment.status === "pending"),
@@ -70,8 +77,9 @@ export async function action({ params, request }: Route.ActionArgs) {
       // Your own details are asked once, with the first pet.
       const you = first ? { name: text(form, "name"), email: text(form, "email"), mobile: text(form, "mobile") } : { name: booking.customer_name, email: booking.customer_email, mobile: booking.customer_mobile };
       const answers = shop.questions.map((question) => {
-        const answer = text(form, `q-${question.id}`).slice(0, 500);
-        return { id: question.id, question: question.question, answer: question.type === "text" || question.options?.includes(answer) ? answer : "" };
+        const answer = text(form, `q-${question.id}`).slice(0, 300);
+        const more = answer === "Yes" ? text(form, `q-${question.id}-more`).slice(0, 300) : "";
+        return { id: question.id, question: question.question, answer: question.type === "text" || question.options?.includes(answer) ? answer + (more && `, ${more}`) : "" };
       });
       const kind = text(form, "kind");
       const missing = !you.name || !you.mobile || ["pet", "breed", "gender"].some((name) => !text(form, name)) || !["Dog", "Cat"].includes(kind)
@@ -85,6 +93,8 @@ export async function action({ params, request }: Route.ActionArgs) {
         must(await db.rpc("release_hold", { p_token: params.token }));
         return redirect(`/book/call?shop=${branch.slug}`);
       }
+      if (branch.needs_card && answers.some((answer) => answer.id === "vax" && answer.answer === "No")) return { error: `This shop only takes pets with up to date vaccines. Please contact the shop: ${branch.phone}` };
+      if (branch.needs_card && !visit.card) return { error: "Please add a photo of the vaccine card." };
       const saved = await db.rpc("save_details", {
         p_token: params.token, p_visit: visit.id, p_name: you.name.slice(0, 120), p_email: you.email, p_mobile: you.mobile,
         p_pet_name: text(form, "pet").slice(0, 60), p_pet_kind: kind, p_pet_breed: text(form, "breed").slice(0, 60),
@@ -92,6 +102,27 @@ export async function action({ params, request }: Route.ActionArgs) {
       });
       if (saved.error && !["hold_ended", "already_paying"].includes(saved.error.message)) return { error: explain(saved.error) };
       return redirect(here);
+    }
+    case "picture": {
+      const what = form.get("what") === "card" ? "card" : "photo";
+      if (await tooMany(request, "picture")) return { error: SLOW_DOWN };
+      // Nothing is stored for a booking that is over, paid or already being paid.
+      if (!["details", "prices"].includes(stepOf(booking))) return { error: "You can no longer add a photo to this booking." };
+      const added = form.has("picture") ? await addPicture(booking.branches.shop_id, form.get("picture"), PRIVATE) : { path: "" };
+      if (added.error !== undefined) return { error: added.error };
+      const { error } = await db.rpc("save_pet_picture", { p_token: params.token, p_visit: visit.id, p_what: what, p_path: added.path });
+      if (error) {
+        if (added.path) waitUntil(deletePictures([added.path], PRIVATE));
+        return { error: error.message === "hold_ended" ? "Your time ran out. Please start again." : explain(error) };
+      }
+      return { error: null };
+    }
+    case "promo": {
+      if (await tooMany(request, "promo")) return { error: null, promo: SLOW_DOWN };
+      const { data, error } = await db.rpc("use_promo", { p_token: params.token, p_code: text(form, "code").slice(0, 20) });
+      if (error) return ["hold_ended", "already_paying"].includes(error.message) ? redirect(here) : { error: explain(error) };
+      const wrong = { unknown: "We do not know this code. Check the spelling. You can book without it.", ended: "This code has ended. You can book without it.", off: "This code is not in use right now. You can book without it." }[data];
+      return { error: null, promo: wrong ?? (isDay(data) ? `This code starts on ${longDay(data)}.` : "") };
     }
     case "agree": {
       if (!form.get("agree")) return { error: "Please tick the box to agree." };
@@ -136,7 +167,7 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 type Data = Route.ComponentProps["loaderData"];
-type Props = Data & { error: ReactNode };
+type Props = Data & { error: ReactNode; promoWrong: string };
 
 export default function Booking({ loaderData, actionData }: Route.ComponentProps) {
   const { step, branch, title, visit, link, reference } = loaderData;
@@ -146,7 +177,7 @@ export default function Booking({ loaderData, actionData }: Route.ComponentProps
   useEffect(() => {
     keep(keeping ? { slug: branch.slug, link, until: visit.hold_until!, when: whenText(visit.starts_at), paying: step === "pay" } : null);
   }, [keeping, branch.slug, link, visit.hold_until, visit.starts_at, step]);
-  const props = { ...loaderData, error: actionData?.error && <p className="err" role="alert">{actionData.error}</p> };
+  const props = { ...loaderData, promoWrong: actionData && "promo" in actionData ? actionData.promo ?? "" : "", error: actionData?.error && <p className="err" role="alert">{actionData.error}</p> };
   const call = <p className="big">{branch.phone}</p>;
   const leave = <div className="go row"><Link className="btn" to={home}>Back to home page</Link></div>;
 
@@ -167,10 +198,10 @@ export default function Booking({ loaderData, actionData }: Route.ComponentProps
 }
 
 const minutesOf = (visit: Data["visit"]) => (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4;
-const sumOf = (visit: Data["visit"]) => (visit.extras as Extra[]).reduce((sum, extra) => sum + extra.price, visit.base_price);
 const pricesOf = (visit: Data["visit"]) => ({ name: visit.service_name, size: visit.size, price_small: visit.base_price, price_big: visit.price_big, price_xl: visit.price_xl, knots_some: visit.knots_some, knots_heavy: visit.knots_heavy });
+const Promo = ({ visits, promo }: Data) => promo && <Line name={`Promo ${promo.code}, ${offText(promo)}`}>less {peso(visits.reduce((sum, visit) => sum + visit.discount, 0))}</Line>;
 /** "Your booking", with every pet in it. */
-const Sum = ({ visits, amount, full, step }: Data & { full?: boolean }) => (
+const Sum = (props: Data & { full?: boolean }) => { const { visits, amount, full, step } = props; return (
   <>
     <h2>Your booking</h2>
     {visits.map((visit, i) => (
@@ -181,9 +212,9 @@ const Sum = ({ visits, amount, full, step }: Data & { full?: boolean }) => (
         {step === "prices" && visits.length > 1 && <Remove visit={visit} />}
       </div>
     ))}
-    <div><Line name="Pay now" className="total">{peso(amount)}</Line>{full && <Expected pets={visits.map(pricesOf)} paying={amount} />}</div>
+    <div><Promo {...props} /><Line name="Pay now" className="total">{peso(amount)}</Line>{full && <Expected pets={visits.map(pricesOf)} paying={amount} />}</div>
   </>
-);
+); };
 /** Only while nothing is agreed or paid. */
 const Remove = ({ visit }: { visit: Data["visit"] }) => (
   <Form method="post" action="?"><input type="hidden" name="visit" value={visit.id} /><button name="do" value="remove" className="link">Remove {visit.pet_name || "this pet"}</button></Form>
@@ -196,8 +227,8 @@ function useBack() {
 function Privacy({ shop, title, branch }: Data) {
   return (
     <TextLink words="privacy notice" title="Privacy notice">
-      <p><strong>What we ask for:</strong> your name, email and mobile number, and your pet's details and answers.</p>
-      <p><strong>Why:</strong> to take your booking, contact you, and care for your pet.</p>
+      <p><strong>What we ask for:</strong> your name, email and mobile number, your pet's details and answers, photos, and the vaccine card.</p>
+      <p><strong>Why:</strong> to take your booking, contact you, and care for your pet. The shop also keeps a customer list and a history of your pet's visits.</p>
       <p><strong>Who can see it:</strong> {shop.name} and the company that runs this booking site. Other shops cannot see it.</p>
       <p><strong>Your choices:</strong> you can ask us to show, fix or delete your details.</p>
       <p><strong>Questions?</strong> {title}, {branch.phone}</p>
@@ -219,6 +250,7 @@ function Details(props: Props & { home: string }) {
   const kinds = (["Dog", "Cat"] as const).filter((kind) => branch.accepts === "both" || branch.accepts === `${kind.toLowerCase()}s`);
   const [kind, setKind] = useState<"Dog" | "Cat">(visit.pet_kind === "Cat" || kinds[0] === "Cat" ? "Cat" : "Dog");
   const [pet, setPet] = useState(visit.pet_name);
+  const picture = (what: "photo" | "card", label: string) => <AddPhoto key={`${visit.id}-${what}`} visit={visit.id} what={what} label={label} added={visit[what]}/>;
   const answers = new Map((visit.answers as { id: string; answer: string }[]).map((answer) => [answer.id, answer.answer]));
   const busy = useNavigation().state !== "idle";
 
@@ -252,7 +284,11 @@ function Details(props: Props & { home: string }) {
   const age = input("age", "Age", { maxLength: 30, defaultValue: visit.pet_age });
   const breed = <label className="f">Breed<select name="breed" key={kind} required defaultValue={kind === visit.pet_kind ? visit.pet_breed : ""}><option value="">Choose</option>{BREEDS[kind].map((one) => <option key={one}>{one}</option>)}</select></label>;
   const gender = <label className="f">Gender<select name="gender" required defaultValue={visit.pet_gender}><option value="">Choose</option>{GENDERS.map((one) => <option key={one}>{one}</option>)}</select></label>;
-  const questions = shop.questions.length === 0 ? <p>This shop has no questions for you.</p> : shop.questions.map((question) => <Ask key={question.id} question={question} answer={answers.get(question.id)} />);
+  const questions = shop.questions.length === 0 ? <p>This shop has no questions for you.</p> : shop.questions.map((question) => {
+    const ask = <Ask key={question.id} question={question} answer={answers.get(question.id)} />;
+    return question.id !== "vax" ? ask : <div key={question.id} className="stack">{ask}{picture("card", `Photo of the vaccine card${branch.needs_card ? " *" : " (optional)"}`)}</div>;
+  });
+  const petPhoto = picture("photo", "Photo of your pet (optional)");
   const star = shop.questions.some((question) => question.required) && <p className="small muted">* Please answer these.</p>;
   const consent = <label className="check"><input type="checkbox" name="consent" required defaultChecked={editing} /><span>I read the <Privacy {...props} /> and agree to how you use my details.</span></label>;
   const test = pretend && <p className="soft">This is a test website, so please use made-up details.</p>;
@@ -276,7 +312,7 @@ function Details(props: Props & { home: string }) {
           )}>
             {count}{test}
             {first && <section className="box stack"><h2>Your details</h2><div className="three">{you}</div></section>}
-            <section className="box stack"><h2>Your pet</h2><div className="three">{petName}{petKind}{age}{breed}{gender}</div></section>
+            <section className="box stack"><h2>Your pet</h2><div className="three">{petName}{petKind}{age}{breed}{gender}</div>{petPhoto}</section>
             <section className="box stack" data-page="pet"><h2>About your pet</h2><div className="pair">{questions}</div>{star}</section>
             {first && consent}{remove}
           </Split>
@@ -285,7 +321,7 @@ function Details(props: Props & { home: string }) {
             <div className="stack" hidden={second}>
               <p>We will keep {whenText(visit.starts_at)} for you for {left} minutes.</p>
               {count}{test}{first && <>{you}<h2>Your pet</h2></>}
-              <div className="two">{petName}{petKind}{breed}{gender}</div>{age}
+              <div className="two">{petName}{petKind}{breed}{gender}</div>{age}{petPhoto}
               {first && consent}{remove}
             </div>
             <div className="stack" data-page="pet" hidden={!second}>{questions}{star}</div>
@@ -314,8 +350,40 @@ const Rules = ({ branch, visits, tooLate }: Data) => tooLate.length ? (
 ) : (
   <><strong>If plans change</strong><ul><li>{branch.moves === "approve" ? "Ask for a new time for free" : "Free reschedule"} up to {plural(branch.cutoff_hours, "hour")} before, on your booking page.</li><li>No refund if you cancel or for a no-show.</li><li>Typhoon, government suspension or other emergency: a free new time or a refund.</li></ul></>
 );
+/** Sends the photo as soon as it is chosen, made smaller first. The customer sees the copy on their own device, never the saved one. */
+function AddPhoto({ visit, what, label, added }: { visit: string; what: "photo" | "card"; label: string; added: boolean }) {
+  const fetcher = useFetcher<typeof action>();
+  const input = useRef<HTMLInputElement>(null);
+  const [wrong, setWrong] = useState("");
+  const [seen, setSeen] = useState("");
+  useEffect(() => () => { if (seen) URL.revokeObjectURL(seen); }, [seen]);
+  const busy = fetcher.state !== "idle";
+  const send = (picture: Blob | null) => {
+    const form = new FormData();
+    form.set("do", "picture"); form.set("visit", visit); form.set("what", what);
+    if (picture) form.set("picture", picture, "picture.jpg");
+    fetcher.submit(form, { method: "post", action: "?", encType: "multipart/form-data" });
+  };
+  const choose = async (file: File | undefined) => {
+    if (!file) return;
+    setWrong("");
+    // A card has small words on it, so it stays bigger.
+    const small = await shrink(file, what === "card" ? 1400 : 800);
+    if (input.current) input.current.value = "";
+    if (!small) return setWrong("That file is not a picture we can open.");
+    setSeen(URL.createObjectURL(small));
+    send(small);
+  };
+  const error = wrong || (!busy && fetcher.data?.error);
+  return (
+    <div className="stack tight"><label className="f">{label}<input ref={input} type="file" accept="image/*" disabled={busy} onChange={(event) => choose(event.target.files?.[0])} /></label>
+      <div className="row" role="status">{busy ? "Adding the photo…" : added && !error && <>{seen ? <img className="pic" src={seen} alt="What you added" /> : "Photo added."}<button type="button" className="link" aria-label={`Remove: ${label}`} onClick={() => { setSeen(""); send(null); }}>Remove</button></>}</div>
+      {error && <p className="err" role="alert">{error}</p>}</div>
+  );
+}
+
 /** The price list inside a box, on a phone. */
-const PayLines = ({ visits, amount, onlyShop }: Data & { onlyShop?: boolean }) => (
+const PayLines = (props: Data & { onlyShop?: boolean }) => { const { visits, amount, onlyShop } = props; return (
   <div className="box">
     {visits.map((visit, i) => (
       <div key={visit.id} style={i ? { marginTop: 12 } : undefined}>
@@ -325,10 +393,31 @@ const PayLines = ({ visits, amount, onlyShop }: Data & { onlyShop?: boolean }) =
         {!onlyShop && visits.length > 1 && <Remove visit={visit} />}
       </div>
     ))}
-    <Line name="Pay now" className="total">{peso(amount)}</Line>
+    <Promo {...props} /><Line name="Pay now" className="total">{peso(amount)}</Line>
     <Expected pets={visits.map(pricesOf)} paying={amount} onlyShop={onlyShop} />
   </div>
-);
+); };
+
+/** The words beside the box, in which "terms and conditions" opens the shop's own terms. */
+function Tick({ tick, terms }: { tick: string; terms: string }) {
+  if (!terms) return tick && !/terms and conditions/i.test(tick) ? tick : "I agree to these prices and rules.";
+  const [before, words, after] = (tick || TICK).split(/(terms and conditions)/i);
+  const link = <TextLink words={words ?? "Terms and conditions"} title="Terms and conditions"><p className="pre">{terms}</p></TextLink>;
+  return <>{before}{words ? null : " "}{link}{after}</>;
+}
+
+function PromoForm({ promo, wrong }: { promo: Data["promo"]; wrong: string }) {
+  const busy = useNavigation().state !== "idle";
+  const first = /^[^.]*\./.exec(wrong)?.[0] ?? "";
+  return (
+    <Form method="post" action="?" className="stack tight" preventScrollReset key={promo?.code ?? ""}>
+      <div className="row" style={{ alignItems: "end" }}><label className="f" style={{ flex: "1 1 180px" }}>{promo ? `Promo code: ${offText(promo)} added` : "Promo code"}
+        {promo ? <input value={promo.code} readOnly /> : <input name="code" autoComplete="off" autoCapitalize="characters" maxLength={20} required />}</label>
+        <button className="alt" name="do" value="promo" disabled={busy}>{promo ? "Remove" : "Add"}</button></div>
+      {!promo && wrong && <p role="alert"><strong>{first}</strong>{wrong.slice(first.length)}</p>}
+    </Form>
+  );
+}
 
 function Prices(props: Props & { home: string }) {
   const { visits, branch, shop, customer, title, home, error } = props;
@@ -341,8 +430,9 @@ function Prices(props: Props & { home: string }) {
   const note = <FirstBold text={`${visits.some((visit) => (visit.extras as Extra[]).length) ? "You pay the base price and your extras now." : "You pay the base price now."} ${branch.disclaimer.replace(/^This is the base price\.\s*/, "")}`} />;
   const sendTo = <p style={{ overflowWrap: "anywhere" }}>We will send your booking to <strong>{customer.email}</strong>. <Link className="link" to={`?edit=${visits[0].id}`} aria-label="Change your email">Change</Link></p>;
   const agree = (
-    <label className="check"><input type="checkbox" name="agree" form="agree" required /><span>I agree to these prices and rules{shop.terms && <>, and to the shop's <TextLink words="terms and conditions" title="Terms and conditions"><p className="pre">{shop.terms}</p></TextLink></>}.</span></label>
+    <label className="check"><input type="checkbox" name="agree" form="agree" required /><span><Tick {...shop} /></span></label>
   );
+  const code = <PromoForm promo={props.promo} wrong={props.promoWrong} />;
   return (
     <Pop title="Prices and rules" step={3} shop={title} close={home} back={back}>
       <Form method="post" action="?" id="agree" hidden><input type="hidden" name="do" value="agree" /></Form>
@@ -351,14 +441,14 @@ function Prices(props: Props & { home: string }) {
           <><Sum {...props} full />{error}<button form="agree" disabled={busy}>Continue to payment</button>{more}<button type="button" className="alt" onClick={back}>Back</button></>
         )}>
           <div className="cols">{services.map((service) => <section key={service.name} className="box stack tight"><h2>{service.name} prices</h2><PriceTable service={service} branch={branch} /></section>)}<section className="box"><Rules {...props} /></section></div>
-          {note}{sendTo}{agree}
+          {note}<div style={{ maxWidth: 460 }}>{code}</div>{sendTo}{agree}
         </Split>
       ) : (
         <>
           {services.map((service) => <section key={service.name}><h2>{service.name}</h2><PriceTable service={service} branch={branch} /></section>)}
           {note}<div className="soft"><Rules {...props} /></div>
           <PayLines {...props} />
-          {sendTo}{agree}{error}
+          {code}{sendTo}{agree}{error}
           <div className="row go"><button form="agree" disabled={busy}>Continue to payment</button>{more}</div>
         </>
       )}
@@ -424,7 +514,7 @@ function stateText(visit: Data["visit"], { paid, source }: Data) {
     case "ready": return `${name} is ready to pick up.${visit.shop_due > 0 ? ` ${visit.shop_paid ? "Paid" : "To pay"} at the shop: ${peso(visit.shop_due)}.` : ""}`;
     case "done": return "This visit is over. Thank you!";
     case "no_show": return "This visit was missed.";
-    case "ended": return `The shop could not groom ${name} at the base price. ${paid ? `You get the full ${peso(sumOf(visit))} back. Questions? Please call the shop.` : "You pay nothing."}`;
+    case "ended": return `The shop could not groom ${name} at the base price. ${paid ? `You get the full ${peso(onlinePrice(visit))} back. Questions? Please call the shop.` : "You pay nothing."}`;
     case "cancelled": return `The shop cancelled this visit. ${source === "online" ? "You can choose a new time or get a full refund. " : ""}Please call the shop.`;
   }
   return "";
@@ -448,7 +538,7 @@ function Booked(props: Props & { home: string }) {
             : !tooLate.includes(visit.id) && <div><Link className="btn alt" to={`/booking/${token}/move/${visit.id}`} aria-label={`Reschedule ${visit.pet_name}`}>Reschedule</Link></div>}</div>
       ))}
       {here && branch.email_message && <p><strong>From the shop:</strong> {branch.email_message}</p>}
-      <p>{paid ? `Paid ${peso(amount)} (base price${extras ? " and extras" : ""}).` : here && "You will pay at the shop."}{here && " Additional charges could be added for your pet's size and coat. We will ask for your OK before we start."}</p>
+      <p>{paid ? `Paid ${peso(amount)} (base price${extras ? " and extras" : ""})${props.promo ? `, with promo ${props.promo.code}` : ""}.` : here && "You will pay at the shop."}{here && " Additional charges could be added for your pet's size and coat. We will ask for your OK before we start."}</p>
       <p>{branch.address}<br />{branch.map_url && <><a href={branch.map_url} target="_blank" rel="noopener noreferrer">Open the map</a><br /></>}{branch.phone}</p>
       {here && customer.email && <p style={{ overflowWrap: "anywhere" }}>We sent this to <strong>{customer.email}</strong>. Wrong email? Call the shop: {branch.phone}.</p>}
       {booked.some((visit) => tooLate.includes(visit.id) && !visit.ask_starts_at) && <p>Need to reschedule? Please call the shop.</p>}

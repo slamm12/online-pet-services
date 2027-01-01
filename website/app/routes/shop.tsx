@@ -5,7 +5,7 @@ import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, w
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
 import { Theme } from "../lib/theme";
-import { TimeLeft } from "../lib/ui";
+import { Facebook, TimeLeft } from "../lib/ui";
 import { must, serverDb } from "../server/db";
 import { findBranch, shopHome, type Home } from "../server/shop";
 
@@ -42,7 +42,7 @@ function ShopHome({ home, behind }: { home: Home; behind: boolean }) {
   const Main = behind ? "div" : "main";
   const shut = home.paused ? "This shop is not taking new online bookings right now. Paid bookings stay." : "This shop is not open for online booking yet.";
   const ready = `/book/new?shop=${home.slug}${!wide && wanted ? `&time=${encodeURIComponent(wanted)}` : ""}`;
-  const contact = [home.address, home.phone, home.map && <a key="map" href={home.map} target="_blank" rel="noopener noreferrer">Open the map</a>].filter(Boolean);
+  const contact = [home.address, home.phone, home.facebook && <Facebook key="facebook" page={home.facebook} />, home.map && <a key="map" href={home.map} target="_blank" rel="noopener noreferrer">Open the map</a>].filter(Boolean);
   const cash = <p><strong>Paying in cash?</strong> Call or visit us to book. Same price.</p>;
   const button = !home.open ? null : kept ? (
     <>

@@ -36,10 +36,10 @@ export async function withContacts<T extends { bookings: { id: string } }>(db: S
 /** What a staff login may do. The database checks the same. Owners may do everything. */
 export type Can = "checkin" | "manage" | "contact" | "dash" | "list";
 /** The shop this person belongs to. Stops with "You cannot open this page" when they may not do this. */
-export async function myShop(db: SessionDb, what: Can | "owner") {
+export async function myShop(db: SessionDb, what: Can | "owner" | "any") {
   const me = must(await db.from("members").select("shop_id, role, branch_id, can").limit(1))[0];
   if (!me) throw new Response("Not found", { status: 404 });
-  if (me.role !== "owner" && !me.can.includes(what)) throw new Response("Not allowed", { status: 403 });
+  if (me.role !== "owner" && what !== "any" && !me.can.includes(what)) throw new Response("Not allowed", { status: 403 });
   return me;
 }
 
