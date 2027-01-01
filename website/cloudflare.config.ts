@@ -29,6 +29,8 @@ export default defineConfig({
     entrypoint: "./workers/app.ts",
     workersDev: true,
     previewUrls: false,
+    // Runs next to the Supabase database in Singapore, because each page asks it several things.
+    placement: { region: "aws:ap-southeast-1" },
     observability: { enabled: true },
     // Sends waiting emails and the 1-hour reminders.
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],

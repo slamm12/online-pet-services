@@ -1,4 +1,5 @@
 -- Made-up shops for trying the website. These are the same sample shops as in the clickable demo.
+-- The shops' email is Resend's own test address, which accepts everything.
 -- Runs on a local copy. To load it into the test project, see README.md. Never load it into the real website.
 
 insert into public.shops (id, name, code, description, questions, paused) values
@@ -15,13 +16,13 @@ insert into public.shops (id, name, code, description, questions, paused) values
   ]', true);
 
 insert into public.branches (id, shop_id, slug, name, address, phone, notice_email, info, email_message, hours, capacity, kg_max) values
-  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000001', 'happy-paws-makati', 'Makati', '12 Sample Street, Makati', '0900 000 0001', 'makati@example.com',
+  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000001', 'happy-paws-makati', 'Makati', '12 Sample Street, Makati', '0900 000 0001', 'delivered@resend.dev',
    'Parking is behind the shop. Please bring your pet on a leash or in a carrier.', 'Please arrive 10 minutes early.',
    '[null,[540,1020],[540,1020],[540,1020],[540,1020],[540,1020],[540,1020]]', 1, 40),
-  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000001', 'happy-paws-cebu', 'Cebu', '8 Example Road, Cebu City', '0900 000 0002', 'cebu@example.com',
+  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000001', 'happy-paws-cebu', 'Cebu', '8 Example Road, Cebu City', '0900 000 0002', 'delivered@resend.dev',
    'We are on the second floor, with an elevator.', 'Please arrive 10 minutes early.',
    '[[600,1140],[600,1140],[600,1140],[600,1140],[600,1140],[600,1140],[600,1140]]', 2, 40),
-  ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000002', 'fluff-corner', 'Davao', '5 Placeholder Lane, Davao City', '0900 000 0004', 'davao@example.com', '', '',
+  ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000002', 'fluff-corner', 'Davao', '5 Placeholder Lane, Davao City', '0900 000 0004', 'delivered@resend.dev', '', '',
    '[null,[540,1020],[540,1020],[540,1020],[540,1020],[540,1020],[540,1020]]', 1, 40);
 
 insert into public.services (branch_id, name, description, minutes, price_small, price_big, price_xl, knots_some, knots_heavy, position)
