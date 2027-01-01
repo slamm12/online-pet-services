@@ -143,6 +143,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"list_downloads": {
+                  Row: {
+                    "at": string,"shop_id": string,"who": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"shop_id": string,"who": string
+                  }
+                  Update: {
+                    "at"?: string,"shop_id"?: string,"who"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_downloads_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: true
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"members": {
                   Row: {
                     "branch_id": string | null,"can": (string)[],"created_at": string,"email": string,"name": string,"role": string,"shop_id": string,"user_id": string
@@ -435,6 +455,9 @@ isOneToOne: false
 "admin_thread":
 { Args: { "p_id": string }; Returns: Json
                            },
+"admin_visits":
+{ Args: { "p_filter": Json }; Returns: Json
+                           },
 "after_no":
 { Args: { "p_do": string,"p_visit": string }; Returns: undefined
                            },
@@ -531,6 +554,12 @@ isOneToOne: false
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"last_download":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"list_downloaded":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "login_of":
 { Args: { "p_email": string }; Returns: {

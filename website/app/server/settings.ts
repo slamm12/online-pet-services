@@ -16,12 +16,19 @@ export const pictureUrl = (path: string) => `${env.SUPABASE_URL}/storage/v1/obje
 const COLUMNS = `id, name, slug, address, map_url, phone, facebook, notice_email, info, hours, photos, kg_small, kg_big, kg_max, big_minutes, xl_minutes, some_minutes, heavy_minutes, disclaimer, accepts, email_message, allow_biters, needs_card,
   capacity, clean_minutes, lead_hours, ahead_days, cutoff_hours, moves, services(*), extras(*), special_days(start_date, end_date, opens, closes)` as const;
 
-/** Everything on the settings pages. Only the shop's owner gets it, and staff see "We can't find that page". */
-export async function mySettings(db: SessionDb, branchId: string) {
+/**
+ * Everything on the settings pages. Only the shop's owner gets it, and staff see "We can't find that page".
+ * "admin" is for a page that already checked for an administrator, with a connection that has full access.
+ */
+export async function mySettings(db: SessionDb, branchId: string, admin = false) {
   const missing = () => data(null, { status: 404 });
   if (!isId(branchId)) throw missing();
-  const shop = must(await db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`).eq("members.role", "owner"))
-    .find((one) => one.members.length > 0 && one.branches.some((branch) => branch.id === branchId));
+  const found = db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`);
+  // An administrator may open every shop, so that page asks for this one only.
+  const place = admin ? must(await db.from("branches").select("shop_id").eq("id", branchId).limit(1))[0] : null;
+  if (admin && !place) throw missing();
+  const shop = must(await (place ? found.eq("id", place.shop_id) : found.eq("members.role", "owner")))
+    .find((one) => (admin || one.members.length > 0) && one.branches.some((branch) => branch.id === branchId));
   const branch = shop?.branches.find((one) => one.id === branchId);
   if (!shop || !branch) throw missing();
   const byPlace = (a: { position: number }, b: { position: number }) => a.position - b.position;

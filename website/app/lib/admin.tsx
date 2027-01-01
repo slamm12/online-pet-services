@@ -11,13 +11,13 @@ import { BACK, Brand, BURGER, CloseIcon, CopyButton, Modal } from "./ui";
 const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
 
 /** A page for the system administrator. Same bar as the owner's pages, with other links. */
-export function AdminPage({ on, title, back, phone, head = true, children }: { on?: "Shops" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; children: ReactNode }) {
+export function AdminPage({ on, title, back, phone, head = true, children }: { on?: "Shops" | "Bookings" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; children: ReactNode }) {
   const { myShop, unread } = useRouteLoaderData<typeof loader>("routes/admin")!;
   const small = usePhone();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const heading = <h1 tabIndex={-1}>{title}</h1>;
-  const links = [["/admin", "Shops"], ["/admin/messages", "Messages"], ["/admin/default-plan", "Default plan"], ...(myShop ? [["/branches", "My shop"]] : [])].map(([to, words]) => (
+  const links = [["/admin", "Shops"], ["/admin/bookings", "Bookings"], ["/admin/messages", "Messages"], ["/admin/default-plan", "Default plan"], ...(myShop ? [["/branches", "My shop"]] : [])].map(([to, words]) => (
     <Link key={to} to={to} onClick={close} aria-current={words === on ? "page" : undefined}>{words}{words === "Messages" && unread > 0 && <strong aria-label={`, ${unread} new`}>{unread}</strong>}</Link>
   ));
   return (

@@ -45,7 +45,7 @@ test("owners, staff, other logins, visitors and the website's server cannot use 
     admin_add_shop: { p_name: "x", p_branch: "x", p_owner: "x", p_email: "x", p_user: nobody.id },
     admin_add_branch: { p_shop: shop, p_name: "x", p_address: "", p_phone: "" },
     admin_add_user: { p_shop: shop, p_user: nobody.id, p_name: "x", p_role: "owner" }, admin_remove_user: { p_shop: shop, p_user: staff.id },
-    admin_inbox: undefined as never, admin_thread: { p_id: shop }, admin_answer: { p_id: shop, p_words: "x" },
+    admin_inbox: undefined as never, admin_thread: { p_id: shop }, admin_answer: { p_id: shop, p_words: "x" }, admin_visits: { p_filter: {} },
   };
   // A new administrator function must be added to the list above.
   expect(sql("select string_agg(proname, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'admin%'").split(",")).toEqual(Object.keys(calls).sort());
@@ -133,4 +133,43 @@ test("messages and demo requests reach only the right people, and owners see the
   const plan = (await owner.db.rpc("my_plan").throwOnError()).data as Record<string, unknown>;
   expect(Object.keys(plan).sort()).toEqual(["bookings", "branches", "paused", "plan", "users"]);
   for (const person of [staff, nobody]) expect((await person.db.rpc("my_plan")).data).toBe(null);
+});
+
+test("an administrator can change a shop's settings, but not its staff or promo codes, and other shops stay closed to owners", async () => {
+  const branch = (await read()).branches[0].id;
+  const other = (await server.from("branches").select("id, shop_id").neq("shop_id", shop).limit(1).single()).data!;
+  const form = { questions: [], terms: `Terms ${run}`, tick: "" };
+  const terms = async (id: string) => (await server.from("shops").select("terms").eq("id", id).single()).data!.terms;
+  expect((await admin.db.rpc("save_form", { p_shop: shop, p_data: form })).error).toBeNull();
+  expect(await terms(shop)).toBe(form.terms);
+  for (const person of [owner, staff, nobody]) {
+    expect((await person.db.rpc("save_form", { p_shop: other.shop_id, p_data: form })).error?.message).toBe("not_found");
+    expect((await person.db.rpc("save_rules", { p_branch: other.id, p_data: {} })).error?.message).toBe("not_found");
+    expect((await person.db.rpc("find_visits", { p_shop: other.shop_id, p_filter: {} })).error?.message).toBe("not_found");
+  }
+  expect((await staff.db.rpc("save_form", { p_shop: shop, p_data: form })).error?.message).toBe("not_found");
+  expect((await admin.db.rpc("staff_list", { p_shop: shop })).error?.message).toBe("not_found");
+  expect((await admin.db.rpc("save_promo", { p_shop: shop, p_data: {} })).error?.message).toBe("not_found");
+  expect((await admin.db.rpc("save_rules", { p_branch: nobody.id, p_data: {} })).error?.message).toBe("not_found");
+  expect(branch).toBeTruthy();
+});
+
+test("the last download of the customer list shows who did it, only inside that shop", async () => {
+  expect((await staff.db.rpc("list_downloaded")).error?.message).toBe("not_allowed");
+  expect((await nobody.db.rpc("list_downloaded")).error?.message).toBe("not_allowed");
+  await owner.db.rpc("list_downloaded").throwOnError();
+  expect((await owner.db.rpc("last_download")).data).toMatchObject({ who: "Owner" });
+  for (const person of [staff, nobody, admin]) expect((await person.db.rpc("last_download")).data).toBeNull();
+  for (const person of [owner, staff, admin]) expect((await person.db.from("list_downloads").select("who")).error?.code).toBe("42501");
+});
+
+test("an administrator finds the bookings of every shop, by shop", async () => {
+  type Found = { total: number; rows: { branch: string }[] };
+  const all = (await admin.db.rpc("admin_visits", { p_filter: {} }).throwOnError()).data as Found;
+  const { count } = await server.from("visits").select("id", { count: "exact", head: true }).neq("status", "held");
+  expect(all.total).toBe(count);
+  const one = (await server.from("visits").select("branches(shops(id, name))").neq("status", "held").limit(1).single()).data!.branches.shops;
+  const some = (await admin.db.rpc("admin_visits", { p_filter: { place: one.id } }).throwOnError()).data as Found;
+  expect(some.total).toBeGreaterThan(0);
+  expect(some.rows.every((row) => row.branch === one.name)).toBe(true);
 });

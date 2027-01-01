@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
-import { Leaving, Toast, type action } from "../routes/settings";
+import type { action } from "../routes/settings";
+import { Leaving, Toast } from "./settings-page";
 import { Area, Field, Pick } from "./settings-forms";
 import { clean, KEPT_QUESTIONS, problem, TICK, YES_NO, type BookingForm as Data, type Question } from "./settings";
 import { usePhone } from "./screen";

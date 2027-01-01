@@ -72,7 +72,7 @@ const minuteFrom = (time: string) => (time === "23:59" ? 1440 : Number(time.slic
 const Time = ({ label, value, change }: { label: string; value: number; change: (minute: number) => void }) =>
   <input type="time" required aria-label={label} value={clockOf(value)} style={{ width: 125 }} onChange={(event) => event.target.value && change(minuteFrom(event.target.value))} />;
 
-export function Branch({ data, set, action, pictures, slug, calendar }: Edit<BranchData> & { pictures: string; slug: string; calendar: string }) {
+export function Branch({ data, set, action, pictures, slug, calendar }: Edit<BranchData> & { pictures: string; slug: string; calendar: string | null }) {
   const phone = usePhone();
   const hoursOf = (day: number, hours: [number, number] | null) => set({ hours: data.hours.map((one, i) => (i === day ? hours : one)) });
   // What a closed day had before, so ticking it again brings its times back.
@@ -107,7 +107,7 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
           );
         })}
         <label className="check"><input type="checkbox" checked={data.lunch} onChange={(event) => set({ lunch: event.target.checked })} />Close for lunch, 12 PM to 1 PM</label>
-        <p>For other breaks, use <Link to={calendar}>Block time</Link> on the calendar and repeat it every day.</p>
+        <p>For other breaks, use {calendar ? <Link to={calendar}>Block time</Link> : "Block time"} on the calendar and repeat it every day.</p>
         <h2>Holidays and special days</h2>
         {data.special.length === 0 && <p className="muted">None yet.</p>}
         {data.special.map((one, i) => (

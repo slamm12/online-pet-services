@@ -1,6 +1,7 @@
 import type { Route } from "./+types/customers.list";
 import { dayKey } from "../lib/format";
 import { myShop } from "../server/branch";
+import { must } from "../server/db";
 import { findCustomers, type Customer } from "../server/customers";
 import { signedIn } from "../server/session";
 
@@ -18,6 +19,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
     ...(may("dash") ? [["Total paid", (one) => one.paid ?? 0] as [string, (one: Customer) => number]] : []),
   ];
   const rows = [columns.map(([name]) => cell(name)), ...list.map((one) => columns.map(([, get]) => cell(get(one))))];
+  must(await db.rpc("list_downloaded"));
   return new Response("\ufeff" + rows.map((row) => row.join(",") + "\r\n").join(""), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="customers-${dayKey()}.csv"`, "Cache-Control": "no-store" },
   });

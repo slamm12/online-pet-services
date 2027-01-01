@@ -104,8 +104,8 @@ export default function ClientPage({ loaderData: { shop, said } }: Route.Compone
           ]} /></section>
       </div>
       <section className="stack tight"><h2>Branches</h2><div className="scroll"><table className="btab" style={{ minWidth: 0 }}>
-        <thead><tr><th scope="col">Branch</th><th scope="col">Phone number</th><th scope="col" style={{ textAlign: "left" }}>Website</th></tr></thead>
-        <tbody>{shop.branches.map((branch) => <tr key={branch.id}><th scope="row">{branch.name}</th><td>{branch.phone || none()}</td><td style={{ textAlign: "left" }}><Link to={`/book?shop=${branch.slug}`} style={{ overflowWrap: "anywhere" }}>/book?shop={branch.slug}</Link></td></tr>)}</tbody>
+        <thead><tr><th scope="col">Branch</th><th scope="col">Phone number</th><th scope="col" style={{ textAlign: "left" }}>Website</th><th scope="col" /></tr></thead>
+        <tbody>{shop.branches.map((branch) => <tr key={branch.id}><th scope="row">{branch.name}</th><td>{branch.phone || none()}</td><td style={{ textAlign: "left" }}><Link to={`/book?shop=${branch.slug}`} style={{ overflowWrap: "anywhere" }}>/book?shop={branch.slug}</Link></td><td><Link className="btn alt" to={`/admin/settings/${branch.id}`} aria-label={`Settings of ${branch.name}`}>Settings</Link></td></tr>)}</tbody>
       </table></div></section>
       <div className="duo"><section className="box"><div className="boxh"><h2>Description</h2></div>
         <about.Form method="post" className="stack">

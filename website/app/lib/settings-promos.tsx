@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
-import { Toast, type action } from "../routes/settings";
+import type { action } from "../routes/settings";
+import { Toast } from "./settings-page";
 import { dayKey, offText, peso, shortDay } from "./format";
 import type { Promo } from "./settings";
 import { Modal } from "./ui";

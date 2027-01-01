@@ -1,11 +1,12 @@
 import { Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/customers";
-import { dayKey, peso, shortDay } from "../lib/format";
+import { dayKey, peso, shortDay, shortWhen } from "../lib/format";
 import { usePhone } from "../lib/screen";
 import { PAGE, pageOf, Pages, showing, useSearch } from "../lib/search";
 import { StaffPage, useCan } from "../lib/staff";
 import { myShop } from "../server/branch";
 import { findCustomers, type Customer } from "../server/customers";
+import { must } from "../server/db";
 import { signedIn } from "../server/session";
 
 export async function loader({ context, url }: Route.LoaderArgs) {
@@ -13,11 +14,12 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   await myShop(db, "list");
   const all = await findCustomers(db, url.searchParams.get("q") ?? "");
   const page = Math.min(pageOf(url.searchParams), Math.max(0, Math.ceil(all.length / PAGE) - 1));
-  return { page, total: all.length, rows: all.slice(page * PAGE, (page + 1) * PAGE) };
+  const last = must(await db.rpc("last_download")) as unknown as { who: string; at: string } | null;
+  return { last, page, total: all.length, rows: all.slice(page * PAGE, (page + 1) * PAGE) };
 }
 
 export default function Customers({ loaderData }: Route.ComponentProps) {
-  const { page, total, rows } = loaderData;
+  const { last, page, total, rows } = loaderData;
   const phone = usePhone();
   const can = useCan();
   const { params, form, onChange, to } = useSearch();
@@ -41,6 +43,7 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
       </table></div>
       <Pages page={page} total={total} to={to}>{total > 0 && `${showing(page, total)}. The list opens in Excel or Google Sheets.`}</Pages>
       {phone && <div><Download q={q} /></div>}
+      {last && <p className="muted">Last download: {last.who}, {shortWhen(last.at)}.</p>}
       <p>Keep the list safe. Ask customers before you send them offers.</p>
     </StaffPage>
   );
