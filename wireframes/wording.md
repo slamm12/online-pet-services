@@ -755,3 +755,14 @@ Owner, staff and administrator (M1 to M15, new):
 - With a time selected, the bottom bar shows "Your time: Wed, January 6, 10:00 AM" above "Ready for booking" (frame "1, scrolled down, with a time selected").
 - "Ready for booking" opens 1a with "Your time: Wed, January 6, 10:00 AM" at the top, and the day and time screen (2) is skipped. With nothing selected, 1a opens without that line and frame 2 appears after 1b.
 - On a computer, pressing a time still opens the pop-up.
+
+## Changed on January 1, 2027, 9:15 PM: administrator's shops and client details
+
+- 12a Admin: shops. One row for each shop, one line of text height per cell, everything centered vertically. Columns: Shop, Owner (name and mobile number), Booking pages, Subscription, Monthly, Due date, Actions. Every row has the same five buttons with the same widths, in this order: Details, Plan, Users, Add branch, Pause (or Resume). The old "Page" and "Setup" links are gone. Each branch name under Booking pages opens that branch's website. The shop name and Details open 12k. Setup of a branch moved to 12k.
+- 12k Admin: client details (new). Contact details: Owner, Mobile number, Email, Best way to reach, Second contact, Facebook page, with Edit, Call, Email, Message. Subscription: Client since, Subscription, Next payment due, Last payment, Logins, Owner last logged in. Branches: Branch, Phone number, Website (real link), Set up. Description, labeled "Only you can see this", with Save description. Messages: date, who, text, newest first, with Open messages (opens the Messages page).
+- 12l Admin: edit contact details (new). Required: Owner name, Mobile number, Email for contact. Others optional. "Changing the email here does not change how the owner logs in."
+- Client since starts as the day the shop was added, and can be changed.
+- M15 Administrator: shops on a phone. Same facts as boxes. The mobile number is a link that calls. Details is one full-width button, and below it Plan, Users, Add branch and Pause (or Resume) sit on one line with equal widths.
+- M16 Administrator: client details on a phone (new).
+- Website addresses are real links on the owner's Branches page, 13b, the setup finished page, and 12k.
+- All names, numbers and emails are made up.

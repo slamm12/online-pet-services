@@ -115,6 +115,8 @@ Each staff member has their own login, tied to one branch. It opens that branch�
 | A10 | Default plan | One page holds the numbers that every new shop starts with. A change here does not touch shops that already subscribed. |  Suggested  |
 | A11 | Warning before lowering a limit | If the shop already uses more than the new limit, the administrator sees what will happen before saving. Nobody loses access and no booking is removed. |  Suggested  |
 | A12 | Messages | One page holds the messages from shops and the demo requests from the home page. The administrator answers shops there, and the notification bell shows new ones. Jed asked to keep communication inside the website. |  Jed asked  |
+| A13 | Client details | Each shop has a page with the owner’s name and contact details, the date the client started, the messages between the shop and the administrator, and a description that only the administrator sees and edits. Suggested additions: the best way and time to reach the owner, a second contact, the Facebook page, the last payment and the owner’s last login. Call, Email and Message buttons sit beside the contact details. |  Jed asked  |
+| A14 | Shops list | Every shop is one row with the same columns, and its buttons sit on one line in the same order. A website address is a link wherever the administrator or owner sees it. |  Jed asked  |
 
 ### Sign-in and error pages
 
