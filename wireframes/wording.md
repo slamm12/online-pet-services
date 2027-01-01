@@ -734,3 +734,17 @@ Customers never see booked or crossed-out times, on any page.
 - On a computer, 4c and 5h use the same words in a small box over the pop-up, and 5i replaces the button in the top bar.
 - Reschedule (20, 21), shop cancelled (24), refund (25) and "See my booking" from an email stay normal pages.
 - D3: the label "Email (we send your booking here)" is now "Email for your booking". The booking page's own top bar and the Back button in step 1 on a computer are gone.
+
+## Changed on January 1, 2027, 5:50 PM: phone pages
+
+Phone scale, for every page on a phone (px): page title 20; section title 17; body, buttons and list names 15; small text and labels 13; text inside text boxes and drop-downs 16. Line height 1.35. Buttons 46 high, tap areas at least 44, text boxes 44. Side margin 16, space inside boxes 12, space between items 12, between big sections 26. Top bar 56. Reference number 40.
+
+Customer shop page and pop-up: same frames, words and order, in the new scale. Exception: the title in the pop-up's top bar is 17, with "Step 1 of 4" at 13 under it.
+
+Owner, staff and administrator (M1 to M15, new):
+- Top bar: burger menu, shop or page name, bell. A page opened from another page has a back arrow instead. The menu slides in from the left, 330 wide; X or pressing outside closes it.
+- M1 Calendar: opens on today. Six days on top with the number of bookings, arrows for the week. Then rows in time order: time, pet, service, status. The next booking is black with a "Check in" button. Free time is a "+ Add booking" row with "1 hour free". Breaks and blocked time are thin striped rows. Bottom button "+ Add" opens M1b: Add booking, Block time.
+- M2 One booking. M3 Owner menu with the branch choice on top. M4 Staff menu. M5 Administrator menu. M6 Notifications. M7 Check in. M8 Check in a pet. M9 Requests. M10 Bookings, each in a box, with search and Filter (M11). M12 Dashboard. M13 Settings as a list instead of tabs. M14 One settings page, Save at the bottom. M15 Shops, each in a box.
+- "Mark as no-show" in M2 still shows only after the start time.
+- Other tables follow M10 and M15. Other forms follow M14. Messages show the list first, then the conversation.
+- The computer layout does not change.

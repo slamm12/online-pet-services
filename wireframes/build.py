@@ -17,7 +17,9 @@ subprocess.run([sys.executable, "-X", "utf8", str(HERE / "gen.py")], check=True)
 boards = json.loads((OUT / "canvas.json").read_text(encoding="utf-8"))["boards"]
 number = lambda item: [int(p) if p.isdigit() else p for p in re.findall(r"\d+|\D+", item[1]["title"].split(".")[0])]
 numbered = sorted((i for i in boards.items() if i[1]["title"][0].isdigit()), key=number)
-wide = sorted((i for i in boards.items() if not i[1]["title"][0].isdigit()), key=lambda i: i[1]["title"])
+phone = sorted((i for i in boards.items() if i[1]["title"][0] == "M"), key=number)
+wide = [i for i in boards.items() if i not in numbered and i not in phone]
+wide.sort(key=number)
 
 
 def screen(fn):
@@ -29,7 +31,7 @@ def screen(fn):
 
 
 screens, titles, cards = {}, {}, {}
-for fn, b in numbered + wide:
+for fn, b in numbered + phone + wide:
     name = fn.removesuffix(".dc.html")
     screens[name], titles[name] = screen(fn), b["title"]
     k = 0.4 if b["w"] > 600 else 0.6
@@ -46,7 +48,7 @@ body{margin:0;background:#f3f3f3;color:#111;font:16px/1.5 Arial,Helvetica,sans-s
 .g span{display:block;overflow:hidden;background:#fff;outline:1px solid #999}.g a:hover span,.g a:focus-visible span{outline:3px solid #111}iframe{border:0;display:block}.g iframe{transform-origin:0 0;pointer-events:none}
 #v{height:100vh;display:flex;flex-direction:column}#v p{margin:0;padding:10px 20px;background:#111;color:#fff;display:flex;gap:20px}#v p a{color:#fff}#v iframe{flex:1;width:100%;background:#fff}
 </style></head><body><div id="v" hidden><p><a href="#">All screens</a><span id="t"></span></p></div><main id="all"><h1>Pet grooming booking wireframes</h1><p>Click any screen to open it full size. Buttons on the screens lead to the next one.</p>
-<h2>All screens by number</h2>""" + grid(numbered) + "<h2>Customer booking on a computer</h2>" + grid(wide) + """</main>
+<h2>All screens by number</h2>""" + grid(numbered) + "<h2>Owner, staff and administrator on a phone</h2>" + grid(phone) + "<h2>Customer booking on a computer</h2>" + grid(wide) + """</main>
 <script>const S=""" + js(screens) + ";\nconst T=" + js(titles) + """;
 document.querySelectorAll('iframe[data-s]').forEach(f=>f.srcdoc=S[f.dataset.s]);
 const v=document.getElementById('v'),all=document.getElementById('all'),J="<script>addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');e.preventDefault();if(h[0]!=='#')parent.postMessage({go:h},'*');else if(h[1])document.getElementById(h.slice(1))?.scrollIntoView()})<\\/script>";

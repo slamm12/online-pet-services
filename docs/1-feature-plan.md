@@ -77,6 +77,7 @@ Each staff member has their own login, tied to one branch. It opens that branch�
 | G9 | Pet is ready | Staff tap one button when grooming is done, and the customer gets the email in C15. If the booking has no email, staff call instead. |  Jed asked  |
 | G10 | Pet history | Staff see a pet’s past visits: date, branch, service, size, knots, final price and notes such as “nervous with dryers”. The rules are under Matching a pet to its history. |  Jed asked  |
 | G11 | Confirm and fix matches | When only some details match, staff ask the customer at check-in and choose whether it is the same pet. They can also correct details and remove a visit joined by mistake. |  Suggested  |
+| G12 | Calendar and menus on a phone | On a phone, every owner, staff and administrator page has a slim top bar with a burger menu and the notification bell. Jed asked for the burger menu and left the calendar design open. Suggested: the calendar opens on today and shows one day as a list in time order, with a row of days to switch. The next booking stands out and has a Check in button. Free times can be booked with one tap. Tables become boxes, and settings become a list. |  Jed asked  |
 
 ### Account owner
 
@@ -146,6 +147,23 @@ Jed asked for screens that people who are not tech savvy can use without help, w
 Jed chose to keep these terms: no-show, permissions, terms and conditions, additional charges for size and coat, and base price. By the same rule, the screens also say dashboard, reschedule, reference number, theme colors and payment account.
 
 A few screen labels are shorter than the terms in this plan: a slot is a “time”, add-on services are “extras”, and sign in is “log in”.
+
+## Sizes on a phone
+
+Jed asked for smaller text that feels like an app. These suggested sizes apply to every page on a phone. The computer pages keep their sizes.
+
+| Part | Size in pixels |
+|---|---|
+| Page title | 20 |
+| Section title, and the title in the booking pop-up | 17 |
+| Body text, buttons and names in lists | 15 |
+| Small text and labels | 13 |
+| Text inside text boxes and drop-downs | 16, because iPhones zoom in on anything smaller |
+| Buttons | 46 high, with a tap area of at least 44 for everything that can be pressed |
+| Top bar | 56 high |
+| Space at the sides | 16 |
+| Space between items, and inside boxes | 12 |
+| Space between big sections | 26 |
 
 ## Booking rules
 
