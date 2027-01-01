@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link, useFetcher } from "react-router";
 import type { action, loader } from "../routes/visit";
-import { dayText, peso, serviceText, sizeText, STATUS, timeText, whenText } from "./format";
+import { dayText, LIVE, peso, serviceText, sizeText, STATUS, timeText, whenText } from "./format";
 
 type Data = Awaited<ReturnType<typeof loader>>;
 
 /** One booking, in boxes on its own page and as plain text in the window over the calendar. */
 export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
   const booking = visit.bookings;
-  const live = ["booked", "done", "no_show"].includes(visit.status);
+  const live = LIVE.includes(visit.status);
   const pet = [visit.pet_kind, visit.pet_breed, visit.pet_gender === "Not sure" ? "gender not sure" : visit.pet_gender, visit.pet_age].filter(Boolean).join(", ");
   const about = (
     <p>
@@ -16,7 +16,8 @@ export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
       {serviceText(visit)}<br />
       {live && visit.busy_until !== visit.ends_at && <>Clean-up until {timeText(visit.busy_until)}<br /></>}
       Reference number {booking.reference}<br />
-      {booking.paid_at ? `Paid online ${peso(booking.amount)}` : "Will pay at the shop"}<br />
+      {booking.paid_at ? `Paid online ${peso(booking.amount)}` : visit.status === "no_show" || visit.status === "ended" ? "Not paid" : "Will pay at the shop"}<br />
+      {visit.shop_paid && <>Paid at the shop: {peso(visit.shop_due)} {visit.shop_paid === "qr" ? "by QR Ph" : "in cash"}<br /></>}
       Booked {{ online: "online", phone: "by phone", "walk-in": "as a walk-in" }[booking.source]}
       {visit.ask_starts_at && <><br /><strong>Asked for {whenText(visit.ask_starts_at)}.</strong> <Link to={`/requests/${visit.branch_id}`}>Answer</Link></>}
       {visit.status !== "booked" && <><br /><strong>{STATUS[visit.status]}</strong></>}
@@ -36,28 +37,36 @@ export function VisitInfo({ visit, boxes }: Data & { boxes?: boolean }) {
   return <><section className="box">{about}</section><section className="box">{who}</section>{said && <section className="box">{said}</section>}</>;
 }
 
-/** Done, no-show and cancel. Cancelling asks first, because it cannot be undone. */
+/** Check-in, no-show, rescheduling and cancelling. Cancelling asks first, because it cannot be undone. */
 export function VisitActions({ visit, started }: Data) {
   const fetcher = useFetcher<typeof action>();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<"cancel" | "no_show" | null>(null);
   const busy = fetcher.state !== "idle";
   const send = (status: string) => fetcher.submit({ status, sure: "1" }, { method: "post", action: `/visit/${visit.id}` });
   const button = (status: string, words: string, look = "alt") => <button type="button" className={look} disabled={busy} onClick={() => send(status)}>{words}</button>;
   return (
     <>
       {fetcher.data?.error && <p className="err" role="alert">{fetcher.data.error}</p>}
-      {visit.status === "booked" && asking ? (
+      {visit.status === "booked" && asking === "no_show" ? (
+        <div className="soft stack tight">
+          <strong>Mark {visit.pet_name} as a no-show?</strong>
+          <p>This means {visit.pet_name} did not arrive.{visit.bookings.paid_at && " The customer does not get a refund."} You can undo this later.</p>
+          <p>Was it an emergency, such as a typhoon? Cancel the booking instead, so the customer can choose a free new time{visit.bookings.paid_at && " or a refund"}.</p>
+          <div className="row">{button("no_show", "Yes, mark as no-show", "")}<button type="button" className="alt" onClick={() => setAsking(null)}>Go back</button></div>
+        </div>
+      ) : visit.status === "booked" && asking ? (
         <div className="soft stack tight">
           <strong>Cancel this booking?</strong>
           <p>The time opens for other customers. {visit.bookings.source === "online" ? "The customer gets an email. They can choose a new time or a full refund, so please call them." : "The customer gets an email if they gave one."}</p>
-          <div className="row">{button("cancel", "Yes, cancel it", "")}<button type="button" className="alt" onClick={() => setAsking(false)}>Keep the booking</button></div>
+          <div className="row">{button("cancel", "Yes, cancel it", "")}<button type="button" className="alt" onClick={() => setAsking(null)}>Keep the booking</button></div>
         </div>
       ) : (
         <div className="row">
-          {visit.status === "booked" && started && <>{button("done", "Mark as done", "")}{button("no_show", "Mark as no-show")}</>}
+          {["booked", "started", "ready", "declined"].includes(visit.status) && <Link className="btn" to={`/visit/${visit.id}/check-in`}>{visit.status === "booked" ? "Check in" : "Open check-in"}</Link>}
+          {visit.status === "booked" && started && <button type="button" className="alt" onClick={() => setAsking("no_show")}>Mark as no-show</button>}
           {["booked", "cancelled", "late"].includes(visit.status) && <Link className="btn alt" to={`/visit/${visit.id}/move`}>{visit.status === "booked" ? "Reschedule" : "Pick a new time"}</Link>}
-          {visit.status === "booked" && <button type="button" className="alt" onClick={() => setAsking(true)}>Cancel booking</button>}
-          {visit.status === "done" && button("booked", "Not done yet")}
+          {visit.status === "booked" && <button type="button" className="alt" onClick={() => setAsking("cancel")}>Cancel booking</button>}
+          {visit.status === "done" && button("ready", "Not picked up yet")}
           {visit.status === "no_show" && button("booked", "Undo no-show")}
         </div>
       )}

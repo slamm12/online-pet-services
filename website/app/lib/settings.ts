@@ -8,7 +8,7 @@ export type Service = {
 export type ExtraService = { id: string | null; name: string; price: number; minutes: number };
 export type Business = Colors & { name: string; description: string; logo: string };
 export type Branch = { name: string; address: string; map_url: string; phone: string; notice_email: string; info: string; hours: Hours; special: SpecialDay[]; photos: string[] };
-export type Services = { services: Service[]; extras: ExtraService[]; kg_small: number; kg_big: number; big_minutes: number; xl_minutes: number };
+export type Services = { services: Service[]; extras: ExtraService[]; kg_small: number; kg_big: number; big_minutes: number; xl_minutes: number; some_minutes: number; heavy_minutes: number };
 export type Rules = {
   disclaimer: string; accepts: string; email_message: string; kg_max: number | null; allow_biters: boolean; capacity: number; clean_minutes: number; lead_hours: number; ahead_days: number; cutoff_hours: number; moves: string;
 };
@@ -73,6 +73,7 @@ export const clean: { [K in Tab]: (data: Loose) => Settings[K] } = {
     })),
     extras: list(data.extras, 30).map((one) => ({ id: ids(one.id), name: words(one.name, 80), price: whole(one.price, 0, 1e6), minutes: whole(one.minutes, 0, 720) })),
     kg_small: whole(data.kg_small, 1, 200), kg_big: whole(data.kg_big, 1, 200), big_minutes: whole(data.big_minutes, 0, 600), xl_minutes: whole(data.xl_minutes, 0, 600),
+    some_minutes: whole(data.some_minutes, 0, 600), heavy_minutes: whole(data.heavy_minutes, 0, 600),
   }),
   rules: (data) => ({
     disclaimer: words(data.disclaimer, 1000), accepts: ["dogs", "cats"].includes(String(data.accepts)) ? String(data.accepts) : "both", email_message: words(data.email_message, 300),

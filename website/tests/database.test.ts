@@ -226,7 +226,7 @@ test("only the owner can change a shop's settings", async () => {
   const business = { name: "New name", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111" };
   const branch = { name: "Main", address: "1 Street", map_url: "", phone: "0900", notice_email: "a@example.com", info: "", hours: open, special: [{ start_date: DAY, end_date: DAY, opens: 600, closes: 900 }], photos: [] as string[] };
   const service = { name: "Bath", description: "", minutes: 45, price_small: 400, price_big: 500, price_xl: 600, knots_some: 0, knots_heavy: 0, hidden: false };
-  const services = { kg_small: 10, kg_big: 25, big_minutes: 30, xl_minutes: 60, extras: [], services: [{ ...service, id: null }, { ...service, id: shop.service, name: "Full groom" }] };
+  const services = { kg_small: 10, kg_big: 25, big_minutes: 30, xl_minutes: 60, some_minutes: 15, heavy_minutes: 30, extras: [], services: [{ ...service, id: null }, { ...service, id: shop.service, name: "Full groom" }] };
   const rules = { disclaimer: "x", accepts: "both", email_message: "", kg_max: null, allow_biters: false, capacity: 2, clean_minutes: 0, lead_hours: 1, ahead_days: 30, cutoff_hours: 24, moves: "approve" };
   const calls = (db: typeof owner) => [
     db.rpc("save_business", { p_shop: shop.shop, p_data: business }), db.rpc("save_branch", { p_branch: shop.branch, p_data: branch }), db.rpc("save_services", { p_branch: shop.branch, p_data: services }),
@@ -320,4 +320,43 @@ test("when the shop wants to be asked, both times are kept until it answers", as
   await owner.rpc("cancel_visit", { p_visit: id }).throwOnError();
   await server.from("visits").update({ status: "done" }).eq("id", id).throwOnError();
   expect((await owner.rpc("staff_move", { p_visit: id, p_start: at("15:00") })).error?.message).toBe("bad_choice");
+});
+
+test("check-in: charges, a longer visit, a no, and what was paid", async () => {
+  const shop = await makeShop("kchk", 1);
+  const [owner, stranger] = [await person("owner", shop, null), await person("owner", two, null)];
+  await server.from("services").update({ knots_some: 150, knots_heavy: 350 }).eq("id", shop.service).throwOnError();
+  const book = async (start: string) => {
+    const reference = (await owner.rpc("add_booking", { p_service: shop.service, p_extras: [shop.extra], p_size: "small", p_start: start, p_source: "phone", p_name: "A", p_email: "a@example.com", p_mobile: "", p_pet_name: "B", p_pet_kind: "Dog" }).throwOnError()).data!;
+    return (await server.from("visits").select("id, bookings!inner(reference)").eq("bookings.reference", reference).single().throwOnError()).data!.id;
+  };
+  const see = async (id: string) => (await server.from("visits").select("*").eq("id", id).single().throwOnError()).data!;
+  const [first, next] = [await book(at("09:00")), await book(at("10:30"))];
+  const start = { p_visit: first, p_size: "big", p_knots: "heavy", p_yes: true };
+  expect((await stranger.rpc("check_in", start)).error?.message).toBe("not_found");
+  for (const db of [visitor, server]) expect((await db.rpc("check_in", start)).error?.code).toBe("42501");
+  // 60 + 15 minutes, 30 for the size and 30 for knots. It runs into the next booking, and the shop may still start.
+  await owner.rpc("check_in", start).throwOnError();
+  const started = await see(first);
+  expect(started).toMatchObject({ status: "started", size_charge: 200, knots_charge: 350, shop_due: 900 + 200 + 350 });
+  expect(new Date(started.ends_at).toISOString()).toBe(at("11:15"));
+  expect(await times(shop)).not.toContain(at("11:00"));
+  expect((await owner.rpc("check_in", start)).error?.message).toBe("bad_choice");
+  expect((await owner.rpc("set_visit_status", { p_visit: first, p_status: "done" })).error?.message).toBe("bad_choice");
+  expect((await owner.rpc("finish_visit", { p_visit: first, p_note: "Nervous", p_email: true }).throwOnError()).data).toBe(true);
+  expect((await owner.rpc("set_visit_status", { p_visit: first, p_status: "done" })).error?.message).toBe("bad_choice"); // not paid yet
+  await owner.rpc("shop_paid", { p_visit: first, p_how: "cash" }).throwOnError();
+  await owner.rpc("set_visit_status", { p_visit: first, p_status: "done" }).throwOnError();
+  expect((await see(first)).status).toBe("done");
+
+  // A no, then the base price only.
+  await owner.rpc("check_in", { ...start, p_visit: next, p_yes: false }).throwOnError();
+  expect((await see(next)).status).toBe("declined");
+  await owner.rpc("after_no", { p_visit: next, p_do: "base" }).throwOnError();
+  expect(await see(next)).toMatchObject({ status: "started", base_only: true, shop_due: 900 });
+  // A no, and the visit ends. The time opens again.
+  const last = await book(at("14:00"));
+  await owner.rpc("check_in", { ...start, p_visit: last, p_yes: false }).throwOnError();
+  await owner.rpc("after_no", { p_visit: last, p_do: "end" }).throwOnError();
+  expect(await times(shop)).toContain(at("14:00"));
 });

@@ -173,7 +173,8 @@ export function Services({ data, set, others }: Edit<ServicesData> & { others: {
       <h2>Pet sizes *</h2><p>Customers see these weights beside the prices.</p>
       <div className="two" style={{ maxWidth: 480 }}><Num label="Small, up to (kg)" min={1} max={200} value={data.kg_small} change={(kg_small) => set({ kg_small })} /><Num label="Big, up to (kg)" min={1} max={200} value={data.kg_big} change={(kg_big) => set({ kg_big })} /></div>
       <h2>Extra minutes for</h2>
-      <div style={{ ...four, maxWidth: 360 }}><Num label="Big" max={600} value={data.big_minutes} change={(big_minutes) => set({ big_minutes })} /><Num label="Very big" max={600} value={data.xl_minutes} change={(xl_minutes) => set({ xl_minutes })} /></div>
+      <div style={{ ...four, maxWidth: 640 }}><Num label="Big" max={600} value={data.big_minutes} change={(big_minutes) => set({ big_minutes })} /><Num label="Very big" max={600} value={data.xl_minutes} change={(xl_minutes) => set({ xl_minutes })} /><Num label="Some knots" max={600} value={data.some_minutes} change={(some_minutes) => set({ some_minutes })} /><Num label="Heavy knots" max={600} value={data.heavy_minutes} change={(heavy_minutes) => set({ heavy_minutes })} /></div>
+      <p className="muted">You check knots at the shop, so they make a visit longer only at check-in.</p>
       <h2>Extras</h2><p>Customers can add these to any service.</p>
       {data.extras.length === 0 && <p className="muted">None yet.</p>}
       {data.extras.map((one, i) => (

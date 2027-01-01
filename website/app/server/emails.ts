@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { serviceText, shopTitle, timeText, whenText, peso, dayKey, plural } from "../lib/format";
+import { serviceText, shopTitle, timeText, whenText, peso, dayKey, plural, hoursOn, clock, type Extra, type Hours } from "../lib/format";
 import { must, serverDb } from "./db";
 
 export type Message = { to: string; subject: string; text: string; link?: { label: string; url: string } };
@@ -36,7 +36,7 @@ async function bookingForEmail(id: string) {
   return must(
     await serverDb()
       .from("bookings")
-      .select("token, reference, source, customer_name, customer_mobile, amount, visits(id, starts_at, ask_starts_at, service_name, extras, pet_name), branches(id, name, address, phone, email_message, cutoff_hours, shops(name, branches(count)))")
+      .select("token, reference, source, customer_name, customer_mobile, amount, visits(id, starts_at, ask_starts_at, base_price, service_name, extras, pet_name, shop_due, shop_paid), branches(id, name, address, phone, email_message, cutoff_hours, hours, special_days(start_date, end_date, opens, closes), shops(name, branches(count)))")
       .eq("id", id)
       .single(),
   );
@@ -97,6 +97,20 @@ export function writeEmail(kind: string, to: string, booking: Booking, visitId: 
       return {
         to, subject: `Reschedule request for ${first.pet_name}, ${booking.reference}`, link: { label: "Answer this request", url: `${env.APP_URL}/requests/${branch.id}` },
         text: `${title}\n\nA customer asked for a new time.\n\n${first.pet_name}, ${serviceText(first)}\nTime now: ${whenText(first.starts_at)}\n${first.ask_starts_at ? `New time: ${whenText(first.ask_starts_at)}\n\nBoth times are kept until you answer.` : "This request was already answered."}`,
+      };
+    case "ready": {
+      const open = hoursOn(branch.hours as Hours, branch.special_days, dayKey());
+      return {
+        to, link, subject: `${first.pet_name} is ready to pick up`,
+        text: `Hi ${booking.customer_name},\n\n${first.pet_name} is ready! You can pick up ${first.pet_name} at ${title}, ${branch.address}.${open ? ` We are open until ${clock(open[1])} today.` : ""}\n\n${
+          first.shop_due > 0 && !first.shop_paid ? `To pay at the shop: ${peso(first.shop_due)}.` : "Nothing left to pay."}\n\nRunning late? Call the shop: ${branch.phone}`,
+      };
+    }
+    case "ended":
+      return {
+        to, link, subject: `We could not groom ${first.pet_name}, ${booking.reference}`,
+        text: `Hi ${booking.customer_name},\n\nYou said no to the additional charge, and the shop could not groom ${first.pet_name} at the base price.\n\n${
+          booking.source === "online" ? `You get the full ${peso(first.base_price + (first.extras as Extra[]).reduce((sum, extra) => sum + extra.price, 0))} back. The shop will contact you about it.` : "You pay nothing."}\n\n${where}`,
       };
     case "reminder":
       return {

@@ -24,13 +24,16 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   const day = isDay(asked) ? asked : null;
   const week = mondayOf(day ?? dayKey());
   const [from, to] = weekRange(week);
-  const [visits, blocks, counts] = await Promise.all([
+  const [visits, blocks, counts, asks] = await Promise.all([
     visitsBetween(db, branch.id, from, to),
     db.from("blocks").select("id, starts_at, ends_at, repeats, reason").eq("branch_id", branch.id).lt("starts_at", to).or(`repeats.neq.none,ends_at.gt.${from}`).order("starts_at"),
     countVisits(db, branch.id),
+    db.from("visits").select("id, pet_name, ask_starts_at, ask_ends_at, ask_busy_until").eq("branch_id", branch.id).gte("ask_starts_at", from).lt("ask_starts_at", to),
   ]);
   return {
     id: branch.id, week, day, today: dayKey(), now: Date.now(), notFound: find ?? null, counts, visits: must(visits),
+    // Times customers asked for. They are kept until the shop answers.
+    asks: must(asks).map((ask) => ({ id: ask.id, pet_name: ask.pet_name, starts_at: ask.ask_starts_at!, ends_at: ask.ask_ends_at!, busy_until: ask.ask_busy_until! })),
     shop: { hours: branch.hours as Hours, special: branch.special_days, capacity: branch.capacity, blocks: must(blocks) },
   };
 }
@@ -47,6 +50,7 @@ export async function action({ context, params, request }: Route.ActionArgs) {
 
 type Data = Route.ComponentProps["loaderData"];
 type Visit = Data["visits"][number];
+type Ask = Data["asks"][number];
 type Open = { visit: string } | { block: Block } | { day: string; minute: number | null };
 
 export default function Calendar({ loaderData }: Route.ComponentProps) {
@@ -68,13 +72,13 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
 }
 type Props = Data & { open: (what: Open) => void };
 
-const lengthOf = (visit: Visit) => (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4;
-const cleanOf = (visit: Visit) => (Date.parse(visit.busy_until) - Date.parse(visit.ends_at)) / 6e4;
-const onDay = (visits: Visit[], day: string) => visits.filter((visit) => dayKey(visit.starts_at) === day);
+const lengthOf = (visit: Ask) => (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4;
+const cleanOf = (visit: Ask) => (Date.parse(visit.busy_until) - Date.parse(visit.ends_at)) / 6e4;
+const onDay = <T extends Ask>(visits: T[], day: string) => visits.filter((visit) => dayKey(visit.starts_at) === day);
 
 const HOUR = 88;
 /** Seven days beside each other, for computers and tablets. */
-function WeekCalendar({ id, week, today, counts, visits, shop, notFound, open }: Props) {
+function WeekCalendar({ id, week, today, counts, visits, asks, shop, notFound, open }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const hours = days.flatMap((day) => hoursOn(shop.hours, shop.special, day) ?? []);
   const from = Math.floor(Math.min(540, ...hours) / 60);
@@ -108,13 +112,14 @@ function WeekCalendar({ id, week, today, counts, visits, shop, notFound, open }:
                 {Array.from({ length: to - from }, (_, i) => (from + i) * 60).map((minute) => !hours || minute < hours[0] || minute >= hours[1]
                   ? <span key={minute} className="cell off" />
                   : <button key={minute} type="button" className="cell" aria-label={`${dayText(atManila(day))}, ${clock(minute)}, add a booking or block this time`} onClick={() => open({ day, minute })} />)}
-                {placed(onDay(visits, day), hours ? blocksOn(shop.blocks, hours, day) : []).map((one) => {
+                {placed(onDay(visits, day), onDay(asks, day), hours ? blocksOn(shop.blocks, hours, day) : []).map((one) => {
                   const side = { left: `calc(${(100 * one.lane) / one.lanes}% + 2px)`, width: `calc(${100 / one.lanes}% - 4px)` };
                   const box = { top: top(one.start) + 1, height: Math.max(20, (one.length * HOUR) / 60 - 3), ...side };
                   if (one.block) return <button key={one.block.id} type="button" className="ev block" style={box} onClick={() => open({ block: one.block! })}><strong>Blocked</strong>{one.block.reason}</button>;
+                  if (one.ask) return <button key={`${one.ask.id}-ask`} type="button" className="ev wait" style={box} onClick={() => open({ visit: one.ask!.id })}><strong>{one.ask.pet_name}</strong>Asked for this time</button>;
                   const visit = one.visit!;
                   return [
-                    <button key={visit.id} type="button" className={`ev ${visit.status === "booked" ? "" : "past"} ${one.length < 30 ? "thin" : ""}`} style={box} onClick={() => open({ visit: visit.id })}>
+                    <button key={visit.id} type="button" className={`ev ${["booked", "started", "declined"].includes(visit.status) ? "" : "past"} ${one.length < 30 ? "thin" : ""}`} style={box} onClick={() => open({ visit: visit.id })}>
                       <strong>{visit.pet_name}</strong>{serviceText(visit)}{visit.bookings.source !== "online" && ` (${visit.bookings.source === "phone" ? "Phone" : "Walk-in"})`}
                     </button>,
                     one.clean >= 10 && <span key={`${visit.id}-clean`} className="clean" style={{ top: top(one.start + one.length) - 2, height: (one.clean * HOUR) / 60, ...side }}>Clean-up</span>,
@@ -128,11 +133,12 @@ function WeekCalendar({ id, week, today, counts, visits, shop, notFound, open }:
     </>
   );
 }
-type Placed = { start: number; length: number; clean: number; lane: number; lanes: number; visit?: Visit; block?: Block };
+type Placed = { start: number; length: number; clean: number; lane: number; lanes: number; visit?: Visit; ask?: Ask; block?: Block };
 /** Puts bookings and blocked time that overlap beside each other. */
-function placed(visits: Visit[], blocks: { block: Block; start: number; end: number }[]): Placed[] {
+function placed(visits: Visit[], asks: Ask[], blocks: { block: Block; start: number; end: number }[]): Placed[] {
   const list: Placed[] = [
     ...visits.map((visit) => ({ visit, start: minuteOf(visit.starts_at), length: lengthOf(visit), clean: cleanOf(visit), lane: 0, lanes: 1 })),
+    ...asks.map((ask) => ({ ask, start: minuteOf(ask.starts_at), length: lengthOf(ask), clean: cleanOf(ask), lane: 0, lanes: 1 })),
     ...blocks.map(({ block, start, end }) => ({ block, start, length: end - start, clean: 0, lane: 0, lanes: 1 })),
   ].sort((a, b) => a.start - b.start);
   const end = (one: Placed) => one.start + one.length + one.clean;
@@ -147,7 +153,7 @@ function placed(visits: Visit[], blocks: { block: Block; start: number; end: num
 }
 
 /** One day at a time, for phones: every booking, blocked time and free stretch in time order. */
-function DayCalendar({ id, week, day: asked, today, now, visits, shop, open }: Props) {
+function DayCalendar({ id, week, day: asked, today, now, visits, asks, shop, open }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i)).filter((day) => shop.hours[new Date(day).getUTCDay()] || hoursOn(shop.hours, shop.special, day) || onDay(visits, day).length || day === today);
   const day = [asked, today].find((one) => one && days.includes(one)) ?? days[0] ?? week;
   const list = onDay(visits, day);
@@ -156,15 +162,18 @@ function DayCalendar({ id, week, day: asked, today, now, visits, shop, open }: P
   const to = (one: string) => `?day=${one}`;
   const rows: { at: number; order: number; row: React.ReactNode }[] = list.map((visit) => ({
     at: minuteOf(visit.starts_at), order: 1, row: visit === next ? (
-      <div key={visit.id} className="nextup"><Link className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><small>Next</small><br /><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}, until {timeText(visit.ends_at)}</small></span></Link></div>
+      <div key={visit.id} className="nextup"><Link className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><small>Next</small><br /><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}, until {timeText(visit.ends_at)}</small></span></Link><Link className="btn" to={`/visit/${visit.id}/check-in`}>Check in</Link></div>
     ) : (
       <Link key={visit.id} className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}</small></span><small>{STATUS[visit.status]}</small></Link>
     ),
   }));
+  onDay(asks, day).forEach((ask) => rows.push({
+    at: minuteOf(ask.starts_at), order: 1, row: <Link key={`${ask.id}-ask`} className="li askd" to={`/visit/${ask.id}`}><time>{timeText(ask.starts_at)}</time><span><strong>{ask.pet_name}</strong><br /><small>Asked for this time</small></span></Link>,
+  }));
   if (hours) blocksOn(shop.blocks, hours, day).forEach(({ block, start, end }) => rows.push({
     at: start, order: 0, row: <button key={block.id} type="button" className="li brk can" onClick={() => open({ block })}><time>{clockFull(start)}</time><span>Blocked until {clockFull(end)}{block.reason && `, ${block.reason}`}</span></button>,
   }));
-  freeOn(shop, list, day, now).forEach(({ start, end }) => rows.push({
+  freeOn(shop, [...list, ...onDay(asks, day)], day, now).forEach(({ start, end }) => rows.push({
     at: start, order: 2, row: <Link key={start} className="li plain" to={`/calendar/${id}/add?day=${day}&at=${start}`} preventScrollReset><time>{clockFull(start)}</time><span>+ Add booking</span><small>{lengthText(end - start)} free</small></Link>,
   }));
   rows.sort((a, b) => a.at - b.at || a.order - b.order);

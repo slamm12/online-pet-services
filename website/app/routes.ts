@@ -27,8 +27,10 @@ export default [
     ]),
     route("calendar/:branch/block", "routes/calendar.block.tsx"),
     route("settings/:branch/:tab?", "routes/settings.tsx"),
+    route("check-in/:branch", "routes/desk.tsx"),
     route("requests/:branch", "routes/requests.tsx"),
     route("visit/:id", "routes/visit.tsx"),
+    route("visit/:id/check-in", "routes/visit.check-in.tsx"),
     route("visit/:id/move", "routes/visit.move.tsx"),
   ]),
 

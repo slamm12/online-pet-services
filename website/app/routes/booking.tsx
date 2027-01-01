@@ -149,7 +149,11 @@ export default function Booking({ loaderData, actionData }: Route.ComponentProps
       <div className="box stack tight"><h2>{visit.pet_name}, {serviceText(visit)}</h2><p>{whenText(visit.starts_at)}</p><p>Reference number {reference}</p></div>
       <p>{visit.status === "cancelled"
         ? `The shop cancelled this visit. ${loaderData.source === "online" ? "You can choose a new time or get a full refund." : ""} Please call the shop.`
-        : "This visit is over."}</p>
+        : visit.status === "started" || visit.status === "declined" ? `${visit.pet_name} is at the shop now.`
+        : visit.status === "ready" ? `${visit.pet_name} is ready to pick up.${visit.shop_due > 0 ? ` ${visit.shop_paid ? "Paid" : "To pay"} at the shop: ${peso(visit.shop_due)}.` : ""}`
+        : visit.status === "ended" ? `The shop could not groom ${visit.pet_name} at the base price.${loaderData.paid ? ` You get the full ${peso(loaderData.amount)} back. Questions? Please call the shop.` : " You pay nothing."}`
+        : visit.status === "no_show" ? "This visit was missed."
+        : "This visit is over. Thank you!"}</p>
       {call}{leave}
     </Pop>
   );

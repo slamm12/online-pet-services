@@ -13,7 +13,7 @@ const LogOut = () => <Form method="post" action="/logout"><button>Log out</butto
  * or Back and the page's title on the others.
  */
 export function StaffPage({ branch, on, title, back, side, phone, children }: {
-  branch?: string; on?: "Calendar" | "Branches" | "Requests" | "Settings"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
+  branch?: string; on?: "Calendar" | "Branches" | "Check in" | "Requests" | "Settings"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
 }) {
   const { shop, owner, branches, asks } = useStaff();
   const small = usePhone();
@@ -35,7 +35,7 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
     <>
       <header className="top">
         <Brand />{name && <strong>{name}</strong>}
-        <nav>{owner && link("/branches", branch ? "All branches" : "Branches")}{branch && link(`/calendar/${branch}`, "Calendar")}{branch && link(`/requests/${branch}`, "Requests", asks[branch])}{owner && branch && link(`/settings/${branch}`, "Settings")}<LogOut /></nav>
+        <nav>{owner && link("/branches", branch ? "All branches" : "Branches")}{branch && link(`/calendar/${branch}`, "Calendar")}{branch && link(`/check-in/${branch}`, "Check in")}{branch && link(`/requests/${branch}`, "Requests", asks[branch])}{owner && branch && link(`/settings/${branch}`, "Settings")}<LogOut /></nav>
       </header>
       {main(<>{side ? <div className="row between">{heading}<div className="row">{side}</div></div> : heading}{children}</>)}
     </>
@@ -61,7 +61,7 @@ function Menu({ branch }: { branch?: string }) {
           <div className="mbranch"><label className="f">Branch
             <select value={now} onChange={(event) => { close(); go(`/calendar/${event.target.value}`); }}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label></div>
         )}
-        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/branches", "Branches")}{owner && now && item(`/settings/${now}`, "Settings")}<LogOut /></nav>
+        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && item(`/check-in/${now}`, "Check in")}{now && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/branches", "Branches")}{owner && now && item(`/settings/${now}`, "Settings")}<LogOut /></nav>
       </Modal>, document.body)}
     </>
   );
