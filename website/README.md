@@ -39,7 +39,18 @@ npm run typecheck
 
 ## The test website on Cloudflare
 
-`npm run build:test` builds it, and `npx cf deploy --prebuilt` puts it online. Settings that are not secret are in `cloudflare.config.ts`.
+Address: https://booking-test.onlinepetservices.workers.dev
+
+Cloudflare builds and uploads the `developer` branch after every push. These are the settings under the `booking-test` Worker, Settings, Builds:
+
+| Setting | Value |
+| --- | --- |
+| Repository and branch | `slamm12/online-pet-services`, `developer` |
+| Build command | `npm run build:test` |
+| Deploy command | `npx cf deploy --prebuilt` |
+| Root directory | `website` |
+
+Settings that are not secret are in `cloudflare.config.ts`.
 
 Two values are secret. Save them only in Cloudflare, under the Worker's Settings, Variables and Secrets. **Never put them in this repository, because it is public.**
 
