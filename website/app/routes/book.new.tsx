@@ -159,9 +159,9 @@ function Wide(props: Props) {
         <Hidden {...props} />
         <fieldset className="stack" style={{ gap: 10 }}><legend className="h" style={{ marginBottom: 10 }}>Choose a service</legend><ServiceCards {...props} /></fieldset>
         {props.asks.size && <fieldset className="stack" style={{ gap: 10 }}><legend className="h" style={{ marginBottom: 10 }}>{props.asks.size}</legend>
-          <p>A guess is fine. We check at the shop.</p>
+          <p>{props.asks.sizeHelp ?? "A guess is fine. We check at the shop."}</p>
           <div className="picks">{weights(branch).map(([value, words]) => <label key={value} className="svc"><input type="radio" name="size" value={value} defaultChecked={tooBig ? value === "over" : value === size} /><span>{words}</span></label>)}</div></fieldset>}
-        {extras.length > 0 && <fieldset className="stack" style={{ gap: 10 }}><legend className="h" style={{ marginBottom: 10 }}>{props.asks.extras}</legend>
+        {extras.length > 0 && <fieldset className="stack" style={{ gap: 10 }}><legend className="h" style={{ marginBottom: 10 }}>{props.asks.extras}</legend>{props.asks.extrasHelp && <p className="help">{props.asks.extrasHelp}</p>}
           <div className="picks">{extras.map((extra) => <label key={extra.id} className="svc"><input type="checkbox" name="extra" value={extra.id} defaultChecked={chosen.some((one) => one.id === extra.id)} /><span>{extra.name}</span><strong>{peso(extra.price)}</strong></label>)}</div></fieldset>}
       </Form>
       {tooBig ? (
@@ -215,14 +215,14 @@ function Extras(props: Props) {
     <Form method="get" className="stack" onChange={(event) => submit(event.currentTarget, { replace: true, preventScrollReset: true })} onSubmit={(event) => { event.preventDefault(); next(); }}>
       <Hidden {...props} /><input type="hidden" name="step" value="extras" /><input type="hidden" name="service" value={service!.id} />
       {extras.length > 0 && (
-        <fieldset className="stack" style={{ gap: 10 }}><legend style={{ fontSize: 20, marginBottom: 10 }}>{props.asks.extras}</legend>
+        <fieldset className="stack" style={{ gap: 10 }}><legend style={{ fontSize: 20, marginBottom: 10 }}>{props.asks.extras}</legend>{props.asks.extrasHelp && <p className="help">{props.asks.extrasHelp}</p>}
           {extras.map((extra) => (
             <label key={extra.id} className="svc"><input type="checkbox" name="extra" value={extra.id} defaultChecked={chosen.some((one) => one.id === extra.id)} />
               <span><strong>{extra.name}</strong><br /><span className="muted">{lengthText(extra.minutes)}</span></span><span><strong>{peso(extra.price)}</strong></span></label>
           ))}
         </fieldset>
       )}
-      {props.asks.size && <fieldset><legend>{props.asks.size}</legend><p className="muted">A guess is fine. We check at the shop.</p>
+      {props.asks.size && <fieldset><legend>{props.asks.size}</legend><p className="muted">{props.asks.sizeHelp ?? "A guess is fine. We check at the shop."}</p>
         <div>{weights(branch).map(([value, words]) => <label key={value} className="check"><input type="radio" name="size" value={value} required defaultChecked={tooBig ? value === "over" : value === size} />{words}</label>)}</div>
       </fieldset>}
       <p className="soft"><strong>Your visit takes {lengthText(needs(props))}</strong></p>

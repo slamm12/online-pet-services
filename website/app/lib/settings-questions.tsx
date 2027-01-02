@@ -4,6 +4,7 @@ import type { action } from "../routes/settings";
 import { Leaving, Toast } from "./settings-page";
 import { Area, Field, Pick } from "./settings-forms";
 import { clean, IDEAS, problem, TICK, YES_NO, type BookingForm as Data, type Question } from "./settings";
+import { HELP_LENGTH } from "./labels";
 import { usePhone } from "./screen";
 import { Modal } from "./ui";
 
@@ -12,16 +13,18 @@ const TYPES: Record<Question["type"], string> = { text: "Text", choice: "Radio b
 /** What to type when the answer to these is Yes. */
 const MORE: Record<string, string> = { sick: "What should the shop know?", touch: "Where?" };
 /** One question as the customer sees it. */
-export function Ask({ question: { id, question, type, options, required }, answer }: { question: Question; answer?: string }) {
+export function Ask({ question: { id, question, type, options, required, help }, answer }: { question: Question; answer?: string }) {
   const name = `q-${id}`;
   const words = question + (required ? " *" : "");
+  const under = help && <small className="help" id={`${name}-help`}>{help}</small>;
+  const by = help ? `${name}-help` : undefined;
   const yes = answer?.startsWith("Yes, ") ? answer.slice(5) : "";
   if (type === "choice")
-    return <fieldset><legend>{words}</legend><div className="opts">{options?.map((option) => <label key={option}><input type="radio" name={name} value={option} required={required} defaultChecked={answer === option || (option === "Yes" && !!yes)} />{option}</label>)}</div>
+    return <fieldset aria-describedby={by}><legend>{words}</legend>{under}<div className="opts">{options?.map((option) => <label key={option}><input type="radio" name={name} value={option} required={required} defaultChecked={answer === option || (option === "Yes" && !!yes)} />{option}</label>)}</div>
       {MORE[id] && options?.includes("Yes") && <div className="more"><label className="f">{MORE[id]}<input name={`${name}-more`} maxLength={300} defaultValue={yes} /></label></div>}</fieldset>;
   if (type === "list")
-    return <label className="f">{words}<select name={name} required={required} defaultValue={answer ?? ""}><option value="">Choose</option>{options?.map((option) => <option key={option}>{option}</option>)}</select></label>;
-  return <label className="f">{words}<input name={name} required={required} maxLength={300} defaultValue={answer} /></label>;
+    return <label className="f">{words}{under}<select name={name} aria-describedby={by} required={required} defaultValue={answer ?? ""}><option value="">Choose</option>{options?.map((option) => <option key={option}>{option}</option>)}</select></label>;
+  return <label className="f">{words}{under}<input name={name} aria-describedby={by} required={required} maxLength={300} defaultValue={answer} /></label>;
 }
 
 export function BookingForm({ action: to, start }: { action: string; start: Data }) {
@@ -77,7 +80,7 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
         <ul className="qlist">{questions.map((one, i) => !fixed(one) && (
           <li key={one.id} className="qitem">
             <div className="qmove"><button type="button" className="alt" aria-label={`Move up: ${one.question}`} disabled={i === 0 || fixed(questions[i - 1])} onClick={() => move(i, -1)}>↑</button><button type="button" className="alt" aria-label={`Move down: ${one.question}`} disabled={i === questions.length - 1} onClick={() => move(i, 1)}>↓</button></div>
-            <div className="qname"><strong>{one.question}</strong><br /><span className="muted">{TYPES[one.type]}{one.options?.length ? `: ${one.options.join(", ")}` : ""}</span></div>
+            <div className="qname"><strong>{one.question}</strong><br /><span className="muted">{one.help && <>{one.help}<br /></>}{TYPES[one.type]}{one.options?.length ? `: ${one.options.join(", ")}` : ""}</span></div>
             <label className="check"><input type="checkbox" aria-label={`Must answer: ${one.question}`} checked={one.required} onChange={(event) => change(one.id, { required: event.target.checked })} />Must answer</label>
             {show(one)}
             <div className="row"><button type="button" className="link" aria-label={`Edit: ${one.question}`} onClick={() => setEditing(one)}>Edit</button><button type="button" className="link" aria-label={`Delete: ${one.question}`} onClick={() => setLook(one)}>Delete</button></div>
@@ -120,6 +123,7 @@ function EditQuestion({ start, isNew, cancel, save }: { start: Question; isNew: 
       <form className="stack" onSubmit={(event) => { event.preventDefault(); setError(save({ ...question, options: question.type === "text" || service ? undefined : options.map((one) => one.trim()).filter(Boolean) }) || ""); }}>
         <h2>{isNew ? "Add a question" : "Change a question"}</h2>
         <Field label="Question *" required maxLength={120} autoComplete="off" autoFocus value={question.question} change={(words) => set({ question: words })} />
+        <Field label="Help text, optional" maxLength={HELP_LENGTH} autoComplete="off" placeholder={question.type === "size" ? "A guess is fine. We check at the shop." : "A short explanation under the question"} value={question.help ?? ""} change={(help) => set({ help })} />
         {service ? <p className="soft">You can change the words. The choices come from Services and prices.</p> : fixed ? <p className="soft">The answers stay Yes and No, because your booking rules use them.</p> : (
           <>
             <Pick label="Answer type *" name="type" options={Object.entries(TYPES).slice(0, 3)} value={question.type} change={(type) => set({ type: type as Question["type"] })} />

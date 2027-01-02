@@ -1,6 +1,7 @@
--- The shop's own names for the parts of its booking page, such as "About us". Only names that differ from the usual ones are kept.
+-- The shop's own names for the parts of its booking page, such as "About us", and a short help text under them ("about_help").
+-- Only what the shop wrote itself is kept. Help texts of questions are in "questions".
 alter table public.shops add column labels jsonb not null default '{}'
-  check (jsonb_typeof(labels) = 'object' and length(labels::text) <= 1000);
+  check (jsonb_typeof(labels) = 'object' and length(labels::text) <= 5000);
 
 create or replace function public.save_business(p_shop uuid, p_data jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -9,7 +10,7 @@ begin
   perform private.check_pictures(p_shop, array[p_data ->> 'logo']);
   if p_data ? 'labels' then
     if jsonb_typeof(p_data -> 'labels') <> 'object' then raise exception 'bad_choice'; end if;
-    if exists (select from jsonb_each(p_data -> 'labels') one where jsonb_typeof(one.value) <> 'string' or length(one.key) > 30 or length(one.value #>> '{}') not between 1 and 40) then raise exception 'bad_choice'; end if;
+    if exists (select from jsonb_each(p_data -> 'labels') one where jsonb_typeof(one.value) <> 'string' or length(one.key) > 30 or length(one.value #>> '{}') not between 1 and 200) then raise exception 'bad_choice'; end if;
   end if;
   update public.shops s set name = trim(p_data ->> 'name'), description = p_data ->> 'description', logo = p_data ->> 'logo',
     button_color = p_data ->> 'button_color', button_text = p_data ->> 'button_text', page_color = p_data ->> 'page_color', text_color = p_data ->> 'text_color',

@@ -1,8 +1,8 @@
 import { longDay, type Hours, type SpecialDay } from "./format";
-import { labelsOf, type Labels } from "./labels";
+import { HELP_LENGTH, labelsOf, type Labels } from "./labels";
 import { isColor, lookOf, type Colors, type Look } from "./theme";
 
-export type Question = { id: string; question: string; type: "text" | "choice" | "list" | "size" | "extras"; options?: string[]; required: boolean; hidden?: boolean };
+export type Question = { id: string; question: string; type: "text" | "choice" | "list" | "size" | "extras"; options?: string[]; required: boolean; hidden?: boolean; /** A short text under the question. */ help?: string };
 export type Service = {
   id: string | null; name: string; description: string; minutes: number; price_small: number; price_big: number; price_xl: number; knots_some: number; knots_heavy: number; hidden: boolean;
 };
@@ -44,8 +44,8 @@ export const questionsOf = (saved: unknown): Question[] => {
 };
 /** The two service questions in the shop's own words, or null when the shop does not ask. */
 export const serviceAsks = (saved: unknown) => {
-  const words = (id: string) => questionsOf(saved).find((one) => one.id === id && !one.hidden)?.question ?? null;
-  return { size: words("size"), extras: words("extras") };
+  const [size, extras] = SERVICE_IDS.map((id) => questionsOf(saved).find((one) => one.id === id && !one.hidden));
+  return { size: size?.question ?? null, extras: extras?.question ?? null, sizeHelp: size?.help, extrasHelp: extras?.help };
 };
 /** Ready-made questions a shop can add with one press. */
 export const IDEAS: Question[] = [
@@ -119,7 +119,8 @@ export const clean: { [K in Tab]: (data: Loose) => Settings[K] } = {
       const id = words(one.id, 40).replace(/[^a-z0-9-]/gi, "");
       const type = SERVICE_IDS.includes(id) ? (id as "size" | "extras") : one.type === "choice" || one.type === "list" ? one.type : "text";
       const options = (Array.isArray(one.options) ? one.options : []).map((option) => words(option, 60)).filter(Boolean).slice(0, 12);
-      return { id, question: words(one.question, 120), type, ...(["text", "size", "extras"].includes(type) ? {} : { options: YES_NO.includes(id) ? ["Yes", "No"] : options }), required: one.required === true, ...(one.hidden === true ? { hidden: true } : {}) };
+      const help = words(one.help, HELP_LENGTH);
+      return { id, question: words(one.question, 120), type, ...(help && { help }), ...(["text", "size", "extras"].includes(type) ? {} : { options: YES_NO.includes(id) ? ["Yes", "No"] : options }), required: one.required === true, ...(one.hidden === true ? { hidden: true } : {}) };
     }),
   }),
 };

@@ -7,7 +7,7 @@ import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessD
 import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
-import { LABELS } from "./labels";
+import { HELPED, HELP_LENGTH, LABELS, type Labels } from "./labels";
 import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, tint, readable } from "./theme";
 import { ThemePicker } from "./theme-picker";
 import { Looking } from "./ui";
@@ -68,8 +68,15 @@ export function Business({ data, set, action, pictures, slug }: Edit<BusinessDat
         <RichArea label="About your shop" maxLength={2000} value={data.description} change={(description) => set({ description })} />
         {data.logo ? <div><strong>Logo</strong><div className="row"><Picture src={pictures + data.logo} alt="the logo" remove={() => set({ logo: "" })} /></div></div> : <AddPicture label="Logo" longest={400} action={action} add={(logo) => set({ logo })} />}
         <h2>Headings on your booking page</h2>
-        <p>Use your own words. Leave one empty to use the usual words.</p>
-        {(Object.entries(LABELS) as [keyof typeof LABELS, string][]).map(([key, usual]) => <Field key={key} label={key === "button" ? "Booking button" : usual} maxLength={40} placeholder={usual} value={data.labels[key]} change={(name) => set({ labels: { ...data.labels, [key]: name } })} />)}
+        <p>Use your own words. Leave a heading empty to use the usual one. A help text is optional and shows under the heading.</p>
+        {(Object.entries(LABELS) as [keyof typeof LABELS, string][]).map(([key, usual]) => {
+          const write = (name: keyof Labels) => (words: string) => set({ labels: { ...data.labels, [name]: words } });
+          const help = HELPED.find((one) => one === key);
+          return (
+            <div key={key} className="two w"><Field label={key === "button" ? "Booking button" : usual} maxLength={40} placeholder={usual} value={data.labels[key]} change={write(key)} />
+              {help && <Field label="Help text" aria-label={`Help text for ${usual}`} maxLength={HELP_LENGTH} value={data.labels[`${help}_help`]} change={write(`${help}_help`)} />}</div>
+          );
+        })}
       </section>
       <section className="stack"><h2>Theme colors</h2>
         <ThemePicker data={data} slug={slug} use={(colors) => set({ ...colors, theme: { ...look, border_color: "" } })} />
