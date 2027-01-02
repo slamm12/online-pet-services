@@ -61,7 +61,7 @@ export function Theme({ colors, shopPage }: { colors: Colors | null | undefined;
   const look = shopPage ? lookOf(colors.theme) : null;
   const edge = look?.border_color;
   const names = {
-    ...(accent && { accent, "on-accent": wordsOn(accent), tint: tint(accent, bg) }),
+    ...(accent && { accent, tint: tint(accent, bg) }),
     brand: colors.button_color, "on-brand": readable(colors.button_text, colors.button_color), bg, ink, soft: mix(6), muted: mix(78),
     // Lines are softer than the words, so they stay quiet on every background.
     line: edge || mix(32), hair: edge ? `color-mix(in srgb,${edge} 55%,${bg})` : mix(14), box: edge || mix(55),

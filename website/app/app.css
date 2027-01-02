@@ -225,8 +225,8 @@ a,button,label,summary,select{touch-action:manipulation}button:active:not(:disab
 
 /* A shop's accent color: small touches on its booking page. Green and gray times and the orange banner stay as they are. */
 .acc .h::after{content:"";display:block;width:44px;height:4px;margin-top:6px;border-radius:2px;background:var(--accent)}.acc .calhead .h::after{margin-top:4px}
-.acc .where{background:var(--tint);padding:16px;border-radius:var(--radius)}.acc .strip strong{background:var(--accent);color:var(--on-accent);padding:2px 10px;border-radius:var(--radius)}.acc .strip li>strong{justify-self:start;width:fit-content}
-.preview .price{padding:2px 10px;border-radius:var(--radius)}.preview .tinted{padding:10px 12px;border-radius:var(--radius);width:100%}
+.acc .where{background:var(--tint);padding:16px;border-radius:var(--radius)}
+.preview .tinted{padding:10px 12px;border-radius:var(--radius);width:100%}
 
 /* Moving through a calendar: the same buttons everywhere. The month opens a list with years and months. */
 .cnav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cnav>button,.cnav .mon{min-height:44px;padding:4px 14px}.cnav .arr{width:44px;padding:0;flex:none}.cnav .arr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5}.cnav .mon{gap:10px;min-width:172px;background:var(--plain,var(--bg));border-color:var(--line);font-weight:700}.cnav .mon svg{width:12px;height:8px;fill:none;stroke:currentColor;stroke-width:2}.cnav .mon[aria-expanded=true]{background:var(--soft);color:var(--ink)}

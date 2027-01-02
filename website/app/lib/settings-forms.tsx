@@ -7,7 +7,7 @@ import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessD
 import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
-import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, tint, wordsOn, readable, SETS } from "./theme";
+import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, tint, readable, SETS } from "./theme";
 import { Looking } from "./ui";
 
 export type Edit<T> = { data: T; set: (part: Partial<T>) => void; action: string };
@@ -74,7 +74,7 @@ export function Business({ data, set, action, pictures }: Edit<BusinessData> & {
         <div className="colors">{COLOR_NAMES.map(([name, label]) => <Field key={name} type="color" label={label} value={data[name]} change={(color) => set({ [name]: color })} />)}</div>
         <label className="check"><input type="checkbox" checked={!!accent} onChange={(event) => set({ accent_color: event.target.checked ? last : "" })} />Add an accent color (optional)</label>
         {accent && <><div className="colors"><Field type="color" label="Accent" value={accent} change={(color) => { setLast(color); set({ accent_color: color }); }} /></div>
-          <p>A second color for small touches: the lines under headings, the prices, and a light background behind “Where we are”. Buttons keep their own color.</p></>}
+          <p>A second color for small touches: the lines under headings and a light background behind “Where we are”. Buttons keep their own color.</p></>}
         <h3>Borders</h3>
         <div className="looks">
           <label className="f">Border size<select value={look.border_size} onChange={(event) => restyle({ border_size: event.target.value })}>{Object.entries(BORDERS).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}</select></label>
@@ -84,7 +84,7 @@ export function Business({ data, set, action, pictures }: Edit<BusinessData> & {
         <h3 id="font">Font</h3>
         <div className="fonts" role="group" aria-labelledby="font">{Object.entries(FONTS).map(([key, [name, family]]) => <button key={key} type="button" aria-pressed={look.font === key} style={{ fontFamily: family }} onClick={() => restyle({ font: key })}><b>{name}</b>₱700, 9 AM</button>)}</div>
         <div className="preview" style={{ background: data.page_color, color: readable(data.text_color, data.page_color), fontFamily: fontOf(look) }}><strong style={accent ? { borderBottom: `4px solid ${accent}` } : undefined}>Preview: Full groom</strong>
-          {accent && <><b className="price" style={{ background: accent, color: wordsOn(accent) }}>₱700</b><p className="tinted" style={{ background: tint(accent, data.page_color) }}>Where we are</p></>}
+          <b>₱700</b>{accent && <p className="tinted" style={{ background: tint(accent, data.page_color) }}>Where we are</p>}
           <div className="bx" style={{ border: `${sizeOf(look)} solid ${line}` }}>Bath and dry, 45 minutes</div>
           <span style={{ background: data.button_color, color: readable(data.button_text, data.button_color) }}>Choose a time</span></div>
         <p className="err" role="status">{colorWarning(data)}</p>
