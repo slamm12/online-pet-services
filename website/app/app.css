@@ -188,8 +188,10 @@ a.ev{text-decoration:none}a.li{text-decoration:none}
 /* The number sits on the corner, so it pushes nothing aside when it comes or goes. */
 .go a strong,.who .bell strong,.drop>button strong,.top .bell strong{position:absolute;top:-4px;right:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin:0;border-radius:11px;border:1.5px solid var(--bg);background:var(--ink);color:var(--bg);font-size:12px;line-height:1}.go a strong{top:0;right:-8px;z-index:1}.top .bell>button{position:relative}.top .bell strong{top:2px;right:-4px}
 
-/* While an administrator looks at a shop. Dark words on orange, readable on both stripes. */
+/* While an administrator looks at a shop's booking page. Dark words on orange, readable on both stripes. */
 .viewing{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px max(16px,3vw);color:#181818;background:repeating-linear-gradient(-45deg,#fe9339 0 14px,#ffa85c 14px 28px)}.viewing svg{flex:none}.viewing p{max-width:none}
+/* On a computer it stays above the booking steps, which open over the page. */
+@media(min-width:960px){.viewing{position:sticky;top:0;z-index:10;min-height:52px}.viewing~.popw{padding-top:76px}.viewing~.popw .pop.w{max-height:calc(100vh - 100px)}}
 dialog{white-space:normal}.ctab .fee{min-height:44px;padding:4px 10px;font-size:14px;margin-top:4px}
 
 /* Every press shows at once that it was noticed: the button dims, the menu marks the next page, and a line runs on top. */

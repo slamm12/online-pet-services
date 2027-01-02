@@ -10,7 +10,7 @@ import { ItemLink, LogOut, TopBar, type Item } from "./top";
 import { BACK, BURGER, CloseIcon, CopyButton, Modal, PageTitle } from "./ui";
 
 /** A page for the system administrator. Same bar as the owner's pages, with other links. */
-export function AdminPage({ on, title, back, phone, head = true, viewing, children }: { on?: "Shops" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; viewing?: string; children: ReactNode }) {
+export function AdminPage({ on, title, back, phone, head = true, children }: { on?: "Shops" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; children: ReactNode }) {
   const { myShop, unread } = useRouteLoaderData<typeof loader>("routes/admin")!;
   const small = usePhone();
   const [open, setOpen] = useState(false);
@@ -30,8 +30,6 @@ export function AdminPage({ on, title, back, phone, head = true, viewing, childr
           <div className="mhead"><div><strong>System administrator</strong><br /><span className="brand" /></div><button type="button" className="pbtn" aria-label="Close menu" onClick={close}>{CloseIcon}</button></div>
           <nav className="mlinks" aria-label="Menu">{[...items, ...account].map((one) => <ItemLink key={one.to} {...one} onClick={close} />)}<LogOut /></nav>
         </Modal>, document.body)}
-      {viewing && <div className="viewing" role="status"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M10.3 3.2a2 2 0 0 1 3.4 0l9 15.3a2 2 0 0 1-1.7 3H3a2 2 0 0 1-1.7-3zM11 8.5v6h2v-6zm0 8v2.2h2v-2.2z" /></svg>
-        <p><strong>You’re viewing this as the owner of {viewing}.</strong> You can look, but you cannot change anything.</p></div>}
       <main id="page" className={`stack ${phone ? "phone" : ""}`}>{head && !(small && back) && heading}{children}</main>
     </>
   );

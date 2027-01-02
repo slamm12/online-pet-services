@@ -50,6 +50,12 @@ export function Modal({ open, onClose, id, label, keep, children }: { open: bool
   );
 }
 
+/** An orange line above a shop's booking page while a system administrator looks at it. */
+export const ViewingAsAdmin = ({ title }: { title: string }) => (
+  <div className="viewing" role="status"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M10.3 3.2a2 2 0 0 1 3.4 0l9 15.3a2 2 0 0 1-1.7 3H3a2 2 0 0 1-1.7-3zM11 8.5v6h2v-6zm0 8v2.2h2v-2.2z" /></svg>
+    <p><strong>You’re viewing {title} as system administrator.</strong> You can look, but you cannot book.</p></div>
+);
+
 /** A wide table that scrolls sideways. When it is wider than the screen, the arrow keys can scroll it too. */
 export function Scroll({ label, children, busy }: { label: string; children: ReactNode; busy?: boolean }) {
   const box = useRef<HTMLDivElement>(null);

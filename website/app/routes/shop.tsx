@@ -6,38 +6,48 @@ import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, w
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
 import { Theme } from "../lib/theme";
-import { Facebook, TimeLeft, PageTitle } from "../lib/ui";
+import { Facebook, TimeLeft, PageTitle, ViewingAsAdmin } from "../lib/ui";
 import { must, serverDb } from "../server/db";
+import { administratorsOnlyLook, looking } from "../server/session";
 import { findBranch, shopHome, type Home } from "../server/shop";
 
-export async function loader({ url, params, request }: Route.LoaderArgs) {
+export const middleware: Route.MiddlewareFunction[] = [administratorsOnlyLook];
+
+export async function loader({ url, params, request, context }: Route.LoaderArgs) {
+  const admin = context.get(looking);
   // On a phone the booking steps fill the screen, so the page behind them is not needed.
   let slug = url.searchParams.get("shop");
   if (params.token) slug = must(await serverDb().from("bookings").select("branches(slug)").eq("token", params.token).limit(1))[0]?.branches.slug ?? null;
   const week = url.searchParams.get("week");
-  if (url.pathname !== "/book" && looksLikePhone(request)) return { home: null, colors: (await findBranch(slug)).shop.colors };
+  if (url.pathname !== "/book" && looksLikePhone(request)) {
+    const { shop, title } = await findBranch(slug);
+    return { home: null, title, admin, colors: shop.colors };
+  }
   const home = await shopHome(slug, isDay(week) ? mondayOf(week) : null);
-  return { home, colors: home.colors };
+  return { home, title: home.title, admin, colors: home.colors };
 }
 /** The page behind the booking steps stays as it is until the customer comes back to it. */
 export const shouldRevalidate = ({ nextUrl }: ShouldRevalidateFunctionArgs) => nextUrl.pathname === "/book";
 
-export default function Shop({ loaderData: { home, colors } }: Route.ComponentProps) {
+export default function Shop({ loaderData: { home, title, admin, colors } }: Route.ComponentProps) {
   const behind = useLocation().pathname !== "/book";
   const wide = useWide();
   return (
     <>
       <Theme colors={colors} shopPage />
+      {admin && <ViewingAsAdmin title={title} />}
       {!behind && home && <PageTitle title={home.title} />}
       <Outlet />
-      {home && (!behind || wide) && <div inert={behind} aria-hidden={behind || undefined}><ShopHome home={home} behind={behind} /></div>}
+      {home && (!behind || wide) && <div inert={behind} aria-hidden={behind || undefined}><ShopHome home={home} behind={behind} admin={admin} /></div>}
     </>
   );
 }
 
-function ShopHome({ home, behind }: { home: Home; behind: boolean }) {
+function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin: boolean }) {
   const wide = useWide();
-  const kept = useKept(home.slug);
+  const mine = useKept(home.slug);
+  // A time kept before logging in as administrator cannot be booked now.
+  const kept = admin ? null : mine;
   const [wanted, setWanted] = useState<string | null>(null);
   const Main = behind ? "div" : "main";
   const shut = home.paused ? "This shop is not taking new online bookings right now. Paid bookings stay." : "This shop is not open for online booking yet.";

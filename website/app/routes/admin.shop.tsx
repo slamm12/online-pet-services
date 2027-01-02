@@ -75,7 +75,7 @@ export default function ClientPage({ loaderData: { shop, said } }: Route.Compone
   const seen = users.filter((user) => user.role === "owner" && user.last_login).map((user) => user.last_login!).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
   const facebook = client.facebook && /^(https?:\/\/)?([a-z]+\.)?facebook\.com\//i.test(client.facebook) ? `https://${client.facebook.replace(/^https?:\/\//i, "")}` : null;
   return (
-    <AdminPage on="Shops" title={shop.name} back="/admin" head={false} viewing={shop.name}>
+    <AdminPage on="Shops" title={shop.name} back="/admin" head={false}>
       {!phone && <><div><Link to="/admin">Back to shops</Link></div><h1 tabIndex={-1}>{shop.name}</h1></>}
       <OverNote shop={shop} />
       {phone && reach}
