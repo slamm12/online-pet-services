@@ -1,4 +1,6 @@
 import { stillNeeded, type Question } from "../lib/settings";
+import { takenTimes, type Days } from "../lib/calendar";
+import { SAMPLES } from "../lib/samples";
 import { must, serverDb } from "./db";
 import { pictureUrl } from "./settings";
 import { addDays, dayKey, hoursOn, hoursText, minuteOf, mondayOf, shopTitle, specialText, type Hours } from "../lib/format";
@@ -15,6 +17,7 @@ export async function findBranch(slug: string | null) {
   if (error) throw new Error(error.message);
   if (!data) throw new Response("Not found", { status: 404 });
   const { shops: shop, services, extras, special_days: special, notice_email, ...branch } = data;
+  const needs = stillNeeded({ ...branch, notice_email }, services).map(([words]) => words);
   return {
     branch: { ...branch, hours: branch.hours as Hours },
     special,
@@ -22,7 +25,7 @@ export async function findBranch(slug: string | null) {
       colors: { button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color },
       // Hidden questions are left out, except the ones the booking rules need.
       questions: (shop.questions as Question[]).map((one) => ((one.id === "bite" && !branch.allow_biters) || (one.id === "vax" && branch.needs_card) ? { ...one, hidden: false, required: true } : one)).filter((one) => !one.hidden) },
-    open: !shop.paused && stillNeeded({ ...branch, notice_email }, services).length === 0,
+    open: !shop.paused && needs.length === 0, needs,
     title: shopTitle({ name: shop.name, branches: shop.branches[0].count }, branch),
     services: services.filter((service) => !service.hidden).sort((a, b) => a.position - b.position),
     extras: extras.sort((a, b) => a.position - b.position),
@@ -36,18 +39,26 @@ export async function freeTimes(branch: { id: string; ahead_days: number }, minu
   const times = must(
     await serverDb().rpc("customer_times", { p_branch: branch.id, p_minutes: minutes, p_from: today, p_to: addDays(today, branch.ahead_days) }).limit(5000),
   );
-  return Object.entries(Object.groupBy(times, (time) => dayKey(time))) as [string, string[]][];
+  return Object.entries(Object.groupBy(times, (time) => dayKey(time))) as Days;
+}
+
+type Places = { id: string; hours: Hours; special: Parameters<typeof takenTimes>[0]["special"] };
+/** Times that other bookings already took, for a visit of this many minutes. Nothing about those bookings is in the answer. */
+export async function goneTimes({ id, hours, special }: Places, free: Days, minutes: number, { from = dayKey(), days, wait }: { from?: string; days: number; wait: number }) {
+  const blocks = must(await serverDb().from("blocks").select("starts_at, ends_at, repeats").eq("branch_id", id));
+  return takenTimes({ hours, special, blocks }, free, minutes, from, addDays(from, days), Date.now() + wait * 6e4);
 }
 
 /** What the shop's home page shows: services, open hours, and one week of free times. */
 export async function shopHome(slug: string | null, askedWeek: string | null) {
-  const { branch, shop, title, services, extras, special, open } = await findBranch(slug);
+  const { branch, shop, title, services, extras, special, open, needs } = await findBranch(slug);
   const today = dayKey();
   const last = addDays(today, branch.ahead_days);
   // The times fit the shortest visit. The next step checks the full visit.
   const shortest = open ? Math.min(...services.map((service) => service.minutes)) : 0;
   const rounded = Math.ceil(shortest / 30) * 30;
   const [free, longer] = open ? await Promise.all([freeTimes(branch, shortest), rounded === shortest ? [] : freeTimes(branch, rounded)]) : [[], []];
+  const gone = open ? await goneTimes({ ...branch, special }, free, shortest, { days: branch.ahead_days, wait: branch.lead_hours * 60 }) : [];
   const fitsLonger = new Set(longer.flatMap(([, times]) => times));
   const week = askedWeek ?? mondayOf(free[0]?.[0] ?? today);
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -62,13 +73,23 @@ export async function shopHome(slug: string | null, askedWeek: string | null) {
       if (before && start - before.end <= Math.max(0, 30 - shortest)) before.end = end;
       else parts.push({ time, start, end });
     }
-    return { day, times, parts };
+    const taken: { start: number; end: number }[] = [];
+    const closes = hoursOn(branch.hours, special, day)?.[1] ?? 0;
+    const full = gone.find(([key]) => key === day)?.[1] ?? [];
+    for (const start of full.map(minuteOf)) {
+      const before = taken.at(-1);
+      if (before?.end === start) before.end = Math.min(start + 30, closes);
+      else taken.push({ start, end: Math.min(start + 30, closes) });
+    }
+    // Why a day is empty, so an empty column does not look broken.
+    const why = times.length || (full.length && day >= today) ? null : day < today ? "Past" : !hoursOn(branch.hours, special, day) ? "Closed" : day > last ? "Not open yet" : "No times left";
+    return { day, times, full, parts, taken, why };
   });
   const hours = days.flatMap(({ day }) => hoursOn(branch.hours, special, day) ?? []);
   const varies = (service: (typeof services)[number]) => new Set([service.price_small, service.price_big, service.price_xl]).size > 1 || service.knots_some + service.knots_heavy > 0;
   return {
-    slug: branch.slug, title, code: shop.code, logo: shop.logo, colors: shop.colors, photos: branch.photos.map(pictureUrl), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
-    open, paused: shop.paused, today, week, days,
+    slug: branch.slug, title, code: shop.code, logo: shop.logo, colors: shop.colors, photos: branch.photos.length ? branch.photos.map((photo, i) => ({ src: pictureUrl(photo), alt: `${title}, photo ${i + 1}` })) : SAMPLES[branch.slug] ?? [], samples: !branch.photos.length && !!SAMPLES[branch.slug], description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
+    open, needs, paused: shop.paused, today, week, days,
     prices: [...services.map((one) => ({ name: one.name, price: one.price_small, from: varies(one) })), ...extras.map((one) => ({ name: one.name, price: one.price, from: false }))],
     isFirst: week <= mondayOf(today), isLast: addDays(week, 7) > last,
     hours: hoursText(branch.hours), special: specialText(special, today, last),

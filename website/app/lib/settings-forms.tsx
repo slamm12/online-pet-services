@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState, type ComponentProps, type Reac
 import { Link, useFetcher } from "react-router";
 import type { action } from "../routes/settings";
 import { addDays, dayKey, lengthText } from "./format";
+import { SAMPLES } from "./samples";
 import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessData, type ExtraService, type Rules as RulesData, type Service, type Services as ServicesData } from "./settings";
 import { shrink } from "./picture";
 import { RichArea } from "./rich";
@@ -94,7 +95,7 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
         <div className="two w"><Field label="Phone number *" type="tel" required maxLength={40} value={data.phone} change={(phone) => set({ phone })} /><Field label="Facebook page" maxLength={200} value={data.facebook} change={(facebook) => set({ facebook })} /></div>
         <Field label="Email for notifications *" type="email" required maxLength={254} value={data.notice_email} change={(notice_email) => set({ notice_email })} />
         <Area label="Good to know, such as parking" rows={4} maxLength={1000} value={data.info} change={(info) => set({ info })} />
-        <div className="stack tight"><strong>Photos</strong><p>You can add up to {MAX_PHOTOS}. They take turns on your booking page. We make big photos smaller for you, and wide photos look best.</p>
+        <div className="stack tight"><strong>Photos</strong><p>You can add up to {MAX_PHOTOS}. They take turns on your booking page. We make big photos smaller for you, and wide photos look best.{data.photos.length === 0 && SAMPLES[slug] && " Example photos show until you add your own."}</p>
           {data.photos.length > 0 && <div className="row">{data.photos.map((photo, i) => <Picture key={photo} src={pictures + photo} alt={`photo ${i + 1}`} remove={() => set({ photos: data.photos.filter((one) => one !== photo) })} />)}</div>}
           {data.photos.length < MAX_PHOTOS && <AddPicture label="Add a photo" longest={1440} action={action} add={(photo) => set({ photos: [...data.photos, photo] })} />}</div>
       </section>

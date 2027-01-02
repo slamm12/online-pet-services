@@ -5,6 +5,7 @@ import type { Route } from "./+types/shop";
 import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, weekday, weekName, whenText, monthOf } from "../lib/format";
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
+import { TimeGuide, Times } from "../lib/pick-time";
 import { Theme } from "../lib/theme";
 import { Facebook, TimeLeft, PageTitle, ViewingAsAdmin } from "../lib/ui";
 import { must, serverDb } from "../server/db";
@@ -24,6 +25,7 @@ export async function loader({ url, params, request, context }: Route.LoaderArgs
     return { home: null, title, admin, colors: shop.colors };
   }
   const home = await shopHome(slug, isDay(week) ? mondayOf(week) : null);
+  if (!admin) home.needs = [];
   return { home, title: home.title, admin, colors: home.colors };
 }
 /** The page behind the booking steps stays as it is until the customer comes back to it. */
@@ -77,7 +79,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
         {wide && button}
       </header>
       <Main id={behind ? undefined : "page"} className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
-        {!home.open && <div className="box"><strong>{shut}</strong></div>}
+        {!home.open && <div className="box"><strong>{shut}</strong>{admin && <p>{home.paused ? "You paused this shop. To open it again, press Resume in your list of shops." : `The shop still needs: ${home.needs.join(", ")}. The owner adds this in Settings.`}</p>}</div>}
         <div className="intro">
           <section className="lead">
             <h2 className="h">About us</h2>
@@ -85,15 +87,15 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
           </section>
-          {home.photos.length > 0 ? <Photos photos={home.photos} title={home.title} /> : wide && (
+          {home.photos.length > 0 ? <Photos photos={home.photos} samples={home.samples} /> : wide && (
             <div className="pics few"><div className="soft nopic">{home.logo ? <img className="logo" src={home.logo} alt="" /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}No shop photos yet</div></div>
           )}
           <Where home={home} hours={hours} />
         </div>
-        <section className="offer">
-          <h2 className="h">Services and prices</h2>
+        {(home.prices.length > 0 || !wide) && <section className="offer">
           {home.prices.length > 0 && (
             <>
+              <h2 className="h">Services and prices</h2>
               <ul className="strip" style={{ "--c": home.prices.length < 7 ? home.prices.length : Math.min(6, Math.ceil(home.prices.length / 2)) } as React.CSSProperties}>
                 {home.prices.map((one) => <li key={one.name}><span>{one.name}</span><strong>{one.from && <small>from </small>}{peso(one.price)}</strong></li>)}
               </ul>
@@ -101,7 +103,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
             </>
           )}
           {!wide && cash}
-        </section>
+        </section>}
         {home.open && <section className="weekcal" id="calendar">
           <FreeWeek home={home} wanted={wanted} choose={setWanted} />
         </section>}
@@ -117,11 +119,11 @@ function Where({ home, hours }: { home: Home; hours: React.ReactNode }) {
   const place = encodeURIComponent(point ? `${point[1]},${point[2]}` : home.address);
   return (
     <section className="where">
-      <h2 className="h">Where we are</h2>
+      <h2 className="h">{home.address ? "Where we are" : "Open hours"}</h2>
       {home.address && <iframe title={`Map of ${home.title}`} src={`https://www.google.com/maps?q=${place}&z=16&output=embed`} loading="lazy" referrerPolicy="no-referrer" allowFullScreen />}
       <div className="facts">
-        <div><p><strong>{home.address}</strong></p>
-          {home.address && <a className="btn alt" href={home.map || `https://www.google.com/maps/search/?api=1&query=${place}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}</div>
+        {home.address && <div><p><strong>{home.address}</strong></p>
+          <a className="btn alt" href={home.map || `https://www.google.com/maps/search/?api=1&query=${place}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></div>}
         <div>{hours}<p>{home.phone && <a href={`tel:${home.phone.replace(/[^+\d]/g, "")}`}>{home.phone}</a>}{home.facebook && <><br /><Facebook page={home.facebook} /></>}</p></div>
       </div>
     </section>
@@ -129,7 +131,7 @@ function Where({ home, hours }: { home: Home; hours: React.ReactNode }) {
 }
 
 /** Shop photos change by themselves every 5 seconds. They wait while someone points at or touches them. */
-function Photos({ photos, title }: { photos: string[]; title: string }) {
+function Photos({ photos, samples }: { photos: Home["photos"]; samples: boolean }) {
   const [on, setOn] = useState(0);
   const [held, setHeld] = useState(false);
   const touch = useRef<number | null>(null);
@@ -146,9 +148,10 @@ function Photos({ photos, title }: { photos: string[]; title: string }) {
     <div className={`pics ${photos.length < 2 ? "few" : ""}`} role="group" aria-label="Shop photos">
       <div className="track" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onTouchStart={(event) => { touch.current = event.touches[0].clientX; setHeld(true); }}
         onTouchEnd={(event) => { const moved = event.changedTouches[0].clientX - (touch.current ?? 0); setHeld(false); if (Math.abs(moved) > 40) show(on + (moved < 0 ? 1 : -1)); }}>
-        {photos.map((photo, i) => <img key={photo} className={i === on ? "on" : ""} src={i <= far || i === on ? photo : undefined} alt={`${title}, photo ${i + 1}`} />)}
+        {photos.map(({ src, alt }, i) => <img key={src} className={i === on ? "on" : ""} src={i <= far || i === on ? src : undefined} alt={alt} />)}
       </div>
-      <div className="dots">{photos.map((photo, i) => <button key={photo} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-current={i === on || undefined} onClick={() => show(i)} />)}</div>
+      <div className="dots">{photos.map(({ src }, i) => <button key={src} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-current={i === on || undefined} onClick={() => show(i)} />)}</div>
+      {samples && <p className="small muted">Example photos. <a href="/samples/credits.html">Who made them</a></p>}
     </div>
   );
 }
@@ -169,6 +172,7 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
     <>
       <div className="calhead">
         <div><h2 className="h">Available times</h2><p className="dates">{weekName(home.week)}</p></div>
+        {wide && <TimeGuide />}
         <div className="row">
           {!home.isFirst && <Link className="btn alt" to={week(mondayOf(home.today))} preventScrollReset>This week</Link>}
           {home.isLast ? <button type="button" className="alt" disabled>Next week</button> : <Link className="btn alt" to={week(next)} preventScrollReset>Next week</Link>}
@@ -178,13 +182,19 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
       {wide ? (
         <div className="wk" style={{ "--hours": lines } as React.CSSProperties}>
           <div className="ax" aria-hidden="true">{Array.from({ length: lines + 1 }, (_, i) => <span key={i} style={{ top: `${(100 * i) / lines}%` }}>{clock(from + i * 60)}</span>)}</div>
-          {home.days.map(({ day, parts }) => (
+          {home.days.map(({ day, parts, taken, why }) => (
             <div key={day} className={`wd ${day === home.today ? "now" : ""}`}>
               <div className="wh">{weekday(day)} <strong>{dayNumber(day)}</strong></div>
               <div className="wb">
+                {why && <span className="why">{why}</span>}
+                {taken.map((part) => (
+                  <div key={part.start} className="off gone" style={{ top: `${place(part.start)}%`, height: `${place(part.end) - place(part.start)}%` }}>
+                    <span><s>{clock(part.start)}{part.end - part.start >= 75 ? <><br />to {clock(part.end)}</> : <span className="sr"> to {clock(part.end)}</span>}</s><span className="sr">, taken</span></span>
+                  </div>
+                ))}
                 {parts.map((part) => (
-                  <Link key={part.time} className={`btn free ${part.end - part.start < 45 ? "tiny" : ""}`} to={`/book/new?shop=${home.slug}&time=${encodeURIComponent(part.time)}&any=1`}
-                    aria-label={`${dayText(atManila(day))}, ${clock(part.start)} to ${clock(part.end)}`} style={{ top: `${place(part.start)}%`, height: `${place(part.end) - place(part.start)}%` }}>
+                  <Link key={part.time} className={`btn free can ${part.end - part.start <= 30 ? "tiny" : ""}`} to={`/book/new?shop=${home.slug}&time=${encodeURIComponent(part.time)}&any=1`}
+                    aria-label={`${dayText(atManila(day))}, ${clock(part.start)} to ${clock(part.end)}, available`} style={{ top: `${place(part.start)}%`, height: `${place(Math.max(part.end, part.start + 30)) - place(part.start)}%` }}>
                     <span>{clock(part.start)}{part.end - part.start >= 75 && <><br />to {clock(part.end)}</>}</span>
                   </Link>
                 ))}
@@ -196,14 +206,14 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
         <>
           <div className="seven">
             {home.days.map((one) => (
-              <button key={one.day} type="button" className="dayb" aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
-                onClick={() => { setAsked(one.day); choose(null); }}>{weekday(one.day)}<br /><span className="sr">{monthOf(one.day)} </span><strong>{dayNumber(one.day)}</strong></button>
+              <button key={one.day} type="button" className={`dayb ${one.times.length ? "can" : one.full.length ? "gone" : ""}`} aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
+                onClick={() => { setAsked(one.day); choose(null); }}>{weekday(one.day)}<br /><span className="sr">{monthOf(one.day)} </span><strong>{dayNumber(one.day)}</strong>{one.times.length === 0 && <span className="sr">, {one.why ?? "fully booked"}</span>}</button>
             ))}
           </div>
           {day && (
             <>
               <h3 className="hd">{dayText(atManila(day.day))}</h3>
-              <div className="times">{day.times.map((time) => <button key={time} type="button" aria-pressed={time === wanted} onClick={() => choose(time === wanted ? null : time)}>{timeText(time)}</button>)}</div>
+              <TimeGuide /><Times free={day.times} taken={day.full} start={wanted} choose={(time) => choose(time === wanted ? null : time)} />
             </>
           )}
         </>

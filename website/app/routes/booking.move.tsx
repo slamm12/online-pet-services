@@ -3,12 +3,13 @@ import { useState } from "react";
 import { Link, redirect, useNavigate, useNavigation, useSubmit } from "react-router";
 import type { Route } from "./+types/booking.move";
 import { dayKey, plural, serviceText, whenText } from "../lib/format";
+import { withoutOwn } from "../lib/calendar";
 import { DayTimes, MonthTimes } from "../lib/pick-time";
 import { useWide } from "../lib/screen";
 import { Pop, Split } from "../lib/ui";
 import { explain, isId, must, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
 import { sendWaiting } from "../server/emails";
-import { findBranch } from "../server/shop";
+import { findBranch, goneTimes } from "../server/shop";
 
 async function findVisit(token: string, id: string) {
   const visit = isId(id) ? must(await serverDb().from("visits").select("*, bookings!inner(id, token, branches(slug))").eq("id", id).eq("bookings.token", token).limit(1))[0] : null;
@@ -20,11 +21,13 @@ export async function loader({ params }: Route.LoaderArgs) {
   const { bookings: booking, ...visit } = await findVisit(params.token, params.visit);
   const link = `/booking/${params.token}`;
   if (!["booked", "cancelled", "late"].includes(visit.status) || visit.refund_asked_at || visit.refunded_at) throw redirect(link);
-  const { branch, title } = await findBranch(booking.branches.slug);
+  const { branch, special, title } = await findBranch(booking.branches.slug);
   const found = visit.ask_starts_at ? null : await serverDb().rpc("customer_move_times", { p_token: params.token, p_visit: visit.id }).limit(5000);
   const tooLate = found?.error?.message === "too_late";
   const days = found && !tooLate ? (Object.entries(Object.groupBy(must(found), (time) => dayKey(time))) as [string, string[]][]) : [];
-  return { visit, link, title, tooLate, days, branch };
+  const minutes = (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4;
+  const taken = found && !tooLate ? withoutOwn(await goneTimes({ ...branch, special }, days, minutes, { days: branch.ahead_days, wait: branch.lead_hours * 60 }), visit) : [];
+  return { visit, link, title, tooLate, days, taken, branch };
 }
 
 export async function action({ params, request }: Route.ActionArgs) {
@@ -39,7 +42,7 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 export default function Move({ loaderData, actionData }: Route.ComponentProps) {
-  const { visit, link, title, tooLate, days, branch } = loaderData;
+  const { visit, link, title, tooLate, days, taken, branch } = loaderData;
   const wide = useWide();
   const submit = useSubmit();
   const go = useNavigate();
@@ -66,7 +69,7 @@ export default function Move({ loaderData, actionData }: Route.ComponentProps) {
       </Pop>
     );
   const approve = booked && branch.moves === "approve";
-  const pick = { branch, days, start, choose: setPicked, wanted: visit.starts_at, minutes: (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4 };
+  const pick = { branch, days, taken, start, choose: setPicked, wanted: visit.starts_at, minutes: (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4 };
   const rule = booked && <p className="muted">You can reschedule up to {plural(branch.cutoff_hours, "hour")} before.{approve && " The shop answers by email. Your time now stays yours until then."}</p>;
   const error = actionData?.error && <p className="err" role="alert">{actionData.error}</p>;
   const send = <button type="button" disabled={!start || busy} onClick={() => submit({ start: start! }, { method: "post" })}>{approve ? "Ask for this time" : booked ? "Reschedule" : "Book this time"}</button>;
