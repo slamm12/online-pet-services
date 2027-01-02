@@ -27,7 +27,7 @@ export default function Shops({ loaderData: shops }: Route.ComponentProps) {
           <p>{shop.client.owner_name || "No owner yet"}{shop.client.mobile && <>, <a className="telb" href={tel(shop.client.mobile)}>{shop.client.mobile}</a></>}<br />{peso(bill(shop, shop.plan).total)} a month, due {shortDay(shop.plan.due_on)}</p>
           <div className="sites"><span>Website:</span><Sites shop={shop} /></div>
           <OverNote shop={shop} />
-          <Link className="btn" to={`/admin/shops/${shop.id}`}>Details</Link>
+          <Link className="btn alt" to={`/admin/shops/${shop.id}`}>Details</Link>
           <div className="acts"><FeeButton shop={shop} onDone={setResult} /><ShopButtons shop={shop} onDone={setResult} /></div>
         </section>
       )) : (
@@ -43,7 +43,7 @@ export default function Shops({ loaderData: shops }: Route.ComponentProps) {
                   <td><span className="nw">{subscription(shop)}</span>{isOver(shop, shop.plan) && <><br /><strong className="err nw">Over its limit</strong></>}</td>
                   <td className="nw">{peso(bill(shop, shop.plan).total)}<span className="ex"> a month</span></td>
                   <td className="nw"><span className="ex">Due </span>{shortDay(shop.plan.due_on)}<br /><FeeButton shop={shop} onDone={setResult} /></td>
-                  <td><div className="acts"><Link className="btn" to={`/admin/shops/${shop.id}`} aria-label={`Details of ${shop.name}`}>Details</Link><ShopButtons shop={shop} onDone={setResult} /></div></td>
+                  <td><div className="acts"><Link className="btn alt" to={`/admin/shops/${shop.id}`} aria-label={`Details of ${shop.name}`}>Details</Link><ShopButtons shop={shop} onDone={setResult} /></div></td>
                 </tr>
               ))}
             </tbody>
