@@ -42,7 +42,7 @@ export default function Shop({ loaderData: { home, title, admin, unread, colors 
   return (
     <>
       <Theme colors={colors} shopPage />
-      {admin && <div className="adm"><AdminTop unread={unread} /><ViewingAsAdmin title={title} /></div>}
+      {admin && <section className="adm" aria-label="System administrator"><AdminTop unread={unread} /><ViewingAsAdmin title={title} /></section>}
       {!behind && home && <PageTitle title={home.title} />}
       <Outlet />
       {home && (!behind || wide) && <div inert={behind} aria-hidden={behind || undefined}><ShopHome home={home} behind={behind} admin={admin} /></div>}
