@@ -50,7 +50,7 @@ function Screen({ data, side, hidden }: { data: TrialData; side: React.ReactNode
   useEffect(() => {
     if (!ready || hidden) return;
     // Another page of Settings shows another part of the booking page at once. Typing waits for a short pause.
-    if (last.current !== tab) { last.current = tab; const soon = setTimeout(() => latest.current("show"), 30); return () => clearTimeout(soon); }
+    if (last.current !== tab) { const soon = setTimeout(() => { last.current = tab; latest.current("show"); }, 30); return () => clearTimeout(soon); }
     const timer = setTimeout(() => latest.current("data"), 150);
     return () => clearTimeout(timer);
   }, [ready, hidden, words, tab]);
