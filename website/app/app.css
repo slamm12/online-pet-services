@@ -173,8 +173,11 @@ p .link{min-height:0;padding:0;margin:0}.dots button{width:40px;min-height:44px}
 /* Log out is a button, because it changes something. It looks like the links beside it. */
 .mlinks form{display:contents}
 .mlinks button{width:100%;min-height:46px;padding:0 16px;justify-content:flex-start;background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0;color:inherit;font:inherit}
-/* Shop photos are not built yet, so "About us" uses the whole width. */
-.about.nopics{grid-template-columns:minmax(0,1fr)}
+/* Where the shop is, with a map. Beside "About us" on a computer, below it on a phone. */
+.where{display:grid;gap:12px;align-content:start;min-width:0}.where iframe{display:block;width:100%;height:190px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--soft)}.facts{display:grid;gap:12px}.facts>div{display:grid;gap:8px;align-content:start;justify-items:start}.facts p{overflow-wrap:anywhere;margin:0}.facts p a{display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:960px){.shop{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px}.shop>*{grid-column:1/-1}.shop>.about{grid-column:1;grid-template-columns:minmax(0,1fr);gap:18px}.shop>.where{grid-column:2;grid-template-rows:auto minmax(260px,1fr) auto;align-content:stretch}.where iframe{height:100%}.facts{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:24px}}
+/* The owner's branches use the same table as the administrator's shops. */
+.acts.two{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:960px){.branches .acts{grid-template-columns:repeat(3,112px)}}
 #menu:not([open]),dialog:not([open]){display:none}
 a.ev{text-decoration:none}a.li{text-decoration:none}
 
