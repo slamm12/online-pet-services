@@ -78,7 +78,7 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
   const shown = (list: Item[]) => list.map((one) => ({ ...one, on: one.words === on }));
   return (
     <>
-      <TopBar place={name} items={shown(items)} account={shown(account)} bell={<Bell start={bell} branches={branches} />} />
+      <TopBar place={name} home="/branches" items={shown(items)} account={shown(account)} bell={<Bell start={bell} branches={branches} />} />
       {main(<>{side ? <div className="row between">{heading}<div className="row">{side}</div></div> : heading}{children}</>)}
     </>
   );

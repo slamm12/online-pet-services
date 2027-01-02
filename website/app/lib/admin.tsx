@@ -15,7 +15,7 @@ export function AdminTop({ on, unread, title, back }: { on?: Place; unread: numb
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const items: Item[] = [{ to: "/admin", words: "Shops" }, { to: "/admin/messages", words: "Messages", count: unread, waiting: "new" }, { to: "/admin/default-plan", words: "Default plan" }].map((one) => ({ ...one, on: one.words === on }));
-  if (!small) return <TopBar place="System administrator" items={items} account={[]} />;
+  if (!small) return <TopBar place="System administrator" home="/admin" items={items} account={[]} />;
   return (
     <>
       <header className="top">

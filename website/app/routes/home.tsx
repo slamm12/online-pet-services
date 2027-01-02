@@ -1,12 +1,19 @@
 import { Link, useRouteLoaderData } from "react-router";
 import { SiteTop } from "../lib/ui";
-import type { loader } from "../root";
+import type { loader as rootLoader } from "../root";
+import { toOwnPages } from "../server/session";
+import type { Route } from "./+types/home";
 
+/** This page is for shops that do not use the site yet. Someone who is logged in goes to their own pages. */
+export async function loader({ request, url }: Route.LoaderArgs) {
+  await toOwnPages(request, url);
+  return null;
+}
 
 const STEPS = [["Set up your shop", "Add services, prices and open hours."], ["Share your link", "Send it to customers on Facebook."], ["Get paid bookings", "Each one shows on your calendar."]];
 
 export default function Home() {
-  const test = useRouteLoaderData<typeof loader>("root")?.test;
+  const test = useRouteLoaderData<typeof rootLoader>("root")?.test;
   return (
     <>
       <SiteTop title="Online booking for pet groomers" />

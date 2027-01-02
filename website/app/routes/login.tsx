@@ -3,21 +3,11 @@ import { Form, Link, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/login";
 import { SiteTop } from "../lib/ui";
 import { isEmail, SLOW_DOWN, text, tooMany } from "../server/db";
-import { hasSession, openSession, safeNext, type SessionDb } from "../server/session";
-
-const startPage = async (db: SessionDb, url: URL) => safeNext(url.searchParams.get("next")) ?? ((await db.rpc("is_admin")).data ? "/admin" : "/branches");
+import { openSession, startPage, toOwnPages } from "../server/session";
 
 /** Someone who is already logged in goes straight to their pages. */
 export async function loader({ request, url }: Route.LoaderArgs) {
-  if (hasSession(request)) {
-    const { db, addCookies } = openSession(request);
-    if ((await db.auth.getUser()).data.user) {
-      const headers = new Headers();
-      const next = await startPage(db, url);
-      addCookies(headers);
-      throw redirect(next, { headers });
-    }
-  }
+  await toOwnPages(request, url);
   return { changed: url.searchParams.has("changed") };
 }
 

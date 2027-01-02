@@ -11,7 +11,8 @@ export const NEXT = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 2 8 
 export const BURGER = <svg viewBox="0 0 26 20" aria-hidden="true"><path d="M1 2h24M1 10h24M1 18h24" /></svg>;
 export const CloseIcon = CROSS;
 
-export const Brand = () => <Link className="home" to="/" aria-label="Home page"><span className="brand" /></Link>;
+/** The name of the site. For someone who is logged in it opens their own first page. */
+export const Brand = ({ to = "/" }: { to?: string }) => <Link className="home" to={to} aria-label="Home page"><span className="brand" /></Link>;
 /** The name on the browser's tab, and the first thing a screen reader says. React moves it to the top of the page. */
 export const PageTitle = ({ title, place }: { title: string; place?: string }) => <title>{`${title} | ${place || "Online Pet Services"}`}</title>;
 /** The top of pages that belong to no shop, such as the home page and Log in. */

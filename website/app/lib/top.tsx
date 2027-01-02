@@ -30,13 +30,13 @@ export const ItemLink = ({ to, words, count = 0, waiting = "waiting", on, apart,
  * The bar on a computer, for owners, staff and the administrator. The same links stay at the same place on every page:
  * nothing is added, left out or made wider when another page opens or something new arrives.
  */
-export function TopBar({ place, items, account, bell }: { place: string; items: Item[]; account: Item[]; bell?: ReactNode }) {
+export function TopBar({ place, home, items, account, bell }: { place: string; home: string; items: Item[]; account: Item[]; bell?: ReactNode }) {
   const { open, setOpen, box, button } = useDrop();
   const news = account.reduce((sum, one) => sum + (one.count ?? 0), 0);
   return (
     <header className="topbar">
       <div className="who">
-        <Brand /><strong>{place}</strong>{bell}
+        <Brand to={home} /><strong>{place}</strong>{bell}
         <span className="drop" ref={box}>
           <button type="button" ref={button} aria-expanded={open} onClick={() => setOpen(!open)}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>

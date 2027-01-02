@@ -20,6 +20,20 @@ export function openSession(request: Request) {
 export const hasSession = (request: Request) => /(^|;\s*)sb-[^=;]*-auth-token/.test(request.headers.get("Cookie") ?? "");
 export type SessionDb = ReturnType<typeof openSession>["db"];
 
+/** The first page after logging in. Staff go on from "/branches" to their calendar. */
+export const startPage = async (db: SessionDb, url: URL) => safeNext(url.searchParams.get("next")) ?? ((await db.rpc("is_admin")).data ? "/admin" : "/branches");
+
+/** Sends someone who is already logged in to their own first page. Everyone else stays. */
+export async function toOwnPages(request: Request, url: URL) {
+  if (!hasSession(request)) return;
+  const { db, addCookies } = openSession(request);
+  if (!(await db.auth.getUser()).data.user) return;
+  const headers = new Headers();
+  const next = await startPage(db, url);
+  addCookies(headers);
+  throw redirect(next, { headers });
+}
+
 /** For pages that need a login: context.get(signedIn) */
 export const signedIn = createContext<{ db: SessionDb; email: string }>();
 
