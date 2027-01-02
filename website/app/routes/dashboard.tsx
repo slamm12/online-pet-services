@@ -85,7 +85,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             <Columns title="Cancelled and missed" rows={charts.times} series={[{ name: "Cancelled", color: ORANGE, of: (one) => one.cancelled }, { name: "Missed", color: VIOLET, of: (one) => one.missed }]} empty="Nobody cancelled or missed a visit. Well done!" />
           </div>
         )}
-        <p className="muted">Each booking counts on the day of the visit. Income is the money customers paid online and at the shop for those visits.</p>
+        <p className="muted">Each booking counts on the day of the visit. Income is the money customers paid online and at the shop for those visits. “Missed” means the customer did not come.</p>
       </div>
       <h2>Today, {longDay(today)}</h2>
       {list.length === 0 ? <p>No bookings today.</p> : phone ? (

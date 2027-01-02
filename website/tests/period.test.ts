@@ -25,6 +25,6 @@ test("the side of a chart has round numbers up to the highest", () => {
   for (const highest of [0, 1, 3, 7, 23, 99, 1260, 48000]) { const marks = marksFor(highest); expect(marks.at(-1)).toBeGreaterThanOrEqual(Math.max(1, highest)); expect(marks.length).toBeLessThanOrEqual(6); expect(marks.every(Number.isInteger)).toBe(true); }
 });
 test("only names that a shop changed are saved", () => {
-  expect(ownLabels({ ...labelsOf({}), about_help: " Since 2010 ", about: " Our story ", where: "", bad: "x" })).toEqual({ about: "Our story", about_help: "Since 2010" });
+  expect(ownLabels({ ...labelsOf({}), about_help: "old", about: " Our story ", where: "", bad: "x" })).toEqual({ about: "Our story" });
   expect(labelsOf({ about: "Our story", where: 5 })).toMatchObject({ about: "Our story", where: "Where we are" });
 });

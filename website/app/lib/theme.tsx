@@ -36,8 +36,6 @@ export const wordsOn = (color: string) => (contrast("#111111", color) >= contras
 /** The color a shop chose for words, or black or white when that is too hard to read there. */
 export const readable = (words: string, behind: string) => (contrast(words, behind) < 4.5 ? wordsOn(behind) : words);
 const nameOf = (color: string) => (color === "#ffffff" ? "white" : "black");
-/** The accent color as a very light tint of the page, for behind words. */
-export const tint = (accent: string, page: string) => `color-mix(in srgb,${accent} 12%,${page})`;
 export const colorWarning = ({ button_color, button_text, page_color, text_color, accent_color, theme }: Colors) => [
   contrast(text_color, page_color) < 4.5 && `The page words are hard to read on that background, so your booking page shows them in ${nameOf(wordsOn(page_color))}.`,
   contrast(button_text, button_color) < 4.5 && `The button words are hard to read on that color, so we show them in ${nameOf(wordsOn(button_color))}.`,
@@ -55,7 +53,7 @@ export function themeCss(colors: Colors | null | undefined, shopPage?: boolean) 
   const look = shopPage ? lookOf(colors.theme) : null;
   const edge = look?.border_color;
   const names = {
-    ...(accent && { accent, tint: tint(accent, bg) }),
+    ...(accent && { accent }),
     brand: colors.button_color, "on-brand": readable(colors.button_text, colors.button_color), bg, ink, soft: mix(6), muted: mix(78),
     // Lines are softer than the words, so they stay quiet on every background.
     line: edge || mix(32), hair: edge ? `color-mix(in srgb,${edge} 55%,${bg})` : mix(14), box: edge || mix(55),

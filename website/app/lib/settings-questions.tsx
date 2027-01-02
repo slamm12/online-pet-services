@@ -80,7 +80,7 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
         ))}</ul>
       </section>
       <section className="stack">
-        <div className="row between"><div><h2>Questions about the pet</h2><p>Ask only what you need. Each question makes booking longer.</p></div>
+        <div className="row between"><div><h2>Questions about the pet</h2><p>Ask only what you need. “Must answer” means customers cannot continue without an answer. Untick “Show” to hide a question and keep it for later.</p></div>
           <div className="row"><button type="button" disabled={questions.length >= 22} onClick={() => setEditing({ id: `q${crypto.randomUUID().slice(0, 8)}`, question: "", type: "choice", options: ["", ""], required: false })}>Add a question</button></div></div>
         <ul className="qlist">{questions.map((one, i) => !fixed(one) && (
           <li key={one.id} className="qitem">
@@ -127,7 +127,7 @@ function EditQuestion({ show, start, isNew, cancel, save }: { show: (question: Q
       <form className="stack" onSubmit={(event) => { event.preventDefault(); setError(save({ ...question, options: question.type === "text" || service ? undefined : options.map((one) => one.trim()).filter(Boolean) }) || ""); }}>
         <h2>{isNew ? "Add a question" : "Change a question"}</h2>
         <Field label="Question *" required maxLength={120} autoComplete="off" autoFocus value={question.question} change={(words) => set({ question: words })} />
-        <Field label="Help text, optional" maxLength={HELP_LENGTH} autoComplete="off" placeholder={question.type === "size" ? "A guess is fine. We check at the shop." : "A short explanation under the question"} value={question.help ?? ""} change={(help) => set({ help })} />
+        <Field label="Help text, optional" help="Customers see this under the question." maxLength={HELP_LENGTH} autoComplete="off" placeholder={question.type === "size" ? "A guess is fine. We check at the shop." : "A short explanation under the question"} value={question.help ?? ""} change={(help) => set({ help })} />
         {service ? <p className="soft">You can change the words. The choices come from Services and prices.</p> : fixed ? <p className="soft">The answers stay Yes and No, because your booking rules use them.</p> : (
           <>
             <Pick label="Answer type *" name="type" options={Object.entries(TYPES).slice(0, 3)} value={question.type} change={(type) => set({ type: type as Question["type"] })} />

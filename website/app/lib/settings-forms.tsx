@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, useFetcher } from "react-router";
 import type { action } from "../routes/settings";
 import { addDays, dayKey, lengthText } from "./format";
@@ -7,23 +7,28 @@ import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessD
 import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
-import { HELPED, HELP_LENGTH, LABELS, type Labels } from "./labels";
-import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, tint, readable } from "./theme";
+import { LABELS } from "./labels";
+import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, readable } from "./theme";
 import { ThemePicker } from "./theme-picker";
 import { Looking } from "./ui";
 
 export type Edit<T> = { data: T; set: (part: Partial<T>) => void; action: string };
 
-type Text = { label: string; value: string; change: (value: string) => void };
-export const Field = ({ label, value, change, ...rest }: Text & Omit<ComponentProps<"input">, "value">) => <label className="f">{label}<input {...rest} value={value} onChange={(event) => change(event.target.value)} /></label>;
-export const Area = ({ label, value, change, ...rest }: Text & Omit<ComponentProps<"textarea">, "value">) => <label className="f">{label}<textarea {...rest} value={value} onChange={(event) => change(event.target.value)} /></label>;
-/** A whole number. It may be empty while typing. */
-export function Num({ label, value, change, ...rest }: { label: string; value: number | null; change: (value: number) => void } & Omit<ComponentProps<"input">, "value">) {
-  const [typed, setTyped] = useState<string | null>(null);
-  return <label className="f">{label}<input type="number" min={0} max={1000000} required {...rest} value={typed ?? value ?? ""} onBlur={() => setTyped(null)} onChange={(event) => { setTyped(event.target.value); change(Number(event.target.value)); }} /></label>;
+type Text = { label: string; value: string; change: (value: string) => void; /** One plain line that says what this does, only where the label can confuse. */ help?: string };
+/** Puts the help line under a field, and connects it for people who listen to the page. */
+function Helped({ help, children }: { help?: string; children: (id?: string) => ReactNode }) {
+  const id = useId();
+  return help ? <div>{children(id)}<small id={id} className="help">{help}</small></div> : children();
 }
-export const Pick = ({ label, name, options, value, change }: Text & { name: string; options: [string, string][] }) => (
-  <fieldset><legend>{label}</legend><div className="opts">{options.map(([key, words]) => <label key={key}><input type="radio" name={name} value={key} checked={key === value} onChange={() => change(key)} />{words}</label>)}</div></fieldset>
+export const Field = ({ label, value, change, help, ...rest }: Text & Omit<ComponentProps<"input">, "value">) => <Helped help={help}>{(id) => <label className="f">{label}<input aria-describedby={id} {...rest} value={value} onChange={(event) => change(event.target.value)} /></label>}</Helped>;
+export const Area = ({ label, value, change, help, ...rest }: Text & Omit<ComponentProps<"textarea">, "value">) => <Helped help={help}>{(id) => <label className="f">{label}<textarea aria-describedby={id} {...rest} value={value} onChange={(event) => change(event.target.value)} /></label>}</Helped>;
+/** A whole number. It may be empty while typing. */
+export function Num({ label, value, change, help, ...rest }: { label: string; help?: string; value: number | null; change: (value: number) => void } & Omit<ComponentProps<"input">, "value">) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return <Helped help={help}>{(id) => <label className="f">{label}<input aria-describedby={id} type="number" min={0} max={1000000} required {...rest} value={typed ?? value ?? ""} onBlur={() => setTyped(null)} onChange={(event) => { setTyped(event.target.value); change(Number(event.target.value)); }} /></label>}</Helped>;
+}
+export const Pick = ({ label, name, options, value, change, help }: Text & { name: string; options: [string, string][] }) => (
+  <Helped help={help}>{(id) => <fieldset aria-describedby={id}><legend>{label}</legend><div className="opts">{options.map(([key, words]) => <label key={key}><input type="radio" name={name} value={key} checked={key === value} onChange={() => change(key)} />{words}</label>)}</div></fieldset>}</Helped>
 );
 
 function AddPicture({ label, longest, action: to, add }: { label: string; longest: number; action: string; add: (path: string) => void }) {
@@ -65,18 +70,12 @@ export function Business({ data, set, action, pictures, slug }: Edit<BusinessDat
     <div className="cols">
       <section className="stack"><h2>Your shop</h2>
         <Field label="Shop name *" required maxLength={80} value={data.name} change={(name) => set({ name })} />
-        <RichArea label="About your shop" maxLength={2000} value={data.description} change={(description) => set({ description })} />
+        <div><RichArea label="About your shop" maxLength={2000} value={data.description} change={(description) => set({ description })} /><small className="help">Customers read this under “{data.labels.about || LABELS.about}” on your booking page.</small></div>
         {data.logo ? <div><strong>Logo</strong><div className="row"><Picture src={pictures + data.logo} alt="the logo" remove={() => set({ logo: "" })} /></div></div> : <AddPicture label="Logo" longest={400} action={action} add={(logo) => set({ logo })} />}
+        <small className="help">Shows at the top of your booking page, and as the small picture on the browser tab.</small>
         <h2>Headings on your booking page</h2>
-        <p>Use your own words. Leave a heading empty to use the usual one. A help text is optional and shows under the heading.</p>
-        {(Object.entries(LABELS) as [keyof typeof LABELS, string][]).map(([key, usual]) => {
-          const write = (name: keyof Labels) => (words: string) => set({ labels: { ...data.labels, [name]: words } });
-          const help = HELPED.find((one) => one === key);
-          return (
-            <div key={key} className="two w"><Field label={key === "button" ? "Booking button" : usual} maxLength={40} placeholder={usual} value={data.labels[key]} change={write(key)} />
-              {help && <Field label="Help text" aria-label={`Help text for ${usual}`} maxLength={HELP_LENGTH} value={data.labels[`${help}_help`]} change={write(`${help}_help`)} />}</div>
-          );
-        })}
+        <p>These are the titles customers see. Use your own words, or leave one empty to use the usual title.</p>
+        <div className="two w">{(Object.entries(LABELS) as [keyof typeof LABELS, string][]).map(([key, usual]) => <Field key={key} label={key === "button" ? "Booking button" : usual} maxLength={40} placeholder={usual} value={data.labels[key]} change={(words) => set({ labels: { ...data.labels, [key]: words } })} />)}</div>
       </section>
       <section className="stack"><h2>Theme colors</h2>
         <ThemePicker data={data} slug={slug} use={(colors) => set({ ...colors, theme: { ...look, border_color: "" } })} />
@@ -84,8 +83,8 @@ export function Business({ data, set, action, pictures, slug }: Edit<BusinessDat
         <div className="colors">{COLOR_NAMES.map(([name, label]) => <Field key={name} type="color" label={label} value={data[name]} change={(color) => set({ [name]: color })} />)}</div>
         <label className="check"><input type="checkbox" checked={!!accent} onChange={(event) => set({ accent_color: event.target.checked ? last : "" })} />Add an accent color (optional)</label>
         {accent && <><div className="colors"><Field type="color" label="Accent" value={accent} change={(color) => { setLast(color); set({ accent_color: color }); }} /></div>
-          <p>A second color for small touches: the lines under headings and a light background behind “{data.labels.where}”. Buttons keep their own color.</p></>}
-        <h3>Borders</h3>
+          <p>A second color for small touches, like the short lines under your headings. Buttons keep their own color.</p></>}
+        <div><h3>Borders</h3><small className="help">The lines around buttons, boxes and the calendar.</small></div>
         <div className="looks">
           <label className="f">Border size<select value={look.border_size} onChange={(event) => restyle({ border_size: event.target.value })}>{Object.entries(BORDERS).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}</select></label>
           {look.border_color && <Field type="color" label="Border color" value={look.border_color} change={(color) => { setEdge(color); restyle({ border_color: color }); }} />}
@@ -94,7 +93,7 @@ export function Business({ data, set, action, pictures, slug }: Edit<BusinessDat
         <h3 id="font">Font</h3>
         <div className="fonts" role="group" aria-labelledby="font">{Object.entries(FONTS).map(([key, [name, family]]) => <button key={key} type="button" aria-pressed={look.font === key} style={{ fontFamily: family }} onClick={() => restyle({ font: key })}><b>{name}</b>₱700, 9 AM</button>)}</div>
         <div className="preview" style={{ background: data.page_color, color: readable(data.text_color, data.page_color), fontFamily: fontOf(look) }}><strong style={accent ? { borderBottom: `4px solid ${accent}` } : undefined}>Preview: Full groom</strong>
-          <b>₱700</b>{accent && <p className="tinted" style={{ background: tint(accent, data.page_color) }}>{data.labels.where}</p>}
+          <b>₱700</b>
           <div className="bx" style={{ border: `${sizeOf(look)} solid ${line}` }}>Bath and dry, 45 minutes</div>
           <span style={{ background: data.button_color, color: readable(data.button_text, data.button_color) }}>Choose a time</span></div>
         <p className="err" role="status">{colorWarning(data)}</p>
@@ -124,15 +123,15 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
       <section className="stack"><h2>Branch details</h2>
         <Field label="Branch name *" required maxLength={60} value={data.name} change={(name) => set({ name })} />
         <Field label="Address *" required maxLength={200} value={data.address} change={(address) => set({ address })} />
-        <Field label="Google Maps link" type="url" placeholder="https://" maxLength={500} value={data.map_url} change={(map_url) => set({ map_url })} />
+        <Field label="Google Maps link" type="url" placeholder="https://" maxLength={500} value={data.map_url} change={(map_url) => set({ map_url })} help="Find your shop in Google Maps, press Share, then Copy link, and paste it here. If this is empty, we use your address." />
         <div className="two w"><Field label="Phone number *" type="tel" required maxLength={40} value={data.phone} change={(phone) => set({ phone })} /><Field label="Facebook page" maxLength={200} value={data.facebook} change={(facebook) => set({ facebook })} /></div>
-        <Field label="Email for notifications *" type="email" required maxLength={254} value={data.notice_email} change={(notice_email) => set({ notice_email })} />
-        <Area label="Good to know, such as parking" rows={4} maxLength={1000} value={data.info} change={(info) => set({ info })} />
+        <Field label="Email for notifications *" type="email" required maxLength={254} value={data.notice_email} change={(notice_email) => set({ notice_email })} help="We write to you here about new online bookings, reschedules and refunds. It is not shown on your booking page." />
+        <Area label="Good to know, such as parking" rows={4} maxLength={1000} value={data.info} change={(info) => set({ info })} help="Shows on your booking page, under the words about your shop." />
         <div className="stack tight"><strong>Photos</strong><p>You can add up to {MAX_PHOTOS}. They take turns at the top of your booking page. We make big photos smaller for you, and wide photos look best.{data.photos.length === 0 && SAMPLES[slug] && " Example photos show until you add your own."}</p>
           {data.photos.length > 0 && <div className="row">{data.photos.map((photo, i) => <Picture key={photo} src={pictures + photo} alt={`photo ${i + 1}`} remove={() => set({ photos: data.photos.filter((one) => one !== photo) })} />)}</div>}
           {data.photos.length < MAX_PHOTOS && <AddPicture label="Add a photo" longest={1440} action={action} add={(photo) => set({ photos: [...data.photos, photo] })} />}</div>
       </section>
-      <section className="stack"><h2>Open hours *</h2>
+      <section className="stack"><div><h2>Open hours *</h2><p>Customers can only book inside these hours. Untick a day when you are closed.</p></div>
         {[1, 2, 3, 4, 5, 6, 0].map((day) => {
           const hours = data.hours[day];
           return (
@@ -144,7 +143,7 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
         })}
         <label className="check"><input type="checkbox" checked={data.lunch} onChange={(event) => set({ lunch: event.target.checked })} />Close for lunch, 12 PM to 1 PM</label>
         <p>For other breaks, use {calendar ? <Link to={calendar}>Block time</Link> : "Block time"} on the calendar and repeat it every day.</p>
-        <h2>Holidays and special days</h2>
+        <div><h2>Holidays and special days</h2><p>On these dates, we use what you choose here instead of your usual open hours.</p></div>
         {data.special.length === 0 && <p className="muted">None yet.</p>}
         {data.special.map((one, i) => (
           <div key={i} className="box stack" style={{ gap: 12 }}>
@@ -158,7 +157,7 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
           </div>
         ))}
         <div><button type="button" className="alt" onClick={addDay}>Add days</button></div>
-        <p><strong>Booking link</strong><br /><Link to={`/book?shop=${slug}`} style={{ overflowWrap: "anywhere" }}>/book?shop={slug}</Link></p>
+        <p><strong>Booking link</strong><br /><Link to={`/book?shop=${slug}`} style={{ overflowWrap: "anywhere" }}>/book?shop={slug}</Link><small className="help">This is the page where customers book. To copy the full link, go to Branches and press Copy link.</small></p>
       </section>
     </div>
   );
@@ -180,7 +179,11 @@ export function Services({ data, set, others, sizes }: Edit<ServicesData> & { /*
   const price = (label: string, one: Service, i: number, name: "price_small" | "price_big" | "price_xl" | "knots_some" | "knots_heavy") => <Num label={label} value={one[name]} change={(value) => service(i, { [name]: value })} />;
   return (
     <>
-      <p>Customers see all these prices. They pay the base price online, and any additional charges at the shop.</p>
+      <div className="soft stack tight"><strong>How your prices work</strong><ul>
+        <li>Online, customers pay only {sizes ? "the small (base) price" : "the price of the service"} and any extras.</li>
+        <li>{sizes ? "For a bigger pet or knots, they pay the difference" : "For knots, they pay the added price"} at the shop, after you check the pet and they say yes.</li>
+        <li>“How long” is the time for {sizes ? "a small pet" : "one pet"}. {sizes ? "Add more time for bigger pets and knots" : "Add more time for knots"} under “Extra minutes”.</li>
+        <li>To hide a service for now, untick “Show on the booking page”. You do not need to remove it.</li></ul></div>
       {data.services.map((one, i) => (
         <section key={one.id ?? `new-${i}`} className="box stack" aria-label={one.name || "New service"}>
           <div className="two w">
@@ -197,13 +200,13 @@ export function Services({ data, set, others, sizes }: Edit<ServicesData> & { /*
       <div className="row"><button type="button" className="alt" onClick={() => set({ services: [...data.services, NEW_SERVICE] })}>Add a service</button>{others.map((one) => <button key={one.id} type="button" className="alt" onClick={() => copy(one)}>Copy from {one.name}</button>)}</div>
       {note && <p role="status">{note}</p>}
       {!sizes && <p className="soft"><strong>One price and one length for each service.</strong> Your booking form does not ask for the weight, so every pet pays the same base price. To price by size, turn that question on in Settings, Booking form.</p>}
-      {sizes && <><h2>Pet sizes *</h2><p>Customers see these weights beside the prices.</p>
+      {sizes && <><h2>Pet sizes *</h2><p>These weights decide which price a pet gets. Any pet heavier than Big is Very big.</p>
       <div className="two" style={{ maxWidth: 480 }}><Num label="Small, up to (kg)" min={1} max={200} value={data.kg_small} change={(kg_small) => set({ kg_small })} /><Num label="Big, up to (kg)" min={1} max={200} value={data.kg_big} change={(kg_big) => set({ kg_big })} /></div>
       </>}
-      <h2>Extra minutes for</h2>
+      <div><h2>Extra minutes for</h2><p>We add these to the time of the service, so your calendar does not get too full.</p></div>
       <div style={{ ...four, maxWidth: 640 }}>{sizes && <><Num label="Big" max={600} value={data.big_minutes} change={(big_minutes) => set({ big_minutes })} /><Num label="Very big" max={600} value={data.xl_minutes} change={(xl_minutes) => set({ xl_minutes })} /></>}<Num label="Some knots" max={600} value={data.some_minutes} change={(some_minutes) => set({ some_minutes })} /><Num label="Heavy knots" max={600} value={data.heavy_minutes} change={(heavy_minutes) => set({ heavy_minutes })} /></div>
       <p className="muted">You check knots at the shop, so they make a visit longer only at check-in.</p>
-      <h2>Extras</h2><p>Customers can add these to any service.</p>
+      <h2>Extras</h2><p>Small things customers can add to any service, like teeth cleaning. They pay for these online too.</p>
       {data.extras.length === 0 && <p className="muted">None yet.</p>}
       {data.extras.map((one, i) => (
         <div key={one.id ?? `new-${i}`} className="box row" style={{ alignItems: "end" }}>
@@ -223,21 +226,21 @@ export function Rules({ data, set, asks }: Edit<RulesData> & { asks: { size: boo
   return (
     <div className="cols">
       <section className="stack"><h2>Before the customer pays</h2>
-        <Area label="Booking disclaimer, customers agree to this *" required maxLength={1000} style={{ minHeight: 150 }} value={data.disclaimer} change={(disclaimer) => set({ disclaimer })} />
+        <Area label="Booking disclaimer, customers agree to this *" required maxLength={1000} style={{ minHeight: 150 }} value={data.disclaimer} change={(disclaimer) => set({ disclaimer })} help="Use this for what every customer must know, such as additional charges or coming late." />
         <Pick label="Pets you groom *" name="accepts" options={[["dogs", "Dogs"], ["cats", "Cats"], ["both", "Both"]]} value={data.accepts} change={(accepts) => set({ accepts })} />
-        <Field label="Message in your emails to customers" maxLength={300} value={data.email_message} change={(email_message) => set({ email_message })} />
-        <h2>Customers must call you first if</h2>
+        <Field label="Message in your emails to customers" maxLength={300} value={data.email_message} change={(email_message) => set({ email_message })} help="We add this to the emails about their visit. For example: Please come 10 minutes early." />
+        <div><h2>Customers must call you first if</h2><p>They cannot book these pets online. We show them your phone number instead.</p></div>
         {!asks.size && off("for the weight")}
         <div style={{ maxWidth: 260 }}><Num label="The pet is heavier than (kg), or leave empty" required={false} min={1} max={200} value={data.kg_max || null} change={(kg_max) => set({ kg_max: kg_max || null })} /></div>
         {!asks.bite && off("about biting")}
         <Pick label="The pet has bitten someone" name="biters" options={[["no", "Must call"], ["yes", "Can book online"]]} value={data.allow_biters ? "yes" : "no"} change={(value) => set({ allow_biters: value === "yes" })} />
       </section>
       <section className="stack"><h2>Booking times</h2><p>Customers can start every 30 minutes, and finish before your break and closing time.</p>
-        <Num label="How many pets at once? *" min={1} max={50} value={data.capacity} change={(capacity) => set({ capacity })} />
-        <Num label="Clean-up after a pet (minutes)" max={120} value={data.clean_minutes} change={(clean_minutes) => set({ clean_minutes })} />
-        {side(<><Num label="Minimum notice (hours) *" max={720} value={data.lead_hours} change={(lead_hours) => set({ lead_hours })} /><Num label="Book up to (days ahead) *" min={1} max={120} value={data.ahead_days} change={(ahead_days) => set({ ahead_days })} /></>)}
-        <Pick label="When a customer wants a new time *" name="moves" options={[["auto", "Accept automatically"], ["approve", "Ask me first"]]} value={data.moves} change={(moves) => set({ moves })} />
-        <Num label="Reschedule cutoff (hours before) *" max={720} value={data.cutoff_hours} change={(cutoff_hours) => set({ cutoff_hours })} />
+        <Num label="How many pets at once? *" min={1} max={50} value={data.capacity} change={(capacity) => set({ capacity })} help="How many pets you can groom at the same time. With 2, two customers can book the same time." />
+        <Num label="Clean-up after a pet (minutes)" max={120} value={data.clean_minutes} change={(clean_minutes) => set({ clean_minutes })} help="We keep this time free after each visit, before the next pet." />
+        {side(<><Num label="Minimum notice (hours) *" max={720} value={data.lead_hours} change={(lead_hours) => set({ lead_hours })} help="With 2, a 3 PM time can be booked until 1 PM." /><Num label="Book up to (days ahead) *" min={1} max={120} value={data.ahead_days} change={(ahead_days) => set({ ahead_days })} help="With 30, customers can book any day in the next 30 days." /></>)}
+        <Pick label="When a customer wants a new time *" name="moves" options={[["auto", "Accept automatically"], ["approve", "Ask me first"]]} value={data.moves} change={(moves) => set({ moves })} help="With “Ask me first”, you answer on the Requests page. The customer keeps the old time until you accept." />
+        <Num label="Reschedule cutoff (hours before) *" max={720} value={data.cutoff_hours} change={(cutoff_hours) => set({ cutoff_hours })} help="With 24, customers can change their time until 24 hours before the visit. After that, they must call you." />
       </section>
     </div>
   );
