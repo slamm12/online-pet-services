@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.plan";
-import { AdminPage, Notice, PaymentWindow, SAMPLE_PRICES, type Result } from "../lib/admin";
+import { AdminPage, Notice, SAMPLE_PRICES } from "../lib/admin";
 import { addDays, dayKey, longDay, peso, plural } from "../lib/format";
 import { bill, branchCount, limits, overBy, readPlan, subscription, type Plan, type PlanNumbers } from "../lib/plan";
 import { PlanPrices, PlanTable } from "../lib/plan-form";
@@ -44,8 +44,6 @@ export default function PlanPage({ loaderData: { shop, standard }, actionData }:
   // What is in the form, for the total that changes while typing. "start" fills the fields.
   const [start, setStart] = useState<{ key: number; plan: Plan }>({ key: 0, plan: shop.plan });
   const [typed, setTyped] = useState<Plan>(shop.plan);
-  const [paying, setPaying] = useState(false);
-  const [paid, setPaid] = useState<Result>(null);
   const fill = (plan: Plan) => { setStart({ key: start.key + 1, plan }); setTyped(plan); };
   const { lines, total } = bill(shop, typed);
 
@@ -72,7 +70,7 @@ export default function PlanPage({ loaderData: { shop, standard }, actionData }:
     );
   }
   return (
-    <AdminPage on="Shops" title={`Plan for ${shop.name}`} back={`/admin/shops/${shop.id}`}>
+    <AdminPage on="Shops" title={`Plan for ${shop.name}`} back="/admin">
       <Form method="post" className="stack" key={start.key} onChange={(event) => setTyped(readPlan(new FormData(event.currentTarget), shop.plan))}>
         <div className="row between">
           <p>These numbers are for this shop only. {subscription(shop)}, {shop.plan.in_trial ? "first" : "next"} payment due {longDay(shop.plan.due_on)}.</p>
@@ -85,13 +83,11 @@ export default function PlanPage({ loaderData: { shop, standard }, actionData }:
           <section className="box stack"><h2>Monthly total</h2>
             <div aria-live="polite">{lines.map(([name, amount]) => <Line key={name} name={name}>{amount < 0 ? `less ${peso(-amount)}` : peso(amount)}</Line>)}<Line name="Total each month" className="total">{peso(total)}</Line>{SAMPLE_PRICES}</div>
             <p>A booking for several pets counts as one. Cancelled ones do not count.</p>
-            <div><button type="button" className="alt" onClick={() => setPaying(true)}>Record a payment</button></div>
             {shop.payments.length > 0 && <div><strong>Payments recorded</strong>{shop.payments.map((one, i) => <Line key={i} name={`${longDay(one.paid_on)}, ${one.how}`}>{peso(one.amount)}</Line>)}</div>}
           </section>
         </div>
       </Form>
-      {paying && <PaymentWindow shop={shop} close={() => setPaying(false)} onDone={(result) => { setPaying(false); setPaid(result); fill(shop.plan); }} />}
-      <Notice result={actionData?.result} /><Notice result={paid} />
+      <Notice result={actionData?.result} />
     </AdminPage>
   );
 }

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { Link, useFetcher, useNavigate } from "react-router";
 import type { Bell as Notes } from "../server/branch";
 import type { loader } from "../routes/notifications";
 import { ago, timeText, dayText } from "./format";
 import { usePhone } from "./screen";
+import { useDrop } from "./top";
 
 const KIND: Record<string, string> = { booking: "New booking", request: "Reschedule request", moved: "Booking rescheduled", cancel: "Booking cancelled", late: "Payment arrived late", refund: "Refund request" };
 const ICON = <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M5 17V11a7 7 0 0 1 14 0v6l2 2H3z" /><path d="M10 22h4" /></svg>;
@@ -35,22 +36,12 @@ export function ReadAll() {
 export function Bell({ start, branches }: { start: Notes; branches: { id: string; name: string }[] }) {
   const phone = usePhone();
   const { load, data } = useFetcher<typeof loader>({ key: "bell" });
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+  const { open, setOpen, box, button } = useDrop();
   const notes = data && data.now > start.now ? data : start;
   useEffect(() => {
     const timer = setInterval(() => document.visibilityState === "visible" && load("/notifications"), 60000);
     return () => clearInterval(timer);
   }, [load]);
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: MouseEvent) => !box.current!.contains(event.target as Node) && setOpen(false);
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); button.current?.focus(); } };
-    document.addEventListener("click", away);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("click", away); document.removeEventListener("keydown", key); };
-  }, [open]);
   const face = <>{ICON}{notes.unread > 0 && <strong>{notes.unread > 99 ? "99+" : notes.unread}</strong>}</>;
   const label = `Notifications, ${notes.unread} unread`;
   const go = useNavigate();

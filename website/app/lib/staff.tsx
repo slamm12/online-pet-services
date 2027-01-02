@@ -1,16 +1,26 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Form, Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
+import { Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/staff";
 import type { Can } from "../server/branch";
 import { Bell } from "./bell";
 import { usePhone } from "./screen";
-import { BACK, Brand, BURGER, CloseIcon, Modal } from "./ui";
+import { ItemLink, LogOut, TopBar, type Item } from "./top";
+import { BACK, BURGER, CloseIcon, Modal, PageTitle } from "./ui";
 
 export const useStaff = () => useRouteLoaderData<typeof loader>("routes/staff")!;
 /** What this person may do. Owners may do everything. */
 export const useCan = () => { const { owner, can } = useStaff(); return (what: Can) => owner || can.includes(what); };
-const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
+
+/** The branch someone looked at last, so Calendar, Requests and Settings keep opening that one from pages about all branches. */
+function useLastBranch(branch: string | undefined, branches: { id: string }[]) {
+  const [last, setLast] = useState(branch);
+  useEffect(() => {
+    if (branch) sessionStorage.setItem("branch", branch);
+    else setLast(sessionStorage.getItem("branch") ?? undefined);
+  }, [branch]);
+  return branch ?? (branches.find((one) => one.id === last) ?? branches[0])?.id;
+}
 
 /**
  * A page for owners and staff, with the bar on top. On a phone the bar is slim: the menu on main pages,
@@ -23,13 +33,13 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
   const small = usePhone();
   const can = useCan();
   const name = (branches.find((one) => one.id === branch) ?? (owner ? undefined : branches[0]))?.title ?? shop;
-  // Staff work at one branch, so its pages stay in their bar.
-  const here = branch ?? (owner ? undefined : branches[0]?.id);
+  const here = useLastBranch(branch, branches);
   const heading = title && <h1 tabIndex={-1}>{title}</h1>;
   const main = (inside: ReactNode) => (
     <>
+      <PageTitle title={title ?? on ?? "Calendar"} place={name} />
       {!branch && !back && notes.length > 0 && <div className="bar" role="status">{notes.map((note) => <p key={note}><strong>{note}</strong> <Link to="/plan">See your plan</Link></p>)}</div>}
-      <main className={`stack ${phone ? "phone" : ""}`}>{inside}</main>
+      <main id="page" className={`stack ${phone ? "phone" : ""}`}>{inside}</main>
     </>
   );
   if (small)
@@ -37,24 +47,27 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
       <>
         <header className="top">
           {back ? <Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link> : <Menu branch={branch} />}
-          {back && heading ? heading : <strong>{name}</strong>}{!back && <Bell start={bell} branches={branches} />}
+          {back && heading ? heading : <strong>{name}</strong>}<Bell start={bell} branches={branches} />
         </header>
         {main(<>{!back && heading}{children}</>)}
       </>
     );
-  const link = (to: string, words: string, count = 0) => <Link to={to} aria-current={words === on || (words === "All branches" && on === "Branches") ? "page" : undefined}>{words}{count > 0 && <strong aria-label={`, ${count} waiting`}>{count}</strong>}</Link>;
+  const items: (Item | false | undefined)[] = [
+    !!here && { to: `/calendar/${here}`, words: "Calendar" },
+    !!here && can("checkin") && { to: `/check-in/${here}`, words: "Check in" },
+    !!here && can("manage") && { to: `/requests/${here}`, words: "Requests", count: asks[here] },
+    owner && { to: branch ? `/bookings?place=${branch}` : "/bookings", words: "Bookings" },
+    can("dash") && { to: "/dashboard", words: "Dashboard" },
+    owner && { to: "/branches", words: "Branches" },
+    can("list") && { to: "/customers", words: "Customers" },
+    owner && { to: "/staff", words: "Staff" },
+    owner && !!here && { to: `/settings/${here}`, words: "Settings" },
+  ];
+  const account = [owner && { to: "/plan", words: "Your plan" }, owner && { to: "/messages", words: "Messages", count: messages }, admin && { to: "/admin", words: "Administrator" }];
+  const shown = (list: (Item | false | undefined)[]) => list.filter((one) => !!one).map((one) => ({ ...one, on: one.words === on }));
   return (
     <>
-      <header className="top">
-        <Brand />{name && <strong>{name}</strong>}
-        <nav>
-          {admin && link("/admin", "Administrator")}{owner && !branch && link("/dashboard", "Dashboard")}{owner && link("/branches", branch ? "All branches" : "Branches")}
-          {!owner && can("dash") && link("/dashboard", "Dashboard")}
-          {here && link(`/calendar/${here}`, "Calendar")}{here && can("checkin") && link(`/check-in/${here}`, "Check in")}{here && can("manage") && link(`/requests/${here}`, "Requests", asks[here])}
-          {owner && link(branch ? `/bookings?place=${branch}` : "/bookings", "Bookings")}{(owner ? !branch : can("list")) && link("/customers", "Customers")}{owner && !branch && link("/staff", "Staff")}
-          {owner && branches[0] && link(`/settings/${branch ?? branches[0].id}`, "Settings")}{owner && !branch && <>{link("/plan", "Your plan")}{link("/messages", "Messages", messages)}</>}<Bell start={bell} branches={branches} /><LogOut />
-        </nav>
-      </header>
+      <TopBar place={name} items={shown(items)} account={shown(account)} bell={<Bell start={bell} branches={branches} />} />
       {main(<>{side ? <div className="row between">{heading}<div className="row">{side}</div></div> : heading}{children}</>)}
     </>
   );
@@ -66,9 +79,9 @@ function Menu({ branch }: { branch?: string }) {
   const { pathname } = useLocation();
   const can = useCan();
   const go = useNavigate();
-  const now = branch ?? branches[0]?.id;
+  const now = useLastBranch(branch, branches);
   const close = () => setOpen(false);
-  const item = (to: string, words: string, count = 0) => <Link to={to} onClick={close} aria-current={pathname === to ? "page" : undefined}>{words}{count > 0 && <strong aria-label={`, ${count} waiting`}>{count}</strong>}</Link>;
+  const item = (to: string, words: string, count = 0) => <ItemLink to={to} words={words} count={count} on={pathname === to} onClick={close} />;
   return (
     <>
       <button type="button" className="ibtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>{BURGER}</button>

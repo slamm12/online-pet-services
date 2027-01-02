@@ -1,29 +1,29 @@
-import { Link } from "react-router";
 import type { Route } from "./+types/admin.settings";
 import { AdminPage } from "../lib/admin";
 import { usePhone } from "../lib/screen";
 import { isTab, type Page } from "../lib/settings";
 import { SettingsView } from "../lib/settings-page";
+import { oneShop } from "../server/admin";
 import { serverDb } from "../server/db";
-import { saveSettings } from "../server/save-settings";
 import { signedIn } from "../server/session";
 import { mySettings, pictureUrl } from "../server/settings";
 
-// The parent route lets only administrators in, so reading with full access is safe here. Saving is checked by the database again.
-export async function loader({ params }: Route.LoaderArgs) {
-  if (params.tab === "promos" || (params.tab && !isTab(params.tab))) throw new Response("Not found", { status: 404 });
-  const found = await mySettings(serverDb(), params.branch, true);
-  return { ...found, tab: (params.tab ?? null) as Page | null, pictures: pictureUrl("") };
+/** A shop's settings, to look at. This page has no action, so nothing can be saved here. */
+export async function loader({ context, params }: Route.LoaderArgs) {
+  if (params.tab && !isTab(params.tab)) throw new Response("Not found", { status: 404 });
+  // Only an administrator gets past this line. The secret key is used after it.
+  const shop = await oneShop(context.get(signedIn).db, params.shop);
+  const found = await mySettings(serverDb(), params.branch, shop.id);
+  return { ...found, viewing: { id: shop.id, name: shop.name, branches: shop.branches.map(({ id }) => ({ id })) }, tab: (params.tab ?? null) as Page | null, pictures: pictureUrl("") };
 }
-
-export const action = ({ context, params, request }: Route.ActionArgs) => saveSettings({ db: context.get(signedIn).db, trusted: serverDb(), params, request });
 
 export default function AdminSettings({ loaderData }: Route.ComponentProps) {
   const phone = usePhone();
+  const { viewing } = loaderData;
   return (
-    <SettingsView data={loaderData} base="/admin/settings" admin frame={({ title, back, side }, children) => (
-      <AdminPage on="Shops" title={title} back={loaderData.tab && back ? back : `/admin/shops/${loaderData.shop}`} head={phone}>
-        {!phone && <div className="row between"><h1 tabIndex={-1}>{title}</h1><div className="row">{side}<Link className="btn alt" to={`/admin/shops/${loaderData.shop}`}>Back to the shop</Link></div></div>}{children}
+    <SettingsView data={loaderData} base={`/admin/shops/${viewing.id}/settings`} admin frame={({ title, back, side }, children) => (
+      <AdminPage on="Shops" title={title} back={loaderData.tab && back ? back : "/admin"} head={phone} viewing={viewing} tab="Settings">
+        {!phone && <div className="row between"><h1 tabIndex={-1}>{title}</h1><div className="row">{side}</div></div>}{children}
       </AdminPage>
     )} />
   );

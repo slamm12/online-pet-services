@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, useFetcher } from "react-router";
 import type { action } from "../routes/settings";
 import { addDays, dayKey, lengthText } from "./format";
@@ -7,6 +7,7 @@ import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
 import { colorWarning, PLAIN } from "./theme";
+import { Looking } from "./ui";
 
 export type Edit<T> = { data: T; set: (part: Partial<T>) => void; action: string };
 
@@ -40,6 +41,7 @@ function AddPicture({ label, longest, action: to, add }: { label: string; longes
     fetcher.submit(form, { method: "post", action: to, encType: "multipart/form-data" });
   };
   const wrong = error || fetcher.data?.error;
+  if (useContext(Looking)) return label === "Logo" ? <p><strong>{label}</strong><br />None yet.</p> : null;
   return (
     <div><label className="f">{label}<input type="file" accept="image/*" disabled={fetcher.state !== "idle"} onChange={(event) => choose(event.target)} /></label>
       <p role="status">{fetcher.state !== "idle" && "Adding the picture…"}</p>{wrong && <p className="err" role="alert">{wrong}</p>}</div>
@@ -154,7 +156,7 @@ export function Services({ data, set, others }: Edit<ServicesData> & { others: {
           <RichArea label="What is included" maxLength={500} value={one.description} change={(description) => service(i, { description })} />
           <div style={four}>{price("Small (base) *", one, i, "price_small")}{price("Big *", one, i, "price_big")}{price("Very big *", one, i, "price_xl")}{price("Add for some knots", one, i, "knots_some")}{price("Add for heavy knots", one, i, "knots_heavy")}</div>
           <div className="row between"><label className="check"><input type="checkbox" checked={!one.hidden} onChange={(event) => service(i, { hidden: !event.target.checked })} />Show on the booking page</label>
-            <button type="button" className="link" aria-label={`Remove ${one.name || "this service"}`} onClick={() => set({ services: data.services.filter((_, j) => j !== i) })}>Remove this service</button></div>
+            <button type="button" className="link" aria-label={`Remove this service${one.name && `: ${one.name}`}`} onClick={() => set({ services: data.services.filter((_, j) => j !== i) })}>Remove this service</button></div>
         </section>
       ))}
       <div className="row"><button type="button" className="alt" onClick={() => set({ services: [...data.services, NEW_SERVICE] })}>Add a service</button>{others.map((one) => <button key={one.id} type="button" className="alt" onClick={() => copy(one)}>Copy from {one.name}</button>)}</div>

@@ -33,8 +33,8 @@ export default function ForgotPassword({ actionData }: Route.ComponentProps) {
   const back = <Link className="btn alt" to="/login">Back to log in</Link>;
   return (
     <>
-      <SiteTop />
-      <main className="stack phone">
+      <SiteTop title="Forgot password" />
+      <main id="page" className="stack phone">
         {actionData?.sent ? (
           <>
             <h1>Check your email</h1>

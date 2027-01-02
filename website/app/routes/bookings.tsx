@@ -15,5 +15,5 @@ export async function loader({ context, url }: Route.LoaderArgs) {
 }
 
 export default function Bookings({ loaderData }: Route.ComponentProps) {
-  return <BookingsList data={loaderData} places={loaderData.branches} place="Branch" open frame={(children) => <StaffPage on="Bookings" title="Bookings">{children}</StaffPage>} />;
+  return <BookingsList data={loaderData} branches={loaderData.branches} open frame={(children) => <StaffPage on="Bookings" title="Bookings">{children}</StaffPage>} />;
 }

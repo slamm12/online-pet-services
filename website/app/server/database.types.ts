@@ -456,7 +456,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: Json
                            },
 "admin_visits":
-{ Args: { "p_filter": Json }; Returns: Json
+{ Args: { "p_filter": Json,"p_shop": string }; Returns: Json
                            },
 "after_no":
 { Args: { "p_do": string,"p_visit": string }; Returns: undefined

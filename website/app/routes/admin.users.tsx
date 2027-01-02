@@ -5,7 +5,7 @@ import { AdminPage, Notice, type Result } from "../lib/admin";
 import { peso } from "../lib/format";
 import { bill, limits, overBy, type AdminShop } from "../lib/plan";
 import { usePhone } from "../lib/screen";
-import { Modal } from "../lib/ui";
+import { Modal, Scroll } from "../lib/ui";
 import { deleteLogin, explainAdmin, invite, newLogin, oneShop, tellOwners } from "../server/admin";
 import { isEmail, text } from "../server/db";
 import { signedIn } from "../server/session";
@@ -66,12 +66,12 @@ export default function Users({ loaderData: shop, actionData }: Route.ComponentP
   // On a phone each row becomes a box, so every value carries its own label.
   const cell = (label: string, value: React.ReactNode, style?: React.CSSProperties) => <td data-l={label} style={style}>{value}</td>;
   return (
-    <AdminPage on="Shops" title={`Users of ${shop.name}`} back={`/admin/shops/${shop.id}`}>
+    <AdminPage on="Shops" title={`Users of ${shop.name}`} back="/admin">
       <p>Owners see every branch. Staff see the calendar of their own branch. <strong>{shop.users.length} of {limit} logins used.</strong> <Link to={`/admin/shops/${shop.id}/plan`}>Change the plan</Link></p>
       {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
       <Notice result={actionData} />
       {shop.users.length === 0 ? <p><strong>No users yet.</strong> Add an owner first.</p> : (
-        <div className="scroll"><table className={phone ? "cards" : undefined} style={{ minWidth: 640 }}>
+        <Scroll label="Users"><table className={phone ? "cards" : undefined} style={{ minWidth: 640 }}>
           <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{shop.users.map((user) => (
             <tr key={user.id}>
@@ -82,7 +82,7 @@ export default function Users({ loaderData: shop, actionData }: Route.ComponentP
               </div></td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></Scroll>
       )}
       <Form method="post" className="box stack" style={{ maxWidth: 640 }} ref={form} onReset={() => setRole("staff")}>
         <h2>Add a user</h2>

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import type { action } from "../routes/settings";
 import { Toast } from "./settings-page";
 import { dayKey, offText, peso, shortDay } from "./format";
 import type { Promo } from "./settings";
-import { Modal } from "./ui";
+import { Looking, Modal, Scroll } from "./ui";
 
 type Kind = "percent" | "amount";
 /** The type of discount and its number. Changing the type starts the number empty again. */
@@ -23,6 +23,7 @@ function Discount({ name, lowest, start }: { name: string; lowest: number; start
 
 export function Promos({ promos, lowest, action: to }: { promos: Promo[]; lowest: number; action: string }) {
   const today = dayKey();
+  const looking = useContext(Looking);
   const make = useFetcher<typeof action>();
   const turn = useFetcher<typeof action>();
   const form = useRef<HTMLFormElement>(null);
@@ -40,14 +41,14 @@ export function Promos({ promos, lowest, action: to }: { promos: Promo[]; lowest
     <>
       {turn.data?.error && <p className="err" role="alert">{turn.data.error}</p>}
       {promos.length === 0 ? <p>No promo codes yet.</p> : (
-        <div className="scroll"><table style={{ minWidth: 720 }}>
-          <thead><tr><th>Code</th><th>Discount</th><th>Start date</th><th>End date</th><th>Status</th><th /></tr></thead>
+        <Scroll label="Promo codes"><table style={{ minWidth: 720 }}>
+          <thead><tr><th>Code</th><th>Discount</th><th>Start date</th><th>End date</th><th>Status</th>{!looking && <th><span className="sr">Edit</span></th>}</tr></thead>
           <tbody>{promos.map((promo) => (
             <tr key={promo.id}><th scope="row">{promo.code}</th><td>{offText(promo)}</td><td>{shortDay(promo.start_date)}</td><td>{shortDay(promo.end_date)}</td><td>{status(promo)}</td>
-              <td><button type="button" className="alt" aria-label={`Edit ${promo.code}`} onClick={() => setEditing(promo)}>Edit</button></td></tr>
-          ))}</tbody></table></div>
+              {!looking && <td><button type="button" className="alt" aria-label={`Edit ${promo.code}`} onClick={() => setEditing(promo)}>Edit</button></td>}</tr>
+          ))}</tbody></table></Scroll>
       )}
-      <make.Form method="post" action={to} className="box stack" style={{ maxWidth: 640 }} ref={form}>
+      {!looking && <make.Form method="post" action={to} className="box stack" style={{ maxWidth: 640 }} ref={form}>
         <h2>Make a promo code</h2>
         <label className="f" style={{ maxWidth: 300 }}>Code customers will type<input name="code" required maxLength={20} pattern="[A-Za-z0-9]{3,20}" title="3 to 20 letters and numbers, no spaces" autoComplete="off" autoCapitalize="characters" /></label>
         <Discount key={round} name="new-off" lowest={lowest} />
@@ -55,7 +56,7 @@ export function Promos({ promos, lowest, action: to }: { promos: Promo[]; lowest
         {make.data?.error && <p className="err" role="alert">{make.data.error}</p>}
         <div><button name="do" value="make" disabled={make.state !== "idle"}>Make code</button></div>
         <p className="muted">Customers can use the code when they book on these days. It lowers the price they pay online, not additional charges at the shop.</p>
-      </make.Form>
+      </make.Form>}
       {editing && <Edit promo={editing} lowest={lowest} to={to} close={() => setEditing(null)} done={(result) => { setEditing(null); setEdited(result); }} />}
       <Toast result={make.data} /><Toast result={turn.data} /><Toast result={edited} />
     </>

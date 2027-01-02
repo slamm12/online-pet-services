@@ -8,6 +8,7 @@ import { myShop } from "../server/branch";
 import { findCustomers, type Customer } from "../server/customers";
 import { must } from "../server/db";
 import { signedIn } from "../server/session";
+import { Scroll } from "../lib/ui";
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
@@ -31,7 +32,7 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
     <StaffPage on="Customers" title="Customers" side={<Download q={q} />}>
       <p>Everyone who booked with you.</p>
       <Form ref={form} onChange={onChange} role="search"><label className="f" style={{ maxWidth: 520 }}>Search by {contact ? "name, mobile number, email or pet" : "pet"}<input name="q" type="search" defaultValue={q} maxLength={100} /></label></Form>
-      <div className="scroll" aria-busy={loading}><table className={phone ? "cards" : undefined} style={{ minWidth: 900 }}>
+      <Scroll label="Customers" busy={loading}><table className={phone ? "cards" : undefined} style={{ minWidth: 900 }}>
         <thead><tr>{contact && <><th>Customer</th><th>Mobile number</th><th>Email</th></>}<th>Pets</th><th>Visits</th><th>Last visit</th>{can("dash") && <th>Total paid</th>}</tr></thead>
         <tbody>
           {rows.map((one, i) => (
@@ -40,7 +41,7 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
           ))}
           {rows.length === 0 && <tr><td colSpan={7}><strong>{q ? "No customers match." : "No customers yet."}</strong></td></tr>}
         </tbody>
-      </table></div>
+      </table></Scroll>
       <Pages page={page} total={total} to={to}>{total > 0 && `${showing(page, total)}. The list opens in Excel or Google Sheets.`}</Pages>
       {phone && <div><Download q={q} /></div>}
       {last && <p className="muted">Last download: {last.who}, {shortWhen(last.at)}.</p>}

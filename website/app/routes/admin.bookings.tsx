@@ -1,19 +1,20 @@
 import type { Route } from "./+types/admin.bookings";
 import { AdminPage } from "../lib/admin";
 import { BookingsList, type Found } from "../lib/bookings";
-import { allShops } from "../server/admin";
+import { oneShop } from "../server/admin";
 import { readFilter } from "../server/bookings";
 import { must } from "../server/db";
 import { signedIn } from "../server/session";
 
-/** The bookings of every shop. Only the list: a customer's phone number, email and photos stay with the shop. */
-export async function loader({ context, url }: Route.LoaderArgs) {
+/** A shop's bookings, to look at. A customer's mobile number, email, answers and photos stay with the shop: the database does not send them here. */
+export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
+  const shop = await oneShop(db, params.shop);
   const filter = readFilter(url);
-  const [found, shops] = await Promise.all([db.rpc("admin_visits", { p_filter: filter }), allShops(db)]);
-  return { ...(must(found) as Omit<Found, "page">), page: filter.page, shops: shops.map(({ id, name }) => ({ id, name })) };
+  return { ...(must(await db.rpc("admin_visits", { p_shop: shop.id, p_filter: filter })) as Omit<Found, "page">), page: filter.page, shop };
 }
 
 export default function AdminBookings({ loaderData }: Route.ComponentProps) {
-  return <BookingsList data={loaderData} places={loaderData.shops} place="Shop" open={false} frame={(children) => <AdminPage on="Bookings" title="Bookings">{children}</AdminPage>} />;
+  const { shop } = loaderData;
+  return <BookingsList data={loaderData} branches={shop.branches} open={false} frame={(children) => <AdminPage on="Shops" title={`Bookings of ${shop.name}`} back="/admin" viewing={shop} tab="Bookings">{children}</AdminPage>} />;
 }

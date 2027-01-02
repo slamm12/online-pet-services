@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Looking } from "./ui";
 
 /**
  * Text with bold, italic and lists. It is saved as plain text with small marks: **bold**, __italic__, and "- " before each
@@ -79,7 +80,9 @@ function fromBox(box: Element) {
 const LIST = <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" fill="currentColor"><circle cx="2" cy="2" r="2" /><circle cx="2" cy="8" r="2" /><circle cx="2" cy="14" r="2" /><path d="M7 1h13v2H7zM7 7h13v2H7zM7 13h13v2H7z" /></svg>;
 const TOOLS: [string, string, ReactNode][] = [["bold", "Bold", <b key="b">B</b>], ["italic", "Italic", <i key="i">I</i>], ["insertUnorderedList", "Bulleted list", LIST]];
 
-export function RichArea({ label, value, change, maxLength }: { label: string; value: string; change: (value: string) => void; maxLength: number }) {
+type Area = { label: string; value: string; change: (value: string) => void; maxLength: number };
+export const RichArea = (props: Area) => (useContext(Looking) ? <div className="rich"><strong className="small">{props.label}</strong><div className="edit"><RichText text={props.value || "Nothing yet."} /></div></div> : <Box {...props} />);
+function Box({ label, value, change, maxLength }: Area) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [first] = useState(() => toHtml(value));
@@ -107,7 +110,7 @@ export function RichArea({ label, value, change, maxLength }: { label: string; v
   const use = (tool: string) => { if (!box.current!.contains(getSelection()?.anchorNode ?? null)) box.current!.focus(); document.execCommand("styleWithCSS", false, "false"); document.execCommand(tool); read(); setOn(TOOLS.map(([one]) => one).filter((one) => document.queryCommandState(one))); };
   return (
     <div className="rich"><strong id={id} className="small">{label}</strong>
-      <div className="tools" role="toolbar" aria-label={`Text formatting, ${label}`}>{TOOLS.map(([tool, words, face]) => <button key={tool} type="button" className="alt" aria-label={words} title={words} aria-pressed={on.includes(tool)} onMouseDown={(event) => event.preventDefault()} onClick={() => use(tool)}>{face}</button>)}</div>
+      <div className="tools" role="group" aria-label={`Text formatting, ${label}`}>{TOOLS.map(([tool, words, face]) => <button key={tool} type="button" className="alt" aria-label={words} title={words} aria-pressed={on.includes(tool)} onMouseDown={(event) => event.preventDefault()} onClick={() => use(tool)}>{face}</button>)}</div>
       <div ref={box} className="edit rt" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-labelledby={id} spellCheck onInput={read} onDrop={(event) => event.preventDefault()}
         onPaste={(event) => { event.preventDefault(); document.execCommand("insertText", false, event.clipboardData.getData("text/plain").slice(0, Math.max(0, maxLength - written.current.length))); }} dangerouslySetInnerHTML={{ __html: first }} /></div>
   );

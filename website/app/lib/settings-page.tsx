@@ -6,10 +6,10 @@ import { stillNeeded, TABS, WHOLE_SHOP, type Page, type Saved, type Settings, ty
 import { Branch, Business, Rules, Services, type Edit } from "./settings-forms";
 import { Promos } from "./settings-promos";
 import { BookingForm } from "./settings-questions";
-import { Modal, NEXT } from "./ui";
+import { Looking, Modal, NEXT } from "./ui";
 
 type Data = Awaited<ReturnType<typeof mySettings>> & { tab: Page | null; pictures: string };
-/** The settings pages, for the owner and for an administrator. "frame" puts the right bar around them. */
+/** The settings pages. The owner changes them. An administrator sees the same pages, but can only look. "frame" puts the right bar around them. */
 export function SettingsView({ data, base, admin, frame }: { data: Data; base: string; admin?: boolean; frame: (page: { title: string; back?: string; side?: ReactNode }, children: ReactNode) => ReactNode }) {
   const { branch, branches, settings, slug } = data;
   const phone = usePhone();
@@ -17,7 +17,6 @@ export function SettingsView({ data, base, admin, frame }: { data: Data; base: s
   const tab = data.tab ?? (phone ? null : "business");
   const needed = stillNeeded(settings.branch, settings.services.services);
   const at = (tab: Page) => `${base}/${branch}/${tab}`;
-  const tabs = admin ? TABS.filter(([one]) => one !== "promos") : TABS;
   const wholeShop = tab !== null && WHOLE_SHOP.includes(tab);
   const view = <Link className="btn alt" to={`/book?shop=${slug}`}>See booking page</Link>;
   const choose = branches.length > 1 && !wholeShop && <select id="sbranch" aria-label="Branch" value={branch} style={{ width: phone ? undefined : "auto" }} onChange={(event) => go(`${base}/${event.target.value}${data.tab ? `/${data.tab}` : ""}`)}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select>;
@@ -29,7 +28,7 @@ export function SettingsView({ data, base, admin, frame }: { data: Data; base: s
       <>
         {choose && <label className="f">Branch{choose}</label>}
         {missing}
-        <nav className="list" aria-label="Settings">{tabs.map(([one, title, what]) => <Link key={one} className="li" to={at(one)}><span><strong>{title}</strong>{needed.some(([, where]) => where === one) && <> <small className="err">Not finished</small></>}<br /><small>{what}</small></span>{NEXT}</Link>)}</nav>
+        <nav className="list" aria-label="Settings">{TABS.map(([one, title, what]) => <Link key={one} className="li" to={at(one)}><span><strong>{title}</strong>{needed.some(([, where]) => where === one) && <> <small className="err">Not finished</small></>}<br /><small>{what}</small></span>{NEXT}</Link>)}</nav>
         <div className="foot">{view}</div>
       </>
     ));
@@ -37,22 +36,25 @@ export function SettingsView({ data, base, admin, frame }: { data: Data; base: s
   return frame({ title: phone ? TABS.find(([one]) => one === tab)![1] : `Settings for ${name}`, back: `${base}/${branch}`, side: <>{choose && <><label htmlFor="sbranch">Branch</label>{choose}</>}{view}</> }, (
     <>
       {phone ? choose && <label className="f">Branch{choose}</label> : (
-        <>{missing}<nav className="tabs" aria-label="Settings pages">{tabs.map(([one, title]) => <Link key={one} to={at(one)} aria-current={one === tab ? "page" : undefined}>{title}</Link>)}</nav></>
+        <>{missing}<nav className="tabs" aria-label="Settings pages">{TABS.map(([one, title]) => <Link key={one} to={at(one)} aria-current={one === tab ? "page" : undefined}>{title}</Link>)}</nav></>
       )}
-      {tab === "promos" ? <Promos action={at(tab)} promos={data.promos} lowest={Math.min(...[settings.services, ...branches].flatMap((one) => one.services).filter((one) => !one.hidden && one.price_small > 0).map((one) => one.price_small).concat(1e9)) % 1e9} />
+      <Look on={!!admin}>{tab === "promos" ? <Promos action={at(tab)} promos={data.promos} lowest={Math.min(...[settings.services, ...branches].flatMap((one) => one.services).filter((one) => !one.hidden && one.price_small > 0).map((one) => one.price_small).concat(1e9)) % 1e9} />
         : tab === "form" ? <BookingForm key={key} action={at(tab)} start={settings.form} biteNeeded={!settings.rules.allow_biters} />
-        : <Editor key={key} tab={tab} ready={admin ? null : `/ready/${branch}`} action={at(tab)} start={settings[tab]}>{(edit) => (
+        : <Editor key={key} tab={tab} ready={`/ready/${branch}`} action={at(tab)} start={settings[tab]}>{(edit) => (
           tab === "business" ? <Business {...(edit as Edit<Settings["business"]>)} pictures={data.pictures} />
             : tab === "branch" ? <Branch {...(edit as Edit<Settings["branch"]>)} pictures={data.pictures} slug={slug} calendar={admin ? null : `/calendar/${branch}/block`} />
               : tab === "services" ? <Services {...(edit as Edit<Settings["services"]>)} others={branches.filter((one) => one.services.length > 0)} />
                 : <Rules {...(edit as Edit<Settings["rules"]>)} />
-        )}</Editor>}
+        )}</Editor>}</Look>
     </>
   ));
 }
 
+/** Around pages that someone may only look at: nothing can be typed or ticked, and the buttons are left out. */
+const Look = ({ on, children }: { on: boolean; children: ReactNode }) => <Looking value={on}>{on ? <fieldset className="look" disabled>{children}</fieldset> : children}</Looking>;
+
 /** One settings page. It keeps what is typed until Save, and asks before leaving without saving. */
-function Editor<T extends object>({ action: to, ready, start, children }: { tab: Tab; ready: string | null; action: string; start: T; children: (edit: Edit<T>) => ReactNode }) {
+function Editor<T extends object>({ action: to, ready, start, children }: { tab: Tab; ready: string; action: string; start: T; children: (edit: Edit<T>) => ReactNode }) {
   const [data, setData] = useState(start);
   const [savedAs, setSavedAs] = useState(() => JSON.stringify(start));
   const fetcher = useFetcher<Saved>();
@@ -70,12 +72,12 @@ function Editor<T extends object>({ action: to, ready, start, children }: { tab:
   }, [fetcher.state, result, sent, now, fresh, start]);
   const go = useNavigate();
   const finished = result?.ready && fetcher.state === "idle" && !changed;
-  useEffect(() => { if (finished && ready) go(ready); }, [finished, go, ready]);
+  useEffect(() => { if (finished) go(ready); }, [finished, go, ready]);
   return (
     <fetcher.Form method="post" action={to} className="stack" onSubmit={() => setSent(now)}>
       <input type="hidden" name="data" value={now} />
       {children({ data, set: (part) => setData((before) => ({ ...before, ...part })), action: to })}
-      <p className="muted">* Needed before you can take bookings. We filled in the usual answers, so change only what is different.</p>
+      <p className="muted owner">* Needed before you can take bookings. We filled in the usual answers, so change only what is different.</p>
       {result?.error && <p className="err" role="alert">{result.error}</p>}
       <div><button disabled={fetcher.state !== "idle"}>Save</button></div>
       <Toast result={result} />

@@ -34,8 +34,8 @@ export default function Welcome({ loaderData, actionData }: Route.ComponentProps
   const busy = useNavigation().state !== "idle";
   return (
     <>
-      <SiteTop />
-      <main className="stack phone">
+      <SiteTop title={email ? "Set your password" : "This invite no longer works"} />
+      <main id="page" className="stack phone">
         {!email ? (
           <><h1>This invite no longer works</h1><p>An invite works once, for 7 days. Ask the owner to send it again.</p><div><Link className="btn" to="/login">I already have a password</Link></div></>
         ) : (

@@ -57,9 +57,9 @@ export default [
     route("shops/:shop/contact", "routes/admin.contact.tsx"),
     route("shops/:shop/plan", "routes/admin.plan.tsx"),
     route("shops/:shop/users", "routes/admin.users.tsx"),
+    route("shops/:shop/bookings", "routes/admin.bookings.tsx"),
+    route("shops/:shop/settings/:branch/:tab?", "routes/admin.settings.tsx"),
     route("messages/:id?", "routes/admin.messages.tsx"),
-    route("bookings", "routes/admin.bookings.tsx"),
-    route("settings/:branch/:tab?", "routes/admin.settings.tsx"),
     route("default-plan", "routes/admin.default-plan.tsx"),
   ]),
 

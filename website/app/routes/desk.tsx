@@ -11,8 +11,7 @@ const visitsOf = (db: SessionDb, branch: string) => db.from("visits").select("id
 
 export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
-  await myShop(db, "checkin");
-  const branch = await myBranch(db, params.branch);
+  const [branch] = await Promise.all([myBranch(db, params.branch), myShop(db, "checkin")]);
   const today = dayKey();
   const find = url.searchParams.get("find")?.trim().toUpperCase().slice(0, 20) || null;
   const [list, hits] = await Promise.all([

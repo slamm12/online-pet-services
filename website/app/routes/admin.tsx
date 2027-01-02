@@ -1,11 +1,13 @@
 import { Outlet } from "react-router";
 import type { Route } from "./+types/admin";
 import { readInbox, requireAdmin } from "../server/admin";
+import { keepBar } from "../lib/keep";
 import { must } from "../server/db";
 import { requireLogin, signedIn } from "../server/session";
 
+/** See lib/keep.ts. */
+export const shouldRevalidate = keepBar();
 export const middleware: Route.MiddlewareFunction[] = [requireLogin, requireAdmin];
-export const meta: Route.MetaFunction = () => [{ title: "System administrator" }];
 
 /** An administrator can also own a shop, with the same login. */
 export async function loader({ context }: Route.LoaderArgs) {

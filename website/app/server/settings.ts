@@ -18,17 +18,14 @@ const COLUMNS = `id, name, slug, address, map_url, phone, facebook, notice_email
 
 /**
  * Everything on the settings pages. Only the shop's owner gets it, and staff see "We can't find that page".
- * "admin" is for a page that already checked for an administrator, with a connection that has full access.
+ * "shopId" is for an administrator, who may look at any shop: the page checks that and brings a connection with full access.
  */
-export async function mySettings(db: SessionDb, branchId: string, admin = false) {
+export async function mySettings(db: SessionDb, branchId: string, shopId?: string) {
   const missing = () => data(null, { status: 404 });
-  if (!isId(branchId)) throw missing();
-  const found = db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`);
-  // An administrator may open every shop, so that page asks for this one only.
-  const place = admin ? must(await db.from("branches").select("shop_id").eq("id", branchId).limit(1))[0] : null;
-  if (admin && !place) throw missing();
-  const shop = must(await (place ? found.eq("id", place.shop_id) : found.eq("members.role", "owner")))
-    .find((one) => (admin || one.members.length > 0) && one.branches.some((branch) => branch.id === branchId));
+  if (!isId(branchId) || (shopId !== undefined && !isId(shopId))) throw missing();
+  const shops = db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`);
+  const shop = must(await (shopId ? shops.eq("id", shopId) : shops.eq("members.role", "owner")))
+    .find((one) => (shopId || one.members.length > 0) && one.branches.some((branch) => branch.id === branchId));
   const branch = shop?.branches.find((one) => one.id === branchId);
   if (!shop || !branch) throw missing();
   const byPlace = (a: { position: number }, b: { position: number }) => a.position - b.position;

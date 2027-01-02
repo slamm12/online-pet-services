@@ -6,6 +6,7 @@ import { StaffPage, useCan } from "../lib/staff";
 import { matchesFor, myShop, withContacts } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { signedIn } from "../server/session";
+import { Scroll } from "../lib/ui";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
@@ -46,9 +47,9 @@ export default function SamePet({ loaderData, actionData }: Route.ComponentProps
           ["Breed", sure(visit.pet_breed), sure(pet.breed), pet.same_breed, unsure(visit.pet_breed, pet.breed)], ["Gender", sure(visit.pet_gender), sure(pet.gender), pet.same_gender, unsure(visit.pet_gender, pet.gender)],
         ];
         return (
-          <section key={pet.id} className="box stack"><div className="scroll"><table style={{ minWidth: phone ? 0 : 560 }}>
-            <thead><tr><th /><th>This booking</th><th>{pet.last ? `${pet.came ? "Visit" : "Booking"} on ${shortDay(dayKey(pet.last))}` : "Before"}</th><th>Same?</th></tr></thead>
-            <tbody>{rows.map(([name, now, before, same, maybe]) => <tr key={name}><th scope="row">{name}</th><td style={{ overflowWrap: "anywhere" }}>{now}</td><td style={{ overflowWrap: "anywhere" }}>{before}</td><td>{same ? "Yes" : <strong>{maybe ? "Not sure" : "No"}</strong>}</td></tr>)}</tbody></table></div>
+          <section key={pet.id} className="box stack"><Scroll label="Compare the two pets"><table style={{ minWidth: phone ? 0 : 560 }}>
+            <thead><tr><th><span className="sr">Detail</span></th><th>This booking</th><th>{pet.last ? `${pet.came ? "Visit" : "Booking"} on ${shortDay(dayKey(pet.last))}` : "Before"}</th><th>Same?</th></tr></thead>
+            <tbody>{rows.map(([name, now, before, same, maybe]) => <tr key={name}><th scope="row">{name}</th><td style={{ overflowWrap: "anywhere" }}>{now}</td><td style={{ overflowWrap: "anywhere" }}>{before}</td><td>{same ? "Yes" : <strong>{maybe ? "Not sure" : "No"}</strong>}</td></tr>)}</tbody></table></Scroll>
             <Form method="post"><button name="pet" value={pet.id} disabled={busy}>Yes, same pet</button></Form></section>
         );
       })}

@@ -31,8 +31,8 @@ export async function action({ request }: Route.ActionArgs) {
 export default function NewPassword({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <>
-      <SiteTop />
-      <main className="stack phone">
+      <SiteTop title="Choose a new password" />
+      <main id="page" className="stack phone">
         {!loaderData.key || actionData?.expired ? (
           <><h1>This link no longer works</h1><p>It works once, for 1 hour. We can send you a new one.</p><div><Link className="btn" to="/forgot-password">Send a new link</Link></div></>
         ) : (

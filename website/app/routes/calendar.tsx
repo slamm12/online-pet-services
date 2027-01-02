@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Form, Link, Outlet, redirect, useFetcher } from "react-router";
 import type { Route } from "./+types/calendar";
 import { blockOn, blocksOn, freeOn, isAllDay, type Block } from "../lib/calendar";
-import { addDays, atManila, clock, clockFull, dayKey, dayNumber, dayText, hoursOn, isDay, lengthText, minuteOf, mondayOf, plural, serviceText, STATUS, timeText, weekday, weekName, whenText, type Hours } from "../lib/format";
+import { addDays, atManila, clock, clockFull, dayKey, dayNumber, dayText, hoursOn, isDay, lengthText, minuteOf, mondayOf, plural, serviceText, STATUS, timeText, weekday, weekName, whenText, type Hours, monthOf } from "../lib/format";
 import { usePhone } from "../lib/screen";
 import { StaffPage, Stats, useCan } from "../lib/staff";
-import { BACK, Modal, NEXT } from "../lib/ui";
+import { BACK, Modal, NEXT, Scroll } from "../lib/ui";
 import { VisitActions, VisitInfo } from "../lib/visit";
 import { countVisits, myBranch, visitsBetween, weekRange } from "../server/branch";
 import { isId, must, text } from "../server/db";
@@ -103,20 +103,21 @@ function WeekCalendar({ id, week, today, counts, visits, asks, shop, notFound, o
         </div>
       </div>
       <p className="muted">Press a booking to open it{manage && ", or an empty hour to add a booking or block it. Press a blocked time to remove it"}.</p>
-      <div className="scroll">
+      <Scroll label="Calendar">
         <div className="cal">
           <div className="h" style={{ borderLeft: 0 }} />
           {days.map((day) => <div key={day} className={`h ${day === today ? "now" : ""}`}>{weekday(day)} {dayNumber(day)}</div>)}
           <div>{Array.from({ length: to - from }, (_, i) => <div key={i} className="hr">{clock((from + i) * 60)}</div>)}</div>
           {days.map((day) => {
             const hours = hoursOn(shop.hours, shop.special, day);
+            const blocks = hours ? blocksOn(shop.blocks, hours, day) : [];
             return (
               <div key={day} className={`col ${hours ? "" : "off"}`}>
                 {!hours && <span className="shut">Closed</span>}
-                {Array.from({ length: to - from }, (_, i) => (from + i) * 60).map((minute) => !hours || minute < hours[0] || minute >= hours[1]
+                {Array.from({ length: to - from }, (_, i) => (from + i) * 60).map((minute) => !hours || minute < hours[0] || minute >= hours[1] || blocks.some((one) => one.start <= minute && one.end >= minute + 60)
                   ? <span key={minute} className="cell off" />
                   : <button key={minute} type="button" className="cell" aria-label={`${dayText(atManila(day))}, ${clock(minute)}, add a booking or block this time`} onClick={() => open({ day, minute })} />)}
-                {placed(onDay(visits, day), onDay(asks, day), hours ? blocksOn(shop.blocks, hours, day) : []).map((one) => {
+                {placed(onDay(visits, day), onDay(asks, day), blocks).map((one) => {
                   const side = { left: `calc(${(100 * one.lane) / one.lanes}% + 2px)`, width: `calc(${100 / one.lanes}% - 4px)` };
                   const box = { top: top(one.start) + 1, height: Math.max(20, (one.length * HOUR) / 60 - 3), ...side };
                   if (one.block) return <button key={one.block.id} type="button" className="ev block" style={box} onClick={() => open({ block: one.block! })}><strong>Blocked</strong>{one.block.reason}</button>;
@@ -133,7 +134,7 @@ function WeekCalendar({ id, week, today, counts, visits, asks, shop, notFound, o
             );
           })}
         </div>
-      </div>
+      </Scroll>
     </>
   );
 }
@@ -207,8 +208,8 @@ function DayCalendar({ id, week, day: asked, today, now, visits, asks, shop, ope
 function DayButton({ to, day, on, closed, count }: { to: string; day: string; on: boolean; closed: boolean; count: number }) {
   return (
     <Form replace preventScrollReset style={{ display: "contents" }}><input type="hidden" name="day" value={to.slice(5)} />
-      <button className={closed ? "shutd" : ""} aria-pressed={on} aria-label={`${dayText(atManila(day))}, ${closed && !count ? "closed" : plural(count, "booking")}`}>
-        {weekday(day)}<br /><strong>{dayNumber(day)}</strong><br /><small>{closed && !count ? "Closed" : count}</small></button></Form>
+      <button className={closed ? "shutd" : ""} aria-pressed={on}>
+        {weekday(day)}<br /><span className="sr">{monthOf(day)} </span><strong>{dayNumber(day)}</strong><br /><small>{closed && !count ? "Closed" : <>{count}<span className="sr"> {count === 1 ? "booking" : "bookings"}</span></>}</small></button></Form>
   );
 }
 

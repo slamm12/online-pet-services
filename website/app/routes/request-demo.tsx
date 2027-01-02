@@ -16,11 +16,11 @@ export async function action({ request }: Route.ActionArgs) {
 export default function RequestDemo({ actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== "idle";
   if (actionData && !actionData.error)
-    return <><SiteTop /><main className="stack phone"><h1>Thank you</h1><p>We got your request. We will email you to set a time.</p><div><Link className="btn" to="/">Back to home page</Link></div></main></>;
+    return <><SiteTop title="Thank you" /><main id="page" className="stack phone"><h1>Thank you</h1><p>We got your request. We will email you to set a time.</p><div><Link className="btn" to="/">Back to home page</Link></div></main></>;
   return (
     <>
-      <SiteTop />
-      <main className="stack" style={{ maxWidth: 760 }}>
+      <SiteTop title="Ask for a demo" />
+      <main id="page" className="stack" style={{ maxWidth: 760 }}>
         <h1>Request a demo</h1>
         <p>Tell us how to reach you, and we will show you how it works.</p>
         <Form method="post" className="stack">

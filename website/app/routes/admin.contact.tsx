@@ -21,13 +21,13 @@ export async function action({ context, params, request }: Route.ActionArgs) {
   if (!isDay(since) || since > dayKey()) return { error: "Please check the date in Client since." };
   const { error } = await db.rpc("admin_save_client", { p_shop: shop.id, p_client: {
     ...Object.fromEntries(Object.entries(FIELDS).map(([name, length]) => [name, text(form, name).slice(0, length)])),
-    email, client_since: since, best_way: WAYS.includes(way) ? way : WAYS[0],
+    email, client_since: since, best_way: WAYS.includes(way) ? way : WAYS[0], about: text(form, "about").slice(0, 2000),
   } });
-  return error ? { error: explainAdmin(error) } : redirect(`/admin/shops/${shop.id}`);
+  return error ? { error: explainAdmin(error) } : redirect("/admin");
 }
 
-export default function Contact({ loaderData: { id, name, client }, actionData }: Route.ComponentProps) {
-  const back = `/admin/shops/${id}`;
+export default function Contact({ loaderData: { name, client }, actionData }: Route.ComponentProps) {
+  const back = "/admin";
   const field = (key: keyof typeof FIELDS, label: string, more: React.ComponentProps<"input"> = {}) => <label className="f">{label}<input name={key} maxLength={FIELDS[key]} defaultValue={client[key]} {...more} /></label>;
   return (
     <AdminPage on="Shops" title={`Contact details for ${name}`} back={back}>
@@ -42,6 +42,7 @@ export default function Contact({ loaderData: { id, name, client }, actionData }
           <div className="stack">
             {field("second_name", "Second contact (optional)")}{field("second_mobile", "Second contact’s mobile number (optional)", { type: "tel" })}{field("facebook", "Facebook page (optional)")}
             <label className="f">Client since<input name="client_since" type="date" required max={dayKey()} defaultValue={client.client_since} /></label>
+            <label className="f">Description (only you can see this)<textarea name="about" rows={4} maxLength={2000} defaultValue={client.about} /></label>
             <p>Changing the email here does not change how the owner logs in.</p>
           </div>
         </div>

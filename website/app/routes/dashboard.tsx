@@ -6,6 +6,7 @@ import { StaffPage } from "../lib/staff";
 import { myShop } from "../server/branch";
 import { must } from "../server/db";
 import { signedIn } from "../server/session";
+import { Scroll } from "../lib/ui";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
@@ -35,11 +36,11 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           <Link key={visit.id} className="li" to={`/visit/${visit.id}`}><time>{clockFull(minuteOf(visit.starts_at))}</time><span><strong>{visit.pet_name}</strong><br /><small>{many && !picked && `${branch(visit.branch_id)}, `}{serviceText(visit)}{visit.visits_before > 0 && `, came ${plural(visit.visits_before, "time")}`}</small></span><small>{STATUS[visit.status]}{visit.income > 0 && <><br />{peso(visit.income)}</>}</small></Link>
         ))}</div>
       ) : (
-        <div className="scroll"><table style={{ minWidth: 760 }}>
+        <Scroll label="Branches"><table style={{ minWidth: 760 }}>
           <thead><tr><th>Time</th><th>Pet</th>{many && <th>Branch</th>}<th>Service</th><th>Visits</th><th>Paid</th><th>Status</th></tr></thead>
           <tbody>{list.map((visit) => (
             <tr key={visit.id}><th scope="row">{clockFull(minuteOf(visit.starts_at))}</th><td><Link className="link" to={`/visit/${visit.id}`}>{visit.pet_name}</Link></td>{many && <td>{branch(visit.branch_id)}</td>}<td>{serviceText(visit)}</td><td>{visit.visits_before ? `Came ${plural(visit.visits_before, "time")}` : "First visit"}</td><td>{visit.income ? peso(visit.income) : "Not yet"}</td><td>{STATUS[visit.status]}</td></tr>
-          ))}</tbody></table></div>
+          ))}</tbody></table></Scroll>
       )}
       <p className="muted">Income is the money customers paid online and at the shop for today's visits.</p>
     </StaffPage>

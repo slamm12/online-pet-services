@@ -108,6 +108,8 @@ export function sizeText(size: string, branch: { kg_small: number; kg_big: numbe
   if (size === "xl") return branch.kg_max ? `${branch.kg_big} to ${branch.kg_max} kg` : `Over ${branch.kg_big} kg`;
   return "Not sure";
 }
+/** "January", for day buttons that show only "Mon 4". */
+export const monthOf = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
 /** Visits that take a place on the calendar. */
 export const LIVE = ["booked", "started", "ready", "declined", "done", "no_show"];
 export const STATUS: Record<string, string> = { held: "Booking now", booked: "Booked", started: "Being groomed", ready: "Ready to pick up", declined: "Said no to the additional charge", done: "Done", ended: "Not groomed", no_show: "No-show", cancelled: "Cancelled", late: "Paid late, needs a new time" };

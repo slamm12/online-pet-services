@@ -10,11 +10,18 @@ import { signedIn, type SessionDb } from "./session";
  * Only administrators get past here. Everyone else sees "We can't find that page".
  * The database checks again in every administrator function, so this is not the only lock.
  */
-export const requireAdmin: MiddlewareFunction<Response> = async ({ context }, next) => {
-  const { data: admin, error } = await context.get(signedIn).db.rpc("is_admin");
-  if (error) throw new Error(error.message);
-  if (admin !== true) throw data(null, { status: 404 });
-  return next();
+export const requireAdmin: MiddlewareFunction<Response> = async ({ request, context }, next) => {
+  const check = Promise.resolve(context.get(signedIn).db.rpc("is_admin"));
+  const pass = async () => {
+    const { data: admin, error } = await check;
+    if (error) throw new Error(error.message);
+    if (admin !== true) throw data(null, { status: 404 });
+  };
+  // A page is read while the check runs, and sent only after it passes. A change waits for the check.
+  if (request.method !== "GET") await pass();
+  const response = await next();
+  await pass();
+  return response;
 };
 
 export const allShops = async (db: SessionDb) => must(await db.rpc("admin_shops")) as unknown as AdminShop[];
