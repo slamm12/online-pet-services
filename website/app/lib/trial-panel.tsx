@@ -3,12 +3,12 @@ import type { Page } from "./settings";
 import type { ToTrial, TrialData } from "./trial";
 import { CloseIcon, Modal } from "./ui";
 
-/** Where a page of Settings tells what is typed in it, for the preview beside it. */
-const Report = createContext<(draft: { tab: Page; data: unknown }) => void>(() => {});
+/** Where a page of Settings tells what is typed in it, and if that is not saved yet. */
+const Report = createContext<(draft: { tab: Page; data: unknown; changed: boolean }) => void>(() => {});
 export const Draft = Report.Provider;
-export function useDraft(tab: Page, data: unknown) {
+export function useDraft(tab: Page, data: unknown, changed: boolean) {
   const report = useContext(Report);
-  useEffect(() => report({ tab, data }), [report, tab, data]);
+  useEffect(() => report({ tab, data, changed }), [report, tab, data, changed]);
 }
 
 /** The shop's booking page with the settings as they are typed, before saving. A whole booking can be tried in it. Nothing in it is saved: see trial.tsx. */
@@ -50,7 +50,7 @@ function Screen({ data, side, hidden }: { data: TrialData; side: React.ReactNode
   useEffect(() => {
     if (!ready || hidden) return;
     // Another page of Settings shows another part of the booking page at once. Typing waits for a short pause.
-    if (last.current !== tab) { last.current = tab; return latest.current("show"); }
+    if (last.current !== tab) { last.current = tab; const soon = setTimeout(() => latest.current("show"), 30); return () => clearTimeout(soon); }
     const timer = setTimeout(() => latest.current("data"), 150);
     return () => clearTimeout(timer);
   }, [ready, hidden, words, tab]);

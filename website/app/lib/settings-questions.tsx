@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFetcher } from "react-router";
 import type { action } from "../routes/settings";
-import { Leaving, Toast } from "./settings-page";
+import { Toast } from "./settings-page";
 import { Area, Field, Pick } from "./settings-forms";
 import { clean, IDEAS, problem, TICK, YES_NO, type BookingForm as Data, type Question } from "./settings";
 import { HELP_LENGTH } from "./labels";
@@ -46,7 +46,8 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
   // While a question is being changed, the preview shows it too.
   const [trying, setTrying] = useState<Question | null>(null);
   const withIt = useMemo(() => (!editing || !trying ? data : { ...data, questions: data.questions.some((one) => one.id === trying.id) ? data.questions.map((one) => (one.id === trying.id ? trying : one)) : [...data.questions, trying] }), [data, editing, trying]);
-  useDraft("form", withIt);
+  const changed = !busy && JSON.stringify(data) !== JSON.stringify(savedAs);
+  useDraft("form", withIt, changed);
   const save = (next: Data) => { setSent(next); fetcher.submit({ data: JSON.stringify(next) }, { method: "post", action: to }); };
   const { questions } = data;
   const change = (id: string, part: Partial<Question>) => setData({ ...data, questions: questions.map((one) => (one.id === id ? { ...one, ...part } : one)) });
@@ -104,7 +105,6 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
       {result?.error && <p className="err" role="alert">{result.error}</p>}
       <div><button disabled={busy}>Save</button></div>
       <Toast result={result} />
-      <Leaving changed={!busy && JSON.stringify(data) !== JSON.stringify(savedAs)} />
       <Modal open={look !== null} onClose={close}>
         {look === "terms" ? <div className="stack"><h2>Terms and conditions</h2><p className="pre">{data.terms}</p><div><button type="button" onClick={close}>Close</button></div></div>
           : look && <div className="stack"><h2>Delete this question?</h2><p>{look.question}</p><p>Answers in earlier bookings stay. To only hide it, uncheck Show.</p>

@@ -219,16 +219,30 @@ function placeOf(tab: Page): [string, string?] {
   return [home, tab === "branch" ? ".where" : undefined];
 }
 
+/** Moves only the preview. scrollIntoView would also move Settings around it. */
+function toPlace(place?: string) {
+  const part = place && document.querySelector(place);
+  scrollTo(0, part ? part.getBoundingClientRect().top + scrollY - 100 : 0);
+}
+
 export function startTrial(box: HTMLElement) {
   neverKeep();
   // The preview follows the page beside it, so it must not take the keyboard away from there.
   const focus = HTMLElement.prototype.focus;
   HTMLElement.prototype.focus = function (options) { if (document.hasFocus()) focus.call(this, options); };
+  // For the same reason, showing a part of the preview must not move the page beside it.
+  const into = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function () {
+    const { top, bottom } = this.getBoundingClientRect();
+    (this.closest(".pop.w") ?? window).scrollBy({ top: bottom > innerHeight ? bottom - innerHeight + 16 : Math.min(0, top - 100), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  };
   const root = createRoot(box);
   let router: ReturnType<typeof createMemoryRouter> | undefined;
   const show = async (to: string, place?: string) => {
+    // Fades to the next part, so that the page does not jump while it changes.
+    box.style.cssText = "opacity:0";
     await router!.navigate(to);
-    setTimeout(() => (place ? document.querySelector(place)?.scrollIntoView() : scrollTo(0, 0)), 60);
+    setTimeout(() => { toPlace(place); box.style.cssText = "transition:opacity .18s"; }, 60);
   };
   const hear = (event: MessageEvent<ToTrial>) => {
     if (event.origin !== location.origin || event.source !== parent || !event.data?.trial) return;
@@ -245,12 +259,12 @@ export function startTrial(box: HTMLElement) {
         ],
       }], { initialEntries: [start] });
       root.render(<RouterProvider router={router} />);
-      setTimeout(() => place && document.querySelector(place)?.scrollIntoView(), 300);
+      setTimeout(() => toPlace(place), 300);
     } else if (event.data.trial === "show") void show(...placeOf(now.tab));
     else if (event.data.trial === "restart") { made = null; void show(`/book?shop=${now.slug}`); }
     else void router.revalidate();
   };
   addEventListener("message", hear);
   parent.postMessage({ trial: "ready" }, location.origin);
-  return () => { removeEventListener("message", hear); HTMLElement.prototype.focus = focus; root.unmount(); router?.dispose(); };
+  return () => { removeEventListener("message", hear); HTMLElement.prototype.focus = focus; Element.prototype.scrollIntoView = into; root.unmount(); router?.dispose(); };
 }

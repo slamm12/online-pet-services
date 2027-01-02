@@ -60,7 +60,7 @@ export default function App() {
   useEffect(() => {
     if (last.current === pathname) return;
     last.current = pathname;
-    if (document.querySelector("dialog[open]") || document.activeElement?.matches("input, select, textarea")) return;
+    if (document.querySelector("dialog[open]") || document.activeElement?.matches("input, select, textarea, .tabs a")) return;
     toPage();
   }, [pathname]);
   return <><Busy /><Outlet /></>;

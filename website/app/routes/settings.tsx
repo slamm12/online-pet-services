@@ -1,8 +1,9 @@
 import { waitUntil } from "cloudflare:workers";
 import type { Route } from "./+types/settings";
 import { dayKey, isDay, longDay, plural } from "../lib/format";
+import { keepSettings } from "../lib/keep";
 import { ownLabels } from "../lib/labels";
-import { clean, isTab, problem, stillNeeded, type Page, type Promo, type Saved, type Settings, type Tab } from "../lib/settings";
+import { clean, isTab, problem, stillNeeded, type Promo, type Saved, type Settings, type Tab } from "../lib/settings";
 import { SettingsView } from "../lib/settings-page";
 import { StaffPage } from "../lib/staff";
 import { explain, SLOW_DOWN, text, tooMany } from "../server/db";
@@ -12,8 +13,9 @@ import { addPicture, deletePictures, mySettings, pictureUrl, setLunch } from "..
 export async function loader({ context, params }: Route.LoaderArgs) {
   if (params.tab && !isTab(params.tab)) throw new Response("Not found", { status: 404 });
   const found = await mySettings(context.get(signedIn).db, params.branch);
-  return { ...found, tab: (params.tab ?? null) as Page | null, pictures: pictureUrl("") };
+  return { ...found, pictures: pictureUrl("") };
 }
+export const shouldRevalidate = keepSettings;
 
 export async function action({ context, params, request }: Route.ActionArgs): Promise<Saved> {
   const { db } = context.get(signedIn);
