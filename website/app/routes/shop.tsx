@@ -6,38 +6,43 @@ import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, w
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
 import { TimeGuide, Times } from "../lib/pick-time";
+import { AdminTop } from "../lib/admin";
 import { Theme } from "../lib/theme";
 import { Facebook, TimeLeft, PageTitle, ViewingAsAdmin } from "../lib/ui";
 import { must, serverDb } from "../server/db";
+import { readInbox } from "../server/admin";
 import { administratorsOnlyLook, looking } from "../server/session";
 import { findBranch, shopHome, type Home } from "../server/shop";
 
 export const middleware: Route.MiddlewareFunction[] = [administratorsOnlyLook];
 
 export async function loader({ url, params, request, context }: Route.LoaderArgs) {
-  const admin = context.get(looking);
+  const looker = context.get(looking);
+  const admin = !!looker;
+  const inbox = looker && readInbox(looker);
   // On a phone the booking steps fill the screen, so the page behind them is not needed.
   let slug = url.searchParams.get("shop");
   if (params.token) slug = must(await serverDb().from("bookings").select("branches(slug)").eq("token", params.token).limit(1))[0]?.branches.slug ?? null;
   const week = url.searchParams.get("week");
   if (url.pathname !== "/book" && looksLikePhone(request)) {
     const { shop, title } = await findBranch(slug);
-    return { home: null, title, admin, colors: shop.colors };
+    return { home: null, title, admin, unread: await countNew(inbox), colors: shop.colors };
   }
   const home = await shopHome(slug, isDay(week) ? mondayOf(week) : null);
   if (!admin) home.needs = [];
-  return { home, title: home.title, admin, colors: home.colors };
+  return { home, title: home.title, admin, unread: await countNew(inbox), colors: home.colors };
 }
+const countNew = async (inbox: ReturnType<typeof readInbox> | null) => ((await inbox) ?? []).filter((one) => one.unread > 0).length;
 /** The page behind the booking steps stays as it is until the customer comes back to it. */
 export const shouldRevalidate = ({ nextUrl }: ShouldRevalidateFunctionArgs) => nextUrl.pathname === "/book";
 
-export default function Shop({ loaderData: { home, title, admin, colors } }: Route.ComponentProps) {
+export default function Shop({ loaderData: { home, title, admin, unread, colors } }: Route.ComponentProps) {
   const behind = useLocation().pathname !== "/book";
   const wide = useWide();
   return (
     <>
       <Theme colors={colors} shopPage />
-      {admin && <ViewingAsAdmin title={title} />}
+      {admin && <div className="adm"><AdminTop unread={unread} /><ViewingAsAdmin title={title} /></div>}
       {!behind && home && <PageTitle title={home.title} />}
       <Outlet />
       {home && (!behind || wide) && <div inert={behind} aria-hidden={behind || undefined}><ShopHome home={home} behind={behind} admin={admin} /></div>}

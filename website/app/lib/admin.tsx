@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { Link, useFetcher, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/admin";
 import type { action } from "../routes/admin.shop";
@@ -9,26 +8,39 @@ import { usePhone } from "./screen";
 import { ItemLink, LogOut, TopBar, type Item } from "./top";
 import { BACK, BURGER, CloseIcon, CopyButton, Modal, PageTitle } from "./ui";
 
-/** A page for the system administrator. Same bar as the owner's pages, with other links. "shop" is for the pages of one shop, which are only to look at. */
-export function AdminPage({ on, title, back, phone, head = true, shop, tab, children }: { on?: "Shops" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; shop?: { id: string; name: string; branches: { id: string }[] }; tab?: "Details" | "Settings"; children: ReactNode }) {
-  const { unread } = useRouteLoaderData<typeof loader>("routes/admin")!;
+type Place = "Shops" | "Messages" | "Default plan";
+/** The administrator's bar, or on a phone the slim bar with the menu. Also above a shop's booking page, in routes/shop.tsx. */
+export function AdminTop({ on, unread, title, back }: { on?: Place; unread: number; title?: string; back?: string }) {
   const small = usePhone();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const heading = <h1 tabIndex={-1}>{title}</h1>;
   const items: Item[] = [{ to: "/admin", words: "Shops" }, { to: "/admin/messages", words: "Messages", count: unread, waiting: "new" }, { to: "/admin/default-plan", words: "Default plan" }].map((one) => ({ ...one, on: one.words === on }));
+  if (!small) return <TopBar place="System administrator" items={items} account={[]} />;
   return (
     <>
-      <PageTitle title={title} place="System administrator" />
-      {!small ? <TopBar place="System administrator" items={items} account={[]} /> : <header className="top">
-        {back ? <><Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link>{heading}</>
+      <header className="top">
+        {back ? <><Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link><h1 tabIndex={-1}>{title}</h1></>
           : <><button type="button" className="ibtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>{BURGER}</button><strong>System administrator</strong></>}
-      </header>}
-      {open && createPortal(
+      </header>
+      {open && (
         <Modal open onClose={close} id="menu" label="Menu">
           <div className="mhead"><div><strong>System administrator</strong><br /><span className="brand" /></div><button type="button" className="pbtn" aria-label="Close menu" onClick={close}>{CloseIcon}</button></div>
           <nav className="mlinks" aria-label="Menu">{items.map((one) => <ItemLink key={one.to} {...one} onClick={close} />)}<LogOut /></nav>
-        </Modal>, document.body)}
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** A page for the system administrator. Same bar as the owner's pages, with other links. "shop" is for the pages of one shop, which are only to look at. */
+export function AdminPage({ on, title, back, phone, head = true, shop, tab, children }: { on?: Place; title: string; back?: string; phone?: boolean; head?: boolean; shop?: { id: string; name: string; branches: { id: string }[] }; tab?: "Details" | "Settings"; children: ReactNode }) {
+  const { unread } = useRouteLoaderData<typeof loader>("routes/admin")!;
+  const small = usePhone();
+  const heading = <h1 tabIndex={-1}>{title}</h1>;
+  return (
+    <>
+      <PageTitle title={title} place="System administrator" />
+      <AdminTop on={on} unread={unread} title={title} back={back} />
       <main id="page" className={`stack ${phone ? "phone" : ""}`}>{shop && <nav className="tabs" aria-label="Pages of this shop">{[["Details", ""], ...(shop.branches[0] ? [["Settings", `/settings/${shop.branches[0].id}`]] : [])].map(([words, path]) => <Link key={words} to={`/admin/shops/${shop.id}${path}`} aria-current={words === tab ? "page" : undefined}>{words}</Link>)}</nav>}
         {head && !(small && back) && heading}{children}</main>
     </>

@@ -196,7 +196,9 @@ a.ev{text-decoration:none}a.li{text-decoration:none}
 /* While an administrator looks at a shop's booking page. Dark words on orange, readable on both stripes. */
 .viewing{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px max(16px,3vw);color:#181818;background:repeating-linear-gradient(-45deg,#fe9339 0 14px,#ffa85c 14px 28px)}.viewing svg{flex:none}.viewing p{max-width:none}
 /* On a computer it stays above the booking steps, which open over the page. */
-@media(min-width:960px){.viewing{position:sticky;top:0;z-index:10;min-height:52px}.viewing~.popw{padding-top:76px}.viewing~.popw .pop.w{max-height:calc(100vh - 100px)}}
+/* The menu above it has the website's own colors, not the shop's. It scrolls away, and comes back while the steps are open. */
+.adm{--ink:#111;--bg:#fff;--brand:#111;--on-brand:#fff;--line:#111;--soft:#f3f3f3;--muted:#595959;--hair:#d0d0d0;background:var(--bg);color:var(--ink);position:relative;z-index:10}.adm .top{position:relative}
+@media(min-width:960px){.adm{--bar:118px;position:sticky;top:calc(-1*var(--bar))}.adm .topbar{height:var(--bar);overflow:visible}.viewing{min-height:52px}.adm~div .shead{top:52px}.adm:has(~.popw){top:0}.adm~.popw{padding-top:190px}.adm~.popw .pop.w{max-height:calc(100vh - 210px)}}
 dialog{white-space:normal}.ctab .fee{min-height:44px;padding:4px 10px;font-size:14px;margin-top:4px}
 /* The same pages, only to look at. */
 .look{display:contents}.look ::placeholder{-webkit-text-fill-color:transparent}.look button,.look .owner,.look [role=toolbar]{display:none}.look input:disabled,.look select:disabled,.look textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:var(--soft);cursor:default}.look .edit{background:var(--soft)}

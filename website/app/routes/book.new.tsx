@@ -39,7 +39,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   const token = query.get("more");
   const more = token ? must(await serverDb().from("bookings").select("token, agreed_at, visits(pet_name)").eq("token", token).eq("branch_id", branch.id).limit(1))[0] : null;
   if (token && (!more || more.agreed_at)) throw redirect(more ? `/booking/${token}` : `/book?shop=${branch.slug}`);
-  return { admin: context.get(looking), more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, taken, start };
+  return { admin: !!context.get(looking), more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, taken, start };
 }
 
 export async function action({ request }: Route.ActionArgs) {
