@@ -28,19 +28,20 @@ const status = ({ ready, paused, id, name }: Branch) => (!ready ? <Link classNam
 const Copies = ({ branch: { name, link } }: { branch: Branch }) => (
   <><CopyButton text={link}>Copy link<span className="sr"> of {name}</span></CopyButton><CopyButton text={replyOf(link)}>Copy reply<span className="sr"> for {name}</span></CopyButton></>
 );
+const bookingPage = ({ link }: { link: string }) => new URL(link).pathname + new URL(link).search;
 const Pages = ({ branch: { id, name, link } }: { branch: Branch }) => (
-  <><Link className="btn alt" to={new URL(link).pathname + new URL(link).search} aria-label={`Booking page of ${name}`}>Booking page</Link><Link className="btn alt" to={`/settings/${id}`} aria-label={`Settings of ${name}`}>Settings</Link></>
+  <><Link className="btn alt" to={bookingPage({ link })} aria-label={`Booking page of ${name}`}>Booking page</Link><Link className="btn alt" to={`/settings/${id}`} aria-label={`Settings of ${name}`}>Settings</Link></>
 );
 
 /** A table like the administrator's list of shops, with what the owner can do on the right. */
 export default function Branches({ loaderData: branches }: Route.ComponentProps) {
   const phone = usePhone();
-  const calendar = ({ id, name }: Branch) => <Link className="btn" to={`/calendar/${id}`} aria-label={`Calendar of ${name}`}>Calendar</Link>;
+  const calendar = ({ id, name }: Branch) => <Link className="btn alt" to={`/calendar/${id}`} aria-label={`Calendar of ${name}`}>Calendar</Link>;
   return (
     <StaffPage on="Branches" title="Your branches">
       {branches.length === 0 ? <p>Your login is not connected to a shop yet. Please contact the administrator.</p> : phone ? branches.map((branch) => (
         <section key={branch.id} className="box sbox">
-          <div className="line"><h2><Link to={`/calendar/${branch.id}`}>{branch.name}</Link></h2><strong>{status(branch)}</strong></div>
+          <div className="line"><h2><Link to={bookingPage(branch)} title="Open the booking page">{branch.name}</Link></h2><strong>{status(branch)}</strong></div>
           <p>{branch.address || "No address yet"}<br />{plural(branch.thisWeek, "booking")} this week, {branch.thisMonth} this month</p>
           {calendar(branch)}
           <div className="acts two"><Pages branch={branch} /><Copies branch={branch} /></div>
@@ -50,7 +51,7 @@ export default function Branches({ loaderData: branches }: Route.ComponentProps)
           <thead><tr>{["Branch", "Address", "This week", "This month", "Online booking", "Actions"].map((one) => <th key={one} scope="col">{one}</th>)}</tr></thead>
           <tbody>{branches.map((branch) => (
             <tr key={branch.id}>
-              <th scope="row"><Link to={`/calendar/${branch.id}`}>{branch.name}</Link></th>
+              <th scope="row"><Link to={bookingPage(branch)} title="Open the booking page">{branch.name}</Link></th>
               <td>{branch.address || <span className="muted">No address yet</span>}</td>
               <td className="nw">{plural(branch.thisWeek, "booking")}<span className="ex"> this week</span></td>
               <td className="nw">{plural(branch.thisMonth, "booking")}<span className="ex"> this month</span></td>
