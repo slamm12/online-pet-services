@@ -94,9 +94,9 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
         <div className="two w"><Field label="Phone number *" type="tel" required maxLength={40} value={data.phone} change={(phone) => set({ phone })} /><Field label="Facebook page" maxLength={200} value={data.facebook} change={(facebook) => set({ facebook })} /></div>
         <Field label="Email for notifications *" type="email" required maxLength={254} value={data.notice_email} change={(notice_email) => set({ notice_email })} />
         <Area label="Good to know, such as parking" rows={4} maxLength={1000} value={data.info} change={(info) => set({ info })} />
-        <div className="stack tight"><strong>Photos, up to five</strong>
+        <div className="stack tight"><strong>Photos</strong><p>You can add up to {MAX_PHOTOS}. They take turns on your booking page. We make big photos smaller for you, and wide photos look best.</p>
           {data.photos.length > 0 && <div className="row">{data.photos.map((photo, i) => <Picture key={photo} src={pictures + photo} alt={`photo ${i + 1}`} remove={() => set({ photos: data.photos.filter((one) => one !== photo) })} />)}</div>}
-          {data.photos.length < MAX_PHOTOS && <AddPicture label="Add a photo" longest={1600} action={action} add={(photo) => set({ photos: [...data.photos, photo] })} />}</div>
+          {data.photos.length < MAX_PHOTOS && <AddPicture label="Add a photo" longest={1440} action={action} add={(photo) => set({ photos: [...data.photos, photo] })} />}</div>
       </section>
       <section className="stack"><h2>Open hours *</h2>
         {[1, 2, 3, 4, 5, 6, 0].map((day) => {

@@ -77,7 +77,7 @@ export async function setLunch(db: SessionDb, branch: string, closed: boolean) {
 /** Saves a picture that the browser already made smaller. Call it only after a check that the person may add it. */
 export async function addPicture(shop: string, file: unknown, bucket = BUCKET): Promise<{ path: string; error?: never } | { path?: never; error: string }> {
   const wrong = { error: "That file is not a picture we can open." };
-  if (!(file instanceof File) || file.size > 2_000_000) return wrong;
+  if (!(file instanceof File) || file.size > 1_200_000) return wrong;
   const bytes = new Uint8Array(await file.arrayBuffer());
   // Every JPEG picture starts with these three numbers.
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return wrong;

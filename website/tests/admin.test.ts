@@ -45,7 +45,7 @@ test("owners, staff, other logins, visitors and the website's server cannot use 
     admin_add_shop: { p_name: "x", p_branch: "x", p_owner: "x", p_email: "x", p_user: nobody.id },
     admin_add_branch: { p_shop: shop, p_name: "x", p_address: "", p_phone: "" },
     admin_add_user: { p_shop: shop, p_user: nobody.id, p_name: "x", p_role: "owner" }, admin_remove_user: { p_shop: shop, p_user: staff.id },
-    admin_inbox: undefined as never, admin_thread: { p_id: shop }, admin_answer: { p_id: shop, p_words: "x" }, admin_visits: { p_shop: shop, p_filter: {} },
+    admin_inbox: undefined as never, admin_thread: { p_id: shop }, admin_answer: { p_id: shop, p_words: "x" },
   };
   // A new administrator function must be added to the list above.
   expect(sql("select string_agg(proname, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'admin%'").split(",")).toEqual(Object.keys(calls).sort());
@@ -144,18 +144,8 @@ test("the last download of the customer list shows who did it, only inside that 
   for (const person of [owner, staff, admin]) expect((await person.db.from("list_downloads").select("who")).error?.code).toBe("42501");
 });
 
-test("an administrator can look at a shop's bookings without anything about the customers, and cannot change its settings", async () => {
-  type Found = { total: number; rows: Record<string, unknown>[] };
-  const one = (await server.from("visits").select("bookings!inner(customer_name, customer_email, customer_mobile), branches!inner(shop_id)").neq("status", "held").neq("bookings.customer_mobile", "").neq("bookings.customer_email", "").limit(1).single()).data!;
-  const { branches: { shop_id: place }, bookings: { customer_name, customer_email, customer_mobile } } = one;
-  const look = async (q: string) => (await admin.db.rpc("admin_visits", { p_shop: place, p_filter: { q } }).throwOnError()).data as Found;
-  const { count } = await server.from("visits").select("id, branches!inner(shop_id)", { count: "exact", head: true }).eq("branches.shop_id", place).neq("status", "held");
-  const all = await look("");
-  expect(all.total).toBe(count);
-  expect(Object.keys(all.rows[0]).sort()).toEqual(["base_price", "branch", "discount", "extras", "id", "online", "pet_name", "promo", "reference", "refund", "service_name", "shop_due", "shop_paid", "starts_at", "status"]);
-  expect(JSON.stringify(all)).not.toContain(customer_name);
-  for (const q of [customer_name, customer_email, customer_mobile]) expect((await look(q)).total).toBe(0);
-  const branch = (await read()).branches[0].id;
-  const tries = [admin.db.rpc("save_form", { p_shop: shop, p_data: {} }), admin.db.rpc("save_business", { p_shop: shop, p_data: {} }), admin.db.rpc("save_rules", { p_branch: branch, p_data: {} }), admin.db.rpc("save_promo", { p_shop: shop, p_data: {} }), admin.db.rpc("staff_list", { p_shop: shop }), admin.db.rpc("find_visits", { p_shop: shop, p_filter: {} })];
-  for (const { error } of await Promise.all(tries)) expect(error?.message).toBe("not_found");
+test("a login is either an administrator or in a shop, never both", async () => {
+  expect((await admin.db.rpc("admin_add_user", { p_shop: shop, p_user: admin.id, p_name: "Me", p_role: "owner" })).error?.message).toBe("admin_or_shop");
+  expect((await server.from("members").insert({ user_id: admin.id, shop_id: shop, role: "owner", name: "Me", email: "" })).error?.message).toBe("admin_or_shop");
+  expect(() => sql(`insert into private.admins (user_id) values ('${owner.id}')`)).toThrow(/admin_or_shop/);
 });

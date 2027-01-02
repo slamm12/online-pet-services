@@ -5,20 +5,20 @@ import { planNotes } from "../lib/plan";
 import { myBell, readMyPlan } from "../server/branch";
 import { keepBar } from "../lib/keep";
 import { must } from "../server/db";
-import { requireLogin, signedIn } from "../server/session";
+import { requireLogin, shopsOnly, signedIn } from "../server/session";
 
 /** See lib/keep.ts. */
 export const shouldRevalidate = keepBar();
-export const middleware: Route.MiddlewareFunction[] = [requireLogin];
+export const middleware: Route.MiddlewareFunction[] = [requireLogin, shopsOnly];
 
 /** Who is logged in and what they may see. The bar and menu in lib/staff.tsx use it. */
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
-  const [members, branches, asks, admin, plan, messages, bell] = await Promise.all([
+  const [members, branches, asks, plan, messages, bell] = await Promise.all([
     db.from("members").select("role, name, can, shops(name, button_color, button_text, page_color, text_color)").limit(1),
     db.from("branches").select("id, name, shops(name)").order("name"),
     db.from("visits").select("branch_id").not("ask_starts_at", "is", null).gt("ask_starts_at", new Date().toISOString()),
-    db.rpc("is_admin"), readMyPlan(db), db.rpc("messages_waiting"), myBell(db, 21),
+    readMyPlan(db), db.rpc("messages_waiting"), myBell(db, 21),
   ]);
   const member = must(members)[0];
   const { name: shop = "", ...colors } = member?.shops ?? {};
@@ -27,7 +27,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   return {
     /** How many customers wait for an answer about a new time, by branch. */
     asks: waiting, bell,
-    admin: must(admin), notes: plan ? planNotes(plan) : [], messages: must(messages),
+    notes: plan ? planNotes(plan) : [], messages: must(messages),
     shop, colors: member ? (colors as Colors) : null, owner: member?.role === "owner", name: member?.name ?? "", can: member?.can ?? [],
     branches: must(branches).map((branch) => ({ id: branch.id, name: branch.name, title: `${branch.shops.name} ${branch.name}` })),
   };

@@ -88,7 +88,7 @@ main.pop{padding:0;max-width:none;margin:0;background:var(--bg)}.popbar{position
 .h{font-size:24px;font-weight:700;line-height:1.25}
 .shead{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;align-items:center;gap:12px;min-height:68px;padding:9px max(16px,3vw);border-bottom:1.5px solid var(--line)}.shead>div:nth-child(2){flex:1;min-width:0}.shead h1{font-size:22px;line-height:1.2;overflow-wrap:anywhere}.shead p{max-width:none;font-size:14px;line-height:1.35;overflow-wrap:anywhere}.shead .logo{width:48px;height:48px;font-size:18px;flex:none}.ready{font-size:18px;min-height:52px;padding:8px 32px}
 html:has(.shead){scroll-padding:96px 0}body:has(.last) .toast{bottom:100px}body:has(.last .keep) .toast{bottom:190px}
-.shop{display:grid;gap:36px;grid-template-columns:minmax(0,1fr);max-width:600px;padding-top:24px;padding-bottom:0}.shop.noweb{padding-bottom:40px}.about,.offer{display:grid;gap:14px;min-width:0}
+.shop{display:grid;gap:36px;grid-template-columns:minmax(0,1fr);max-width:600px;padding-top:24px;padding-bottom:0}.shop.noweb{padding-bottom:40px}.intro{display:grid;gap:26px;min-width:0}.offer{display:grid;gap:14px;min-width:0}
 .lead{display:grid;gap:12px;align-content:start}.lead>*,.offer p{min-width:0;max-width:none;overflow-wrap:anywhere}
 .pics{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px;min-width:0}.track{position:relative;overflow:hidden;min-height:230px;border-radius:var(--radius);touch-action:pan-y}.track>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--radius);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}.track>.on{opacity:1;visibility:visible;transition:opacity .9s ease}.track .ph{border:1.5px solid var(--line)}
 .dots{display:flex;justify-content:center}.dots button{width:28px;min-height:28px;padding:0;border:0;background:none;display:grid;place-items:center}.dots button::before{content:'';width:12px;height:12px;border:1.5px solid var(--line);border-radius:50%}.dots [aria-current]::before{background:var(--ink)}.few .dots{display:none}
@@ -102,7 +102,7 @@ html:has(.shead){scroll-padding:96px 0}body:has(.last) .toast{bottom:100px}body:
 .last{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1.5px solid var(--line);padding:12px max(16px,3vw) 16px;margin-inline:calc(50% - 50vw)}.last>.link{display:flex;margin:4px auto -10px}.last .ready{width:100%;max-width:600px;display:flex;margin:auto}
 @media(max-height:420px){.shead{position:static}}
 @media(min-width:960px){.shead{gap:16px;min-height:76px}.shead h1{font-size:26px}.shead .logo{width:58px;height:58px;font-size:22px}
-.shop{gap:28px;max-width:1600px;padding-bottom:28px}.shop.noweb{padding-bottom:28px}.about{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:stretch}.lead{font-size:18px}.track{min-height:250px}.pics{max-height:440px}.offer{gap:12px}
+.shop{gap:28px;max-width:1600px;padding-bottom:28px}.shop.noweb{padding-bottom:28px}.lead{font-size:18px}.track{min-height:250px}.offer{gap:12px}
 .strip{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr))}.strip li,.strip li+li{display:block;padding:14px 16px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;font-weight:400}.strip li>*{display:block}.strip strong{font-size:28px;line-height:1.3}
 .calhead>div:first-child{flex:none;display:flex;align-items:baseline;gap:16px}.calhead>.open{flex:1 1 0;min-width:0}.calhead>.row{order:1}.shead p{font-size:16px}.shead{padding-inline:calc(3vw + max(0px,(100vw - 1600px)/2))}
 }
@@ -144,7 +144,7 @@ main,.bgm{padding:16px max(16px,env(safe-area-inset-right)) calc(32px + env(safe
 .top{position:sticky;top:0;z-index:5;background:var(--bg);flex-wrap:nowrap;gap:6px;min-height:56px;padding:5px 16px}.top strong,.home{font-size:17px}.top>strong,.top>h1{flex:1;margin:0;min-width:0;font-size:17px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}.top .home{min-height:44px}.top .home+strong{padding-left:10px;margin:0}
 .top nav a{min-height:44px}.ibtn{flex:none;width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);margin-left:-10px}.ibtn svg{width:24px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}.ibtn:last-child{margin:0 -10px 0 auto}
 .bell{margin-right:-8px}.bar{padding:8px 16px;font-size:13px}html{scroll-padding:72px 0 96px}
-.shead{min-height:56px;padding:6px 16px;gap:10px}.shead h1{font-size:17px}.shead .logo{width:40px;height:40px;font-size:15px}.shop{gap:26px;padding-top:16px;padding-bottom:0}.about,.offer{gap:12px}.track{min-height:210px}
+.shead{min-height:56px;padding:6px 16px;gap:10px}.shead h1{font-size:17px}.shead .logo{width:40px;height:40px;font-size:15px}.shop{gap:26px;padding-top:16px;padding-bottom:0}.offer{gap:12px}.track{min-height:210px}
 .strip{border-width:1.5px}.strip li{padding:11px 12px;font-size:15px}.strip strong{font-size:15px}.strip small{font-size:13px}.ready{min-height:46px}.last{padding:10px 16px calc(12px + env(safe-area-inset-bottom))}.last .keep{font-size:13px;margin-bottom:8px}
 .dayb{min-height:54px;font-size:13px}.dayb strong{font-size:17px}.times button,.month button{font-size:15px;min-height:44px}.month b{font-size:13px;padding:4px 0}.calhead{gap:8px}.calhead button{font-size:13px}
 .popbar{min-height:56px;padding:calc(5px + env(safe-area-inset-top)) 16px 5px}.popbar h1,.popbar strong{font-size:17px}.popbar span{font-size:13px}.popbody{padding:16px 16px calc(32px + env(safe-area-inset-bottom))}.svc{padding:11px 12px;gap:10px}
@@ -173,9 +173,11 @@ p .link{min-height:0;padding:0;margin:0}.dots button{width:40px;min-height:44px}
 /* Log out is a button, because it changes something. It looks like the links beside it. */
 .mlinks form{display:contents}
 .mlinks button{width:100%;min-height:46px;padding:0 16px;justify-content:flex-start;background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0;color:inherit;font:inherit}
-/* Where the shop is, with a map. Beside "About us" on a computer, below it on a phone. */
+/* Where the shop is, with a map. */
 .where{display:grid;gap:12px;align-content:start;min-width:0}.where iframe{display:block;width:100%;height:190px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--soft)}.facts{display:grid;gap:12px}.facts>div{display:grid;gap:8px;align-content:start;justify-items:start}.facts p{overflow-wrap:anywhere;margin:0}.facts p a{display:inline-flex;align-items:center;min-height:44px}
-@media(min-width:960px){.shop{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px}.shop>*{grid-column:1/-1}.shop>.about{grid-column:1;grid-template-columns:minmax(0,1fr);gap:18px}.shop>.where{grid-column:2;grid-template-rows:auto minmax(260px,1fr) auto;align-content:stretch}.where iframe{height:100%}.facts{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:24px}}
+/* On a computer: About us, and under it the map, on the left. The photos are as tall as both, on the right. */
+.nopic{display:grid;place-content:center;justify-items:center;gap:12px;min-height:250px;border-radius:var(--radius);color:var(--muted)}
+@media(min-width:960px){.intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:26px 40px}.intro>.pics{grid-area:1/2/3/3;max-height:640px}.intro>.where{grid-area:2/1}.where iframe{height:240px}.facts{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:24px}}
 /* The owner's branches use the same table as the administrator's shops. */
 .acts.two{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:960px){.branches .acts{grid-template-columns:repeat(3,112px)}}
 #menu:not([open]),dialog:not([open]){display:none}

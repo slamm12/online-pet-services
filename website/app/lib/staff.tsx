@@ -29,7 +29,7 @@ function useLastBranch(branch: string | undefined, branches: { id: string }[]) {
 export function StaffPage({ branch, on, title, back, side, phone, children }: {
   branch?: string; on?: "Calendar" | "Branches" | "Check in" | "Requests" | "Bookings" | "Dashboard" | "Customers" | "Staff" | "Settings" | "Your plan" | "Messages"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
 }) {
-  const { shop, owner, admin, branches, asks, notes, messages, bell } = useStaff();
+  const { shop, owner, branches, asks, notes, messages, bell } = useStaff();
   const small = usePhone();
   const can = useCan();
   const name = (branches.find((one) => one.id === branch) ?? (owner ? undefined : branches[0]))?.title ?? shop;
@@ -63,7 +63,7 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
     owner && { to: "/staff", words: "Staff" },
     owner && !!here && { to: `/settings/${here}`, words: "Settings" },
   ];
-  const account = [owner && { to: "/plan", words: "Your plan" }, owner && { to: "/messages", words: "Messages", count: messages }, admin && { to: "/admin", words: "Administrator" }];
+  const account = [owner && { to: "/plan", words: "Your plan" }, owner && { to: "/messages", words: "Messages", count: messages }];
   const shown = (list: (Item | false | undefined)[]) => list.filter((one) => !!one).map((one) => ({ ...one, on: one.words === on }));
   return (
     <>
@@ -74,7 +74,7 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
 }
 
 function Menu({ branch }: { branch?: string }) {
-  const { shop, owner, admin, name, branches, asks, messages } = useStaff();
+  const { shop, owner, name, branches, asks, messages } = useStaff();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const can = useCan();
@@ -93,7 +93,7 @@ function Menu({ branch }: { branch?: string }) {
           <div className="mbranch"><label className="f">Branch
             <select value={now} onChange={(event) => { close(); go(`/calendar/${event.target.value}`); }}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label></div>
         )}
-        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && can("checkin") && item(`/check-in/${now}`, "Check in")}{now && can("manage") && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/bookings", "Bookings")}{can("dash") && item("/dashboard", "Dashboard")}{owner && item("/branches", "Branches")}{can("list") && item("/customers", "Customers")}{owner && item("/staff", "Staff")}{owner && now && item(`/settings/${now}`, "Settings")}{owner && item("/plan", "Your plan")}{owner && item("/messages", "Messages", messages)}{admin && item("/admin", "Administrator")}<LogOut /></nav>
+        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && can("checkin") && item(`/check-in/${now}`, "Check in")}{now && can("manage") && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/bookings", "Bookings")}{can("dash") && item("/dashboard", "Dashboard")}{owner && item("/branches", "Branches")}{can("list") && item("/customers", "Customers")}{owner && item("/staff", "Staff")}{owner && now && item(`/settings/${now}`, "Settings")}{owner && item("/plan", "Your plan")}{owner && item("/messages", "Messages", messages)}<LogOut /></nav>
       </Modal>, document.body)}
     </>
   );
