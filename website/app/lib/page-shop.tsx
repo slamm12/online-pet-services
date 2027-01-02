@@ -79,23 +79,23 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
           </section>
-          <Where home={home} hours={hours} />
+          {(home.prices.length > 0 || !wide) && <section className="offer">
+            {home.prices.length > 0 && (
+              <>
+                <h2 className="h">{home.labels.services}</h2><Help text={home.labels.services_help} />
+                <ul className="strip">
+                  {home.prices.map((one) => <li key={one.name}><span>{one.name}</span><strong>{one.from && <small>from </small>}{peso(one.price)}</strong></li>)}
+                </ul>
+                <p>Additional charges may apply for {home.sizes && "size and "}coat.</p>
+              </>
+            )}
+            {!wide && cash}
+          </section>}
         </div>
         {home.open && <section className="weekcal" id="calendar">
           <FreeWeek home={home} wanted={wanted} choose={setWanted} />
         </section>}
-        {(home.prices.length > 0 || !wide) && <section className="offer">
-          {home.prices.length > 0 && (
-            <>
-              <h2 className="h">{home.labels.services}</h2><Help text={home.labels.services_help} />
-              <ul className="strip" style={{ "--c": home.prices.length < 7 ? home.prices.length : Math.min(6, Math.ceil(home.prices.length / 2)) } as React.CSSProperties}>
-                {home.prices.map((one) => <li key={one.name}><span>{one.name}</span><strong>{one.from && <small>from </small>}{peso(one.price)}</strong></li>)}
-              </ul>
-              <p>Additional charges may apply for {home.sizes && "size and "}coat.</p>
-            </>
-          )}
-          {!wide && cash}
-        </section>}
+        <Where home={home} hours={hours} />
         {button && !wide && <div className="last">{button}</div>}
       </Main>
     </>
