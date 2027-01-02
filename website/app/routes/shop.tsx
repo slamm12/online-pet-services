@@ -52,7 +52,6 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
   const Main = behind ? "div" : "main";
   const shut = home.paused ? "This shop is not taking new online bookings right now. Paid bookings stay." : "This shop is not open for online booking yet.";
   const ready = `/book/new?shop=${home.slug}${!wide && wanted ? `&time=${encodeURIComponent(wanted)}` : ""}`;
-  const contact = [home.address, home.phone, home.facebook && <Facebook key="facebook" page={home.facebook} />, home.map && <a key="map" href={home.map} target="_blank" rel="noopener noreferrer">Open the map</a>].filter(Boolean);
   const cash = <p><strong>Paying in cash?</strong> Call or visit us to book. Same price.</p>;
   const button = !home.open ? null : kept ? (
     <>
@@ -74,12 +73,12 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
     <>
       <header className="shead">
         {home.logo ? <img className="logo" src={home.logo} alt={`${home.title} logo`} /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}
-        <div><h1>{home.title}</h1>{wide && <p>{contact.map((one, i) => <span key={i}>{i > 0 && ", "}{one}</span>)}</p>}</div>
+        <div><h1>{home.title}</h1></div>
         {wide && button}
       </header>
       <Main id={behind ? undefined : "page"} className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
         {!home.open && <div className="box"><strong>{shut}</strong></div>}
-        <section className={`about ${home.photos.length ? "" : "nopics"}`}>
+        <section className="about">
           <div className="lead">
             <h2 className="h">About us</h2>
             <RichText text={home.description || `Welcome to ${home.title}.`} />
@@ -87,8 +86,8 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
             {wide && cash}
           </div>
           {home.photos.length > 0 && <Photos photos={home.photos} title={home.title} />}
-          {!wide && <p>{contact.map((one, i) => <span key={i}>{i > 0 && <br />}{one}</span>)}</p>}
         </section>
+        <Where home={home} hours={hours} />
         <section className="offer">
           <h2 className="h">Services and prices</h2>
           {home.prices.length > 0 && (
@@ -101,12 +100,29 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
           )}
           {!wide && cash}
         </section>
-        <section className="weekcal" id="calendar">
-          {home.open ? <FreeWeek home={home} hours={hours} wanted={wanted} choose={setWanted} /> : <><h2 className="h">Open hours</h2>{hours}</>}
-        </section>
+        {home.open && <section className="weekcal" id="calendar">
+          <FreeWeek home={home} wanted={wanted} choose={setWanted} />
+        </section>}
         {button && !wide && <div className="last">{button}</div>}
       </Main>
     </>
+  );
+}
+
+/** The map, the address and the open hours. Google finds the place by the exact point in the shop's own map link, or else by the address. */
+function Where({ home, hours }: { home: Home; hours: React.ReactNode }) {
+  const point = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(home.map) ?? /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(home.map);
+  const place = encodeURIComponent(point ? `${point[1]},${point[2]}` : home.address);
+  return (
+    <section className="where">
+      <h2 className="h">Where we are</h2>
+      {home.address && <iframe title={`Map of ${home.title}`} src={`https://www.google.com/maps?q=${place}&z=16&output=embed`} loading="lazy" referrerPolicy="no-referrer" allowFullScreen />}
+      <div className="facts">
+        <div><p><strong>{home.address}</strong></p>
+          {home.address && <a className="btn alt" href={home.map || `https://www.google.com/maps/search/?api=1&query=${place}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}</div>
+        <div>{hours}<p>{home.phone && <a href={`tel:${home.phone.replace(/[^+\d]/g, "")}`}>{home.phone}</a>}{home.facebook && <><br /><Facebook page={home.facebook} /></>}</p></div>
+      </div>
+    </section>
   );
 }
 
@@ -132,7 +148,7 @@ function Photos({ photos, title }: { photos: string[]; title: string }) {
   );
 }
 
-function FreeWeek({ home, hours, wanted, choose }: { home: Home; hours: React.ReactNode; wanted: string | null; choose: (time: string | null) => void }) {
+function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null; choose: (time: string | null) => void }) {
   const wide = useWide();
   const [asked, setAsked] = useState<string | null>(null);
   const week = (to?: string) => `/book?shop=${home.slug}${to ? `&week=${to}` : ""}`;
@@ -152,7 +168,6 @@ function FreeWeek({ home, hours, wanted, choose }: { home: Home; hours: React.Re
           {!home.isFirst && <Link className="btn alt" to={week(mondayOf(home.today))} preventScrollReset>This week</Link>}
           {home.isLast ? <button type="button" className="alt" disabled>Next week</button> : <Link className="btn alt" to={week(next)} preventScrollReset>Next week</Link>}
         </div>
-        {wide && hours}
       </div>
       {!day && <p className="hd"><strong>No available times this week.</strong></p>}
       {wide ? (
@@ -186,7 +201,6 @@ function FreeWeek({ home, hours, wanted, choose }: { home: Home; hours: React.Re
               <div className="times">{day.times.map((time) => <button key={time} type="button" aria-pressed={time === wanted} onClick={() => choose(time === wanted ? null : time)}>{timeText(time)}</button>)}</div>
             </>
           )}
-          {hours}
         </>
       )}
     </>
