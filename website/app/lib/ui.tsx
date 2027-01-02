@@ -112,6 +112,7 @@ export function CopyButton({ text, children }: { text: string; children: ReactNo
 export function Pop({ title, step, back, close, message, shop, children }: {
   title: string; step?: number; back?: (() => void) | null; close: string; message?: boolean; shop: string; children: ReactNode;
 }) {
+  // On a computer the shop's page stays where it was behind the window.
   const wide = useWide();
   const navigate = useNavigate();
   const id = useId();
@@ -121,17 +122,17 @@ export function Pop({ title, step, back, close, message, shop, children }: {
     if (!wide) scrollTo(0, 0);
   }, [title, wide]);
   useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === "Escape" && !document.querySelector("dialog[open]") && navigate(close);
+    const key = (event: KeyboardEvent) => event.key === "Escape" && !document.querySelector("dialog[open]") && navigate(close, { preventScrollReset: wide });
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [close, navigate]);
+  }, [close, navigate, wide]);
   const name = <h1 tabIndex={-1} id={id} ref={heading}>{title}</h1>;
   const main = (
     <main id="page" className={`pop in ${wide ? "w" : ""} ${message ? "msg" : ""}`}>
       <div className="popbar">
         {back && !wide && <button type="button" className="pbtn bk" aria-label="Back" onClick={back}>{BACK}</button>}
         <div>{message ? <strong>{shop}</strong> : name}{(step || !message) && <span>{step ? `Step ${step} of 4` : shop}</span>}</div>
-        <Link className="btn pbtn" to={close} aria-label="Close">{CROSS}</Link>
+        <Link className="btn pbtn" to={close} preventScrollReset={wide} aria-label="Close">{CROSS}</Link>
       </div>
       <div className={`popbody ${wide && !message ? "wpage" : "stack phone"}`}>{message && name}{children}</div>
     </main>

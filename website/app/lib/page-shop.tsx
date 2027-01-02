@@ -41,26 +41,35 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
   const button = !home.open ? null : kept ? (
     <>
       <div className="keep"><strong>Your time is kept for <TimeLeft until={kept.until} /></strong><br />{kept.when}</div>
-      <Link className="btn ready" to={kept.link}>{kept.paying ? "Continue to payment" : "Continue booking"}</Link>
+      <Link className="btn ready" to={kept.link} preventScrollReset={wide}>{kept.paying ? "Continue to payment" : "Continue booking"}</Link>
       <Form method="post" action={kept.link} onSubmit={() => keep(null)} style={{ display: "contents" }}><button className="link" name="do" value="release">Start over</button></Form>
     </>
   ) : (
     <>
       {!wide && wanted && <div className="keep sel">Your time: <strong>{whenText(wanted)}</strong></div>}
-      <Link className="btn ready" to={ready}>{home.labels.button}</Link>
+      <Link className="btn ready" to={ready} preventScrollReset={wide}>{home.labels.button}</Link>
     </>
   );
+  const logo = home.logo ? <img className="logo" src={home.logo} alt={`${home.title} logo`} /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>;
+  const cover = useRef<HTMLElement>(null);
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const look = new IntersectionObserver(([one]) => setPast(!one.isIntersecting), { rootMargin: "-90px 0px 0px" });
+    look.observe(cover.current!);
+    return () => look.disconnect();
+  }, []);
   const hours = (
     <p className="open"><b>Open</b> {home.hours.map((line, i) => <span key={line}>{i > 0 && <br />}{line}</span>)}
       {home.special.map((one) => <span key={one.dates}><br /><strong>{one.dates}:</strong> {one.hours}</span>)}</p>
   );
   return (
     <>
-      <header className="shead">
-        {home.logo ? <img className="logo" src={home.logo} alt={`${home.title} logo`} /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}
-        <div><h1>{home.title}</h1></div>
-        {wide && button}
+      <header className={`cover ${home.photos.length ? "" : "plainc"}`} ref={cover}>
+        {home.photos.length > 0 && <Photos photos={home.photos} credit={home.credit} />}
+        <div className="onc">{logo}<h1>{home.title}</h1>{wide && button && <div className="doit">{button}</div>}</div>
       </header>
+      {/* After the big photo is scrolled away, the name and the button stay at the top. */}
+      <div className={`shead ${past ? "in" : ""}`} inert={!past} aria-hidden={!past || undefined}>{logo}<strong>{home.title}</strong>{wide && button}</div>
       <Main id={behind ? undefined : "page"} className={`stack shop ${home.colors.accent_color ? "acc" : ""} ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
         {!home.open && <div className="box"><strong>{shut}</strong>{admin && <p>{home.paused ? "You paused this shop. To open it again, press Resume in your list of shops." : `The shop still needs: ${home.needs.join(", ")}. The owner adds this in Settings.`}</p>}</div>}
         <div className="intro">
@@ -70,11 +79,11 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
           </section>
-          {home.photos.length > 0 ? <Photos photos={home.photos} credit={home.credit} /> : wide && (
-            <div className="pics few"><div className="soft nopic">{home.logo ? <img className="logo" src={home.logo} alt="" /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}No shop photos yet</div></div>
-          )}
           <Where home={home} hours={hours} />
         </div>
+        {home.open && <section className="weekcal" id="calendar">
+          <FreeWeek home={home} wanted={wanted} choose={setWanted} />
+        </section>}
         {(home.prices.length > 0 || !wide) && <section className="offer">
           {home.prices.length > 0 && (
             <>
@@ -86,9 +95,6 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
             </>
           )}
           {!wide && cash}
-        </section>}
-        {home.open && <section className="weekcal" id="calendar">
-          <FreeWeek home={home} wanted={wanted} choose={setWanted} />
         </section>}
         {button && !wide && <div className="last">{button}</div>}
       </Main>
@@ -116,7 +122,7 @@ function Where({ home, hours }: { home: Home; hours: React.ReactNode }) {
   );
 }
 
-/** Shop photos change by themselves every 5 seconds. They wait while someone points at or touches them. */
+/** The big photos at the top change by themselves every 5 seconds. They wait while someone points at, touches or uses them. */
 function Photos({ photos, credit }: { photos: Home["photos"]; credit: boolean }) {
   const [on, setOn] = useState(0);
   const [held, setHeld] = useState(false);
@@ -131,15 +137,25 @@ function Photos({ photos, credit }: { photos: Home["photos"]; credit: boolean })
     return () => clearTimeout(timer);
   }, [on, held, photos.length]);
   return (
-    <div className={`pics ${photos.length < 2 ? "few" : ""}`} role="group" aria-label="Shop photos">
-      <div className="track" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onTouchStart={(event) => { touch.current = event.touches[0].clientX; setHeld(true); }}
-        onTouchEnd={(event) => { const moved = event.changedTouches[0].clientX - (touch.current ?? 0); setHeld(false); if (Math.abs(moved) > 40) show(on + (moved < 0 ? 1 : -1)); }}>
-        {photos.map(({ src, alt }, i) => <img key={src} className={i === on ? "on" : ""} src={i <= far || i === on ? src : undefined} alt={alt} />)}
+    <div className="slides" role="group" aria-label="Shop photos" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
+      onTouchStart={(event) => { touch.current = event.touches[0].clientX; setHeld(true); }}
+      onTouchEnd={(event) => { const moved = event.changedTouches[0].clientX - (touch.current ?? 0); setHeld(false); if (Math.abs(moved) > 40) show(on + (moved < 0 ? 1 : -1)); }}>
+      <div className="track">{photos.map(({ src, alt }, i) => <Slide key={src} on={i === on} src={i <= far || i === on ? src : undefined} alt={alt} />)}</div>
+      <div className="under">
+        {photos.length > 1 && <div className="dots">{photos.map(({ src }, i) => <button key={src} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-current={i === on || undefined} onClick={() => show(i)} />)}</div>}
+        {credit && <p className="small">Example photos. <a href="/samples/credits.html">Who made them</a></p>}
       </div>
-      <div className="dots">{photos.map(({ src }, i) => <button key={src} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-current={i === on || undefined} onClick={() => show(i)} />)}</div>
-      {credit && <p className="small muted">Example photos. <a href="/samples/credits.html">Who made them</a></p>}
     </div>
   );
+}
+
+/** A wide strip cut from a tall or square photo is taken lower down, where the face usually is. */
+function Slide({ on, src, alt }: { on: boolean; src: string | undefined; alt: string }) {
+  const photo = useRef<HTMLImageElement>(null);
+  const [tall, setTall] = useState(false);
+  const measure = () => { const one = photo.current; if (one?.naturalWidth) setTall(one.naturalHeight > one.naturalWidth * 0.8); };
+  useEffect(measure, [src]);
+  return <img ref={photo} onLoad={measure} className={`${on ? "on" : ""} ${tall ? "tall" : ""}`} src={src} alt={alt} />;
 }
 
 function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null; choose: (time: string | null) => void }) {
