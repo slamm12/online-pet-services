@@ -8,13 +8,13 @@ type Props = {
   minutes: number; visit?: string;
 };
 /** What the colors mean. Shown above the times. */
-export const TimeGuide = () => <p className="guide"><span className="key" aria-hidden="true" /> Available <span className="key gone" aria-hidden="true" /> <s>Taken</s></p>;
-/** The times of one day. A taken time stays in its place, crossed out, and cannot be pressed. */
+export const TimeGuide = () => <p className="guide"><span className="key" aria-hidden="true" /> Available <span className="key gone" aria-hidden="true" /> Taken</p>;
+/** The times of one day. A taken time stays in its place, striped, and cannot be pressed. */
 export function Times({ free, taken, start, choose, week }: { free: string[]; taken: string[]; start: string | null; choose: (time: string) => void; week?: boolean }) {
   const gone = new Set(taken);
   return (
     <div className={week ? "seven times" : "times"}>{[...free, ...taken].sort((a, b) => Date.parse(a) - Date.parse(b)).map((time) => gone.has(time)
-      ? <button key={time} type="button" className="gone" disabled><s>{timeText(time)}</s><span className="sr">, taken</span></button>
+      ? <button key={time} type="button" className="gone" disabled>{timeText(time)}<span className="sr">, taken</span></button>
       : <button key={time} type="button" className="can" aria-pressed={time === start} onClick={() => choose(time)}>{timeText(time)}<span className="sr">, available</span></button>)}</div>
   );
 }
