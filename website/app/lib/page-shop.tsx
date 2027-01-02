@@ -55,10 +55,10 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
   const [main, ...others] = home.photos;
   const cover = useRef<HTMLElement>(null);
   const [past, setPast] = useState(false);
-  // A wide strip cut from a tall photo is taken lower down, where the face usually is.
+  // A wide strip cut from a tall or square photo is taken lower down, where the face usually is.
   const photo = useRef<HTMLImageElement>(null);
   const [tall, setTall] = useState(false);
-  const measure = () => { const one = photo.current; if (one?.naturalWidth) setTall(one.naturalHeight > one.naturalWidth); };
+  const measure = () => { const one = photo.current; if (one?.naturalWidth) setTall(one.naturalHeight > one.naturalWidth * 0.8); };
   useEffect(measure, [main?.src]);
   useEffect(() => {
     const look = new IntersectionObserver(([one]) => setPast(!one.isIntersecting), { rootMargin: "-90px 0px 0px" });
