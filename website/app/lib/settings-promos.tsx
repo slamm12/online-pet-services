@@ -3,7 +3,7 @@ import { useFetcher } from "react-router";
 import { Toast, type action } from "../routes/settings";
 import { dayKey, offText, peso, shortDay } from "./format";
 import type { Promo } from "./settings";
-import { Modal } from "./ui";
+import { Modal, Scroll } from "./ui";
 
 type Kind = "percent" | "amount";
 /** The type of discount and its number. Changing the type starts the number empty again. */
@@ -39,12 +39,12 @@ export function Promos({ promos, lowest, action: to }: { promos: Promo[]; lowest
     <>
       {turn.data?.error && <p className="err" role="alert">{turn.data.error}</p>}
       {promos.length === 0 ? <p>No promo codes yet.</p> : (
-        <div className="scroll"><table style={{ minWidth: 720 }}>
-          <thead><tr><th>Code</th><th>Discount</th><th>Start date</th><th>End date</th><th>Status</th><th /></tr></thead>
+        <Scroll label="Promo codes"><table style={{ minWidth: 720 }}>
+          <thead><tr><th>Code</th><th>Discount</th><th>Start date</th><th>End date</th><th>Status</th><th><span className="sr">Edit</span></th></tr></thead>
           <tbody>{promos.map((promo) => (
             <tr key={promo.id}><th scope="row">{promo.code}</th><td>{offText(promo)}</td><td>{shortDay(promo.start_date)}</td><td>{shortDay(promo.end_date)}</td><td>{status(promo)}</td>
               <td><button type="button" className="alt" aria-label={`Edit ${promo.code}`} onClick={() => setEditing(promo)}>Edit</button></td></tr>
-          ))}</tbody></table></div>
+          ))}</tbody></table></Scroll>
       )}
       <make.Form method="post" action={to} className="box stack" style={{ maxWidth: 640 }} ref={form}>
         <h2>Make a promo code</h2>

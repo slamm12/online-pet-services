@@ -5,7 +5,7 @@ import { addDays, dayKey, isDay, mondayOf, onlinePrice, peso, plural, serviceTex
 import { usePhone } from "../lib/screen";
 import { pageOf, Pages, showing, useSearch } from "../lib/search";
 import { StaffPage } from "../lib/staff";
-import { Modal } from "../lib/ui";
+import { Modal, Scroll } from "../lib/ui";
 import { myShop } from "../server/branch";
 import { must } from "../server/db";
 import { signedIn } from "../server/session";
@@ -80,7 +80,7 @@ export default function Bookings({ loaderData }: Route.ComponentProps) {
         <input type="hidden" name="sort" /><input type="hidden" name="dir" />
         <div className="row" style={{ alignItems: "end" }}>{search}{any ? <Link className="btn alt" to="?">Clear filters</Link> : <button type="button" className="alt" disabled>Clear filters</button>}</div>
         {range}
-        <div className="scroll"><table className="book">
+        <Scroll label="Bookings"><table className="book">
           <thead>
             <tr>{columns.map(([key, words]) => <th key={key} scope="col" aria-sort={sort === key ? (up ? "ascending" : "descending") : undefined}><Link className="sort" to={to({ sort: key, dir: sort === key && !up ? "up" : "", page: "" })} preventScrollReset>{words}</Link></th>)}</tr>
             <tr>{columns.map(([key, , field]) => <td key={key}>{field}</td>)}</tr>
@@ -92,7 +92,7 @@ export default function Bookings({ loaderData }: Route.ComponentProps) {
             ))}
             {rows.length === 0 && <tr><td colSpan={columns.length}>{none}</td></tr>}
           </tbody>
-        </table></div>
+        </table></Scroll>
       </Form>
       <Pages page={page} total={total} to={to}>{rows.length > 0 && showing(page, total)}</Pages>
     </StaffPage>

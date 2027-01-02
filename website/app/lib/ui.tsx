@@ -10,8 +10,10 @@ export const BURGER = <svg viewBox="0 0 26 20" aria-hidden="true"><path d="M1 2h
 export const CloseIcon = CROSS;
 
 export const Brand = () => <Link className="home" to="/" aria-label="Home page"><span className="brand" /></Link>;
+/** The name on the browser's tab, and the first thing a screen reader says. React moves it to the top of the page. */
+export const PageTitle = ({ title, place }: { title: string; place?: string }) => <title>{`${title} | ${place || "Online Pet Services"}`}</title>;
 /** The top of pages that belong to no shop, such as the home page and Log in. */
-export const SiteTop = () => <header className="top"><Brand /><nav className="out"><Link to="/login">Log in</Link></nav></header>;
+export const SiteTop = ({ title, inside }: { title: string; inside?: boolean }) => <><PageTitle title={title} /><header className="top"><Brand /><nav className="out"><Link to="/login">{inside ? "Go to my pages" : "Log in"}</Link></nav></header></>;
 
 export const Line = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) =>
   <div className={`line ${className}`}><span>{name}</span><span>{children}</span></div>;
@@ -42,6 +44,18 @@ export function Modal({ open, onClose, id, label, keep, children }: { open: bool
       {(open || keep) && children}
     </dialog>
   );
+}
+
+/** A wide table that scrolls sideways. When it is wider than the screen, the arrow keys can scroll it too. */
+export function Scroll({ label, children, busy }: { label: string; children: ReactNode; busy?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [wider, setWider] = useState(false);
+  useEffect(() => {
+    const look = new ResizeObserver(() => box.current && setWider(box.current.scrollWidth > box.current.clientWidth + 1));
+    look.observe(box.current!);
+    return () => look.disconnect();
+  }, []);
+  return <div className="scroll" ref={box} aria-busy={busy} {...(wider && { tabIndex: 0, role: "region", "aria-label": label })}>{children}</div>;
 }
 
 /** Words that open a longer text in a small window. */
@@ -90,7 +104,7 @@ export function Pop({ title, step, back, close, message, shop, children }: {
   }, [close, navigate]);
   const name = <h1 tabIndex={-1} id={id} ref={heading}>{title}</h1>;
   const main = (
-    <main className={`pop in ${wide ? "w" : ""} ${message ? "msg" : ""}`}>
+    <main id="page" className={`pop in ${wide ? "w" : ""} ${message ? "msg" : ""}`}>
       <div className="popbar">
         {back && !wide && <button type="button" className="pbtn bk" aria-label="Back" onClick={back}>{BACK}</button>}
         <div>{message ? <strong>{shop}</strong> : name}{(step || !message) && <span>{step ? `Step ${step} of 4` : shop}</span>}</div>
@@ -99,7 +113,7 @@ export function Pop({ title, step, back, close, message, shop, children }: {
       <div className={`popbody ${wide && !message ? "wpage" : "stack phone"}`}>{message && name}{children}</div>
     </main>
   );
-  return <div className={wide ? "popw" : undefined} role="dialog" aria-modal="true" aria-labelledby={id}>{main}</div>;
+  return <div className={wide ? "popw" : undefined} role="dialog" aria-modal="true" aria-labelledby={id}><PageTitle title={title} place={shop} />{main}</div>;
 }
 
 /** The page on the left and "Your booking" on the right, on a computer. */

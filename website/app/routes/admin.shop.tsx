@@ -8,6 +8,7 @@ import { usePhone } from "../lib/screen";
 import { explainAdmin, oneShop, readThread, tellOwners } from "../server/admin";
 import { isId, text } from "../server/db";
 import { signedIn } from "../server/session";
+import { Scroll } from "../lib/ui";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
@@ -103,10 +104,10 @@ export default function ClientPage({ loaderData: { shop, said } }: Route.Compone
             ["Logins", `${users.length} of ${limits(plan).logins}`], ["Owner last logged in", seen ? longDay(dayKey(seen)) : none("Not yet")],
           ]} /></section>
       </div>
-      <section className="stack tight"><h2>Branches</h2><div className="scroll"><table className="btab" style={{ minWidth: 0 }}>
+      <section className="stack tight"><h2>Branches</h2><Scroll label="Branches"><table className="btab" style={{ minWidth: 0 }}>
         <thead><tr><th scope="col">Branch</th><th scope="col">Phone number</th><th scope="col" style={{ textAlign: "left" }}>Website</th></tr></thead>
         <tbody>{shop.branches.map((branch) => <tr key={branch.id}><th scope="row">{branch.name}</th><td>{branch.phone || none()}</td><td style={{ textAlign: "left" }}><Link to={`/book?shop=${branch.slug}`} style={{ overflowWrap: "anywhere" }}>/book?shop={branch.slug}</Link></td></tr>)}</tbody>
-      </table></div></section>
+      </table></Scroll></section>
       <div className="duo"><section className="box"><div className="boxh"><h2>Description</h2></div>
         <about.Form method="post" className="stack">
           <label className="f">Only you can see this<textarea name="about" rows={5} maxLength={2000} defaultValue={client.about} /></label>

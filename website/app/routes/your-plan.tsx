@@ -4,7 +4,7 @@ import { longDay, peso, plural } from "../lib/format";
 import { bill, limits, subscription } from "../lib/plan";
 import { usePhone } from "../lib/screen";
 import { StaffPage } from "../lib/staff";
-import { Line } from "../lib/ui";
+import { Line, Scroll } from "../lib/ui";
 import { myShop, readMyPlan } from "../server/branch";
 import { signedIn } from "../server/session";
 
@@ -27,7 +27,7 @@ export default function YourPlan({ loaderData: mine }: Route.ComponentProps) {
     <StaffPage on="Your plan" title="Your plan" side={change}>
       <p>{paused ? "New online bookings are stopped for now." : `${subscription(mine)}.`} {plan.in_trial ? "First" : "Next"} payment due {longDay(plan.due_on)}.</p>
       {phone && <div>{change}</div>}
-      <div className="scroll"><table style={{ minWidth: 820 }}>
+      <Scroll label="What you use"><table style={{ minWidth: 820 }}>
         <thead><tr><th>What</th><th>You use</th><th>Included</th><th>Extra you added</th><th>Price for one more</th></tr></thead>
         <tbody>
           {row("Logins", mine.users.length, limits(plan).logins, plan.logins, plan.extra_logins, plan.login_price)}
@@ -35,7 +35,7 @@ export default function YourPlan({ loaderData: mine }: Route.ComponentProps) {
           <tr><th scope="row">Online bookings this month</th><td><strong>{bookings}{plan.bookings !== null && ` of ${plan.bookings}`}</strong></td><td>{plan.bookings ?? "No limit"}</td><td>{above ? `${above}, ${peso(above * plan.booking_price)}` : "None"}</td>
             <td>{plan.bookings !== null && `${peso(plan.booking_price)} each. `}Cancelled ones do not count.</td></tr>
         </tbody>
-      </table></div>
+      </table></Scroll>
       <div className="cols">
         <section className="box stack"><h2>Your monthly total</h2>
           <div>{lines.map(([name, amount]) => <Line key={name} name={name}>{amount < 0 ? `less ${peso(-amount)}` : peso(amount)}</Line>)}<Line name="Total each month" className="total">{peso(total)}</Line><p className="small muted">Sample prices, not final.</p></div>

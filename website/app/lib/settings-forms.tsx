@@ -154,7 +154,7 @@ export function Services({ data, set, others }: Edit<ServicesData> & { others: {
           <RichArea label="What is included" maxLength={500} value={one.description} change={(description) => service(i, { description })} />
           <div style={four}>{price("Small (base) *", one, i, "price_small")}{price("Big *", one, i, "price_big")}{price("Very big *", one, i, "price_xl")}{price("Add for some knots", one, i, "knots_some")}{price("Add for heavy knots", one, i, "knots_heavy")}</div>
           <div className="row between"><label className="check"><input type="checkbox" checked={!one.hidden} onChange={(event) => service(i, { hidden: !event.target.checked })} />Show on the booking page</label>
-            <button type="button" className="link" aria-label={`Remove ${one.name || "this service"}`} onClick={() => set({ services: data.services.filter((_, j) => j !== i) })}>Remove this service</button></div>
+            <button type="button" className="link" aria-label={`Remove this service${one.name && `: ${one.name}`}`} onClick={() => set({ services: data.services.filter((_, j) => j !== i) })}>Remove this service</button></div>
         </section>
       ))}
       <div className="row"><button type="button" className="alt" onClick={() => set({ services: [...data.services, NEW_SERVICE] })}>Add a service</button>{others.map((one) => <button key={one.id} type="button" className="alt" onClick={() => copy(one)}>Copy from {one.name}</button>)}</div>

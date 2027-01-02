@@ -1,15 +1,19 @@
 import { Link, useRouteLoaderData } from "react-router";
+import type { Route } from "./+types/home";
 import { SiteTop } from "../lib/ui";
-import type { loader } from "../root";
+import type { loader as rootLoader } from "../root";
+import { hasSession } from "../server/session";
+
+export const loader = ({ request }: Route.LoaderArgs) => ({ inside: hasSession(request) });
 
 const STEPS = [["Set up your shop", "Add services, prices and open hours."], ["Share your link", "Send it to customers on Facebook."], ["Get paid bookings", "Each one shows on your calendar."]];
 
-export default function Home() {
-  const test = useRouteLoaderData<typeof loader>("root")?.test;
+export default function Home({ loaderData }: Route.ComponentProps) {
+  const test = useRouteLoaderData<typeof rootLoader>("root")?.test;
   return (
     <>
-      <SiteTop />
-      <main className="stack">
+      <SiteTop title="Online booking for pet groomers" inside={loaderData.inside} />
+      <main id="page" className="stack">
         <section className="hero">
           <div className="stack">
             <h1>Online booking for pet groomers</h1>

@@ -5,7 +5,7 @@ import { plural } from "../lib/format";
 import { limits } from "../lib/plan";
 import { usePhone } from "../lib/screen";
 import { StaffPage } from "../lib/staff";
-import { Modal } from "../lib/ui";
+import { Modal, Scroll } from "../lib/ui";
 import { myShop, readMyPlan } from "../server/branch";
 import { explain, isEmail, isId, must, serverDb, text } from "../server/db";
 import { sendInvite } from "../server/invites";
@@ -73,12 +73,12 @@ export default function Team({ loaderData, actionData }: Route.ComponentProps) {
     <StaffPage on="Staff" title="Staff">
       <p>Each person logs in with their own email. You choose what they can see.</p>
       {people.length === 0 ? <p>No staff yet.</p> : (
-        <div className="scroll"><table className={phone ? "cards" : undefined} style={{ minWidth: 640 }}>
+        <Scroll label="Staff"><table className={phone ? "cards" : undefined} style={{ minWidth: 640 }}>
           <thead><tr><th>Name</th><th>Email</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{people.map((one) => (
             <tr key={one.user_id}><th scope="row">{one.name || "No name"}</th><td {...line("Email")} style={{ overflowWrap: "anywhere" }}>{one.email}</td><td {...line("Branch")}>{branches.find((branch) => branch.id === one.branch_id)?.name}</td><td {...line("Status")}>{one.invited ? "Invited" : "Active"}</td>
               <td><div className="row"><Link className="btn alt" to={`/staff/${one.user_id}`}>Permissions</Link>{one.invited && <Again user={one.user_id} />}<button type="button" className="alt" aria-label={`Remove ${one.name}`} onClick={() => setLeaving(one)}>Remove</button></div></td></tr>
-          ))}</tbody></table></div>
+          ))}</tbody></table></Scroll>
       )}
       {limit !== null ? (
         <section className="box stack" style={{ maxWidth: 640 }}><h2>Add a staff member</h2><p>Your plan has {plural(limit, "login")}, and {limit === 1 ? "it is" : "all are"} in use. Remove someone first, or ask us to add a login.</p><div><Link className="btn" to="/messages?about=plan">Message us</Link></div></section>

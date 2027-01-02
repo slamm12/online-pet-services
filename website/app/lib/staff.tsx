@@ -5,7 +5,7 @@ import type { loader } from "../routes/staff";
 import type { Can } from "../server/branch";
 import { Bell } from "./bell";
 import { usePhone } from "./screen";
-import { BACK, Brand, BURGER, CloseIcon, Modal } from "./ui";
+import { BACK, Brand, BURGER, CloseIcon, Modal, PageTitle } from "./ui";
 
 export const useStaff = () => useRouteLoaderData<typeof loader>("routes/staff")!;
 /** What this person may do. Owners may do everything. */
@@ -28,8 +28,9 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
   const heading = title && <h1 tabIndex={-1}>{title}</h1>;
   const main = (inside: ReactNode) => (
     <>
+      <PageTitle title={title ?? on ?? "Calendar"} place={name} />
       {!branch && !back && notes.length > 0 && <div className="bar" role="status">{notes.map((note) => <p key={note}><strong>{note}</strong> <Link to="/plan">See your plan</Link></p>)}</div>}
-      <main className={`stack ${phone ? "phone" : ""}`}>{inside}</main>
+      <main id="page" className={`stack ${phone ? "phone" : ""}`}>{inside}</main>
     </>
   );
   if (small)

@@ -1,4 +1,5 @@
 import { limits, type AdminShop, type Plan, type PlanNumbers } from "./plan";
+import { Scroll } from "./ui";
 
 const Num = ({ name, label, value, min = 0, none }: { name: string; label: string; value: number | null; min?: number; none?: boolean }) =>
   <input className="n" type="number" name={name} aria-label={label} defaultValue={value ?? ""} min={min} max={1000000} required={!none} placeholder={none ? "No limit" : undefined} />;
@@ -14,8 +15,8 @@ export function PlanTable({ plan, shop, now }: { plan: PlanNumbers; shop?: Admin
     </tr>
   );
   return (
-    <div className="scroll"><table style={{ minWidth: shop ? 860 : 680 }}>
-      <thead><tr><th>What</th><th>Included</th><th>Price for one more (₱)</th>{shop ? <><th>Extra added</th><th>In use now</th></> : <th />}</tr></thead>
+    <Scroll label="What the plan includes"><table style={{ minWidth: shop ? 860 : 680 }}>
+      <thead><tr><th>What</th><th>Included</th><th>Price for one more (₱)</th>{shop ? <><th>Extra added</th><th>In use now</th></> : <th><span className="sr">What it means</span></th>}</tr></thead>
       <tbody>
         {row("Logins", "login", "logins", "login_price", "extra_logins", shop?.users.length ?? 0)}
         {row("Branches", "branch", "branches", "branch_price", "extra_branches", shop?.branches.length ?? 0)}
@@ -26,7 +27,7 @@ export function PlanTable({ plan, shop, now }: { plan: PlanNumbers; shop?: Admin
           {shop ? <><td>Counted for you</td><td>{shop.bookings}</td></> : <td>for each booking</td>}
         </tr>
       </tbody>
-    </table></div>
+    </table></Scroll>
   );
 }
 

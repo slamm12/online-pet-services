@@ -6,7 +6,7 @@ import type { action } from "../routes/admin.shop";
 import { dayKey, longDay, peso } from "./format";
 import { bill, isOver, limits, PAUSE_REASONS, PAY_WAYS, type AdminShop } from "./plan";
 import { usePhone } from "./screen";
-import { BACK, Brand, BURGER, CloseIcon, CopyButton, Modal } from "./ui";
+import { BACK, Brand, BURGER, CloseIcon, CopyButton, Modal, PageTitle } from "./ui";
 
 const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
 
@@ -22,6 +22,7 @@ export function AdminPage({ on, title, back, phone, head = true, children }: { o
   ));
   return (
     <>
+      <PageTitle title={title} place="System administrator" />
       <header className="top">
         {small ? back ? <><Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link>{heading}</>
           : <><button type="button" className="ibtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>{BURGER}</button><strong>System administrator</strong></>
@@ -32,7 +33,7 @@ export function AdminPage({ on, title, back, phone, head = true, children }: { o
           <div className="mhead"><div><strong>System administrator</strong><br /><span className="brand" /></div><button type="button" className="pbtn" aria-label="Close menu" onClick={close}>{CloseIcon}</button></div>
           <nav className="mlinks" aria-label="Menu">{links}<LogOut /></nav>
         </Modal>, document.body)}
-      <main className={`stack ${phone ? "phone" : ""}`}>{head && !(small && back) && heading}{children}</main>
+      <main id="page" className={`stack ${phone ? "phone" : ""}`}>{head && !(small && back) && heading}{children}</main>
     </>
   );
 }

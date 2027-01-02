@@ -3,7 +3,7 @@ import { Form, Link, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/pet";
 import { BREEDS, GENDERS, LIVE, peso, serviceText, shortDay, dayKey, STATUS, whenText, type Extra } from "../lib/format";
 import { StaffPage, useCan } from "../lib/staff";
-import { Modal } from "../lib/ui";
+import { Modal, Scroll } from "../lib/ui";
 import { explain, isEmail, isId, text } from "../server/db";
 import { signedIn, type SessionDb } from "../server/session";
 
@@ -60,8 +60,8 @@ export default function PetHistory({ loaderData, actionData }: Route.ComponentPr
       {actionData?.saved && <p className="soft" role="status">{actionData.saved}</p>}
       {notes.length > 0 && <div className="soft"><strong>Notes for staff</strong>{notes.map((visit) => <span key={visit.id}><br />{shortDay(dayKey(visit.starts_at))}: {visit.note}</span>)}</div>}
       {pet.visits.length === 0 ? <p>No visits yet.</p> : (
-        <div className="scroll"><table style={{ minWidth: 900 }}>
-          <thead><tr><th>Visit</th><th>Branch</th><th>Service</th><th>Size</th><th>Knots</th>{checkin && <th>Final price</th>}<th>Note</th><th /></tr></thead>
+        <Scroll label="Visits"><table style={{ minWidth: 900 }}>
+          <thead><tr><th>Visit</th><th>Branch</th><th>Service</th><th>Size</th><th>Knots</th>{checkin && <th>Final price</th>}<th>Note</th><th><span className="sr">Wrong pet</span></th></tr></thead>
           <tbody>{pet.visits.map((visit) => {
             const day = shortDay(dayKey(visit.starts_at));
             return (
@@ -71,7 +71,7 @@ export default function PetHistory({ loaderData, actionData }: Route.ComponentPr
                 <td>{pet.visits.length > 1 && checkin && visit.mine && LIVE.includes(visit.status) && <button type="button" className="link" aria-label={`Not this pet: ${day}`} onClick={() => setMoving(visit)}>Not this pet</button>}</td></tr>
             );
           })}</tbody>
-        </table></div>
+        </table></Scroll>
       )}
       {checkin && can("contact") && <div><button type="button" className="alt" onClick={() => setFixing(true)}>Fix details</button></div>}
       {pet.changes.length > 0 && <section><h2>Changes</h2>{pet.changes.map((one) => <p key={one.id} style={{ borderBottom: "1px solid var(--hair)", padding: "8px 0", overflowWrap: "anywhere" }}>{one.words}<br /><span className="small muted">{one.who}, {whenText(one.at)}</span></p>)}</section>}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addDays, atManila, dayKey, dayNumber, dayText, lengthText, mondayOf, timeText, weekday, weekName } from "./format";
+import { addDays, atManila, dayKey, dayNumber, dayText, lengthText, mondayOf, timeText, weekday, weekName, monthOf } from "./format";
 
 type Props = {
   branch: { ahead_days: number; phone?: string }; days: [string, string[]][]; wanted?: string | null; start: string | null; choose: (time: string | null) => void;
@@ -30,7 +30,7 @@ export function DayTimes(props: Props) {
         </div>
         <div className="seven">
           {Array.from({ length: 7 }, (_, i) => addDays(week, i)).map((one) => (
-            <button key={one} type="button" className="dayb" aria-label={dayText(atManila(one))} aria-pressed={one === day} disabled={!open.has(one)} onClick={() => { setDay(one); choose(null); }}>{weekday(one)}<br /><strong>{dayNumber(one)}</strong></button>
+            <button key={one} type="button" className="dayb" aria-pressed={one === day} disabled={!open.has(one)} onClick={() => { setDay(one); choose(null); }}>{weekday(one)}<br /><span className="sr">{monthOf(one)} </span><strong>{dayNumber(one)}</strong></button>
           ))}
         </div>
       </section>

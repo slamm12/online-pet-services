@@ -16,6 +16,8 @@ export function openSession(request: Request) {
   });
   return { db, addCookies: (headers: Headers) => cookies.forEach(([, cookie]) => headers.append("Set-Cookie", cookie)) };
 }
+/** True when this browser has a login saved. It may be over, so check it before showing anything private. */
+export const hasSession = (request: Request) => /(^|;\s*)sb-[^=;]*-auth-token/.test(request.headers.get("Cookie") ?? "");
 export type SessionDb = ReturnType<typeof openSession>["db"];
 
 /** For pages that need a login: context.get(signedIn) */

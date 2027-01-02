@@ -5,7 +5,6 @@ import { must } from "../server/db";
 import { requireLogin, signedIn } from "../server/session";
 
 export const middleware: Route.MiddlewareFunction[] = [requireLogin, requireAdmin];
-export const meta: Route.MetaFunction = () => [{ title: "System administrator" }];
 
 /** An administrator can also own a shop, with the same login. */
 export async function loader({ context }: Route.LoaderArgs) {

@@ -2,11 +2,11 @@ import { RichText } from "../lib/rich";
 import { useEffect, useRef, useState } from "react";
 import { Form, Link, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/shop";
-import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, weekday, weekName, whenText } from "../lib/format";
+import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, weekday, weekName, whenText, monthOf } from "../lib/format";
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
 import { Theme } from "../lib/theme";
-import { Facebook, TimeLeft } from "../lib/ui";
+import { Facebook, TimeLeft, PageTitle } from "../lib/ui";
 import { must, serverDb } from "../server/db";
 import { findBranch, shopHome, type Home } from "../server/shop";
 
@@ -22,14 +22,13 @@ export async function loader({ url, params, request }: Route.LoaderArgs) {
 /** The page behind the booking steps stays as it is until the customer comes back to it. */
 export const shouldRevalidate = ({ nextUrl }: ShouldRevalidateFunctionArgs) => nextUrl.pathname === "/book";
 
-export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData?.home?.title ?? "Online Pet Services" }];
-
 export default function Shop({ loaderData: { home, colors } }: Route.ComponentProps) {
   const behind = useLocation().pathname !== "/book";
   const wide = useWide();
   return (
     <>
       <Theme colors={colors} shopPage />
+      {!behind && home && <PageTitle title={home.title} />}
       <Outlet />
       {home && (!behind || wide) && <div inert={behind} aria-hidden={behind || undefined}><ShopHome home={home} behind={behind} /></div>}
     </>
@@ -68,7 +67,7 @@ function ShopHome({ home, behind }: { home: Home; behind: boolean }) {
         <div><h1>{home.title}</h1>{wide && <p>{contact.map((one, i) => <span key={i}>{i > 0 && ", "}{one}</span>)}</p>}</div>
         {wide && button}
       </header>
-      <Main className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
+      <Main id={behind ? undefined : "page"} className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
         {!home.open && <div className="box"><strong>{shut}</strong></div>}
         <section className={`about ${home.photos.length ? "" : "nopics"}`}>
           <div className="lead">
@@ -167,8 +166,8 @@ function FreeWeek({ home, hours, wanted, choose }: { home: Home; hours: React.Re
         <>
           <div className="seven">
             {home.days.map((one) => (
-              <button key={one.day} type="button" className="dayb" aria-label={dayText(atManila(one.day))} aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
-                onClick={() => { setAsked(one.day); choose(null); }}>{weekday(one.day)}<br /><strong>{dayNumber(one.day)}</strong></button>
+              <button key={one.day} type="button" className="dayb" aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
+                onClick={() => { setAsked(one.day); choose(null); }}>{weekday(one.day)}<br /><span className="sr">{monthOf(one.day)} </span><strong>{dayNumber(one.day)}</strong></button>
             ))}
           </div>
           {day && (
