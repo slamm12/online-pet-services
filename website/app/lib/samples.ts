@@ -1,4 +1,4 @@
-/** Example photos for the made-up shops in supabase/seed.sql, shown until the shop adds its own. Who made them: public/samples/credits.html */
+/** Photos for the example shops, shown until the shop adds its own. */
 export const SAMPLES: Record<string, { src: string; alt: string }[]> = {
   "happy-paws-makati": [
     { src: "/samples/happy-paws-makati-1.jpg", alt: "A white dog on a red cushion" },
@@ -21,4 +21,11 @@ export const SAMPLES: Record<string, { src: string; alt: string }[]> = {
     { src: "/samples/fluff-corner-4.jpg", alt: "A smiling white dog" },
     { src: "/samples/fluff-corner-5.jpg", alt: "A white and orange cat" },
   ],
+  "mews-shop-quezon-city": [
+    { src: "/samples/mews-shop-1.jpg", alt: "A white curly dog on a red blanket" },
+    { src: "/samples/mews-shop-2.jpg", alt: "A white curly dog sitting on a rug" },
+    { src: "/samples/mews-shop-3.jpg", alt: "The face of a white dog, close up" },
+  ],
 };
+/** The photos of these shops are free to use if their makers are named: see public/samples/credits.html. */
+export const CREDITED = ["happy-paws-makati", "happy-paws-cebu", "fluff-corner"];

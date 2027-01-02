@@ -210,9 +210,9 @@ a,button,label,summary,select{touch-action:manipulation}button:active:not(:disab
 /* How many requests wait for an answer, beside the word in the bar and the menu. */
 .mlinks a strong{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin:0 0 0 6px;border-radius:11px;background:var(--brand);color:var(--on-brand);font-size:13px}
 
-/* Times and days: available in light green, taken in gray stripes and crossed out. The chosen one has the shop's color and a check mark. These two looks are the same in every shop. */
+/* Times and days: available in light green, taken in gray stripes. The chosen one has the shop's color and a check mark. These two looks are the same in every shop. */
 .can:is(button,a),.key{background:#e6f6e9;color:#12351d;border:1.5px solid #1f7a3a}.can:is(button,a):hover{background:#cdebd4;color:#12351d}
 .can[aria-pressed=true],.can[aria-pressed=true]:hover{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}.times .can[aria-pressed=true]::before{content:"\2713\a0";content:"\2713\a0" / ""}
-.gone,.gone:is(button):disabled{background:repeating-linear-gradient(-45deg,#f1f1f1 0 7px,#dcdcdc 7px 14px);color:#474747;border:1.5px solid #8c8c8c;opacity:1;text-decoration:none}button.gone.gone{text-decoration:line-through}button.gone s{text-decoration:none}
-.off{position:absolute;left:5px;right:5px;display:grid;place-items:center;border-radius:var(--radius);font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
+.gone,.gone:is(button):disabled{background:repeating-linear-gradient(-45deg,#bfbfbf 0 7px,#a6a6a6 7px 14px);color:#111;border:1.5px solid #6b6b6b;opacity:1;text-decoration:none}button.gone.gone:disabled{color:#111;opacity:1;text-decoration:none}
+.tkn{position:absolute;left:5px;right:5px;display:grid;place-items:center;border-radius:var(--radius);font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
 .hd+.guide{margin-bottom:12px}.guide{display:flex;align-items:center;gap:6px;font-size:14px;margin:0}.key{display:inline-block;width:20px;height:20px;border-radius:5px}.key.gone{margin-left:12px}

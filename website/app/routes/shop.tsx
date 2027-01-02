@@ -87,7 +87,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
           </section>
-          {home.photos.length > 0 ? <Photos photos={home.photos} samples={home.samples} /> : wide && (
+          {home.photos.length > 0 ? <Photos photos={home.photos} credit={home.credit} /> : wide && (
             <div className="pics few"><div className="soft nopic">{home.logo ? <img className="logo" src={home.logo} alt="" /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}No shop photos yet</div></div>
           )}
           <Where home={home} hours={hours} />
@@ -131,7 +131,7 @@ function Where({ home, hours }: { home: Home; hours: React.ReactNode }) {
 }
 
 /** Shop photos change by themselves every 5 seconds. They wait while someone points at or touches them. */
-function Photos({ photos, samples }: { photos: Home["photos"]; samples: boolean }) {
+function Photos({ photos, credit }: { photos: Home["photos"]; credit: boolean }) {
   const [on, setOn] = useState(0);
   const [held, setHeld] = useState(false);
   const touch = useRef<number | null>(null);
@@ -151,7 +151,7 @@ function Photos({ photos, samples }: { photos: Home["photos"]; samples: boolean 
         {photos.map(({ src, alt }, i) => <img key={src} className={i === on ? "on" : ""} src={i <= far || i === on ? src : undefined} alt={alt} />)}
       </div>
       <div className="dots">{photos.map(({ src }, i) => <button key={src} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-current={i === on || undefined} onClick={() => show(i)} />)}</div>
-      {samples && <p className="small muted">Example photos. <a href="/samples/credits.html">Who made them</a></p>}
+      {credit && <p className="small muted">Example photos. <a href="/samples/credits.html">Who made them</a></p>}
     </div>
   );
 }
@@ -188,8 +188,8 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
               <div className="wb">
                 {why && <span className="why">{why}</span>}
                 {taken.map((part) => (
-                  <div key={part.start} className="off gone" style={{ top: `${place(part.start)}%`, height: `${place(part.end) - place(part.start)}%` }}>
-                    <span><s>{clock(part.start)}{part.end - part.start >= 75 ? <><br />to {clock(part.end)}</> : <span className="sr"> to {clock(part.end)}</span>}</s><span className="sr">, taken</span></span>
+                  <div key={part.start} className="tkn gone" style={{ top: `${place(part.start)}%`, height: `${place(part.end) - place(part.start)}%` }}>
+                    <span>{clock(part.start)}{part.end - part.start >= 75 ? <><br />to {clock(part.end)}</> : <span className="sr"> to {clock(part.end)}</span>}<span className="sr">, taken</span></span>
                   </div>
                 ))}
                 {parts.map((part) => (

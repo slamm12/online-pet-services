@@ -1,6 +1,6 @@
 import { stillNeeded, type Question } from "../lib/settings";
 import { takenTimes, type Days } from "../lib/calendar";
-import { SAMPLES } from "../lib/samples";
+import { CREDITED, SAMPLES } from "../lib/samples";
 import { must, serverDb } from "./db";
 import { pictureUrl } from "./settings";
 import { addDays, dayKey, hoursOn, hoursText, minuteOf, mondayOf, shopTitle, specialText, type Hours } from "../lib/format";
@@ -88,7 +88,7 @@ export async function shopHome(slug: string | null, askedWeek: string | null) {
   const hours = days.flatMap(({ day }) => hoursOn(branch.hours, special, day) ?? []);
   const varies = (service: (typeof services)[number]) => new Set([service.price_small, service.price_big, service.price_xl]).size > 1 || service.knots_some + service.knots_heavy > 0;
   return {
-    slug: branch.slug, title, code: shop.code, logo: shop.logo, colors: shop.colors, photos: branch.photos.length ? branch.photos.map((photo, i) => ({ src: pictureUrl(photo), alt: `${title}, photo ${i + 1}` })) : SAMPLES[branch.slug] ?? [], samples: !branch.photos.length && !!SAMPLES[branch.slug], description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
+    slug: branch.slug, title, code: shop.code, logo: shop.logo, colors: shop.colors, photos: branch.photos.length ? branch.photos.map((photo, i) => ({ src: pictureUrl(photo), alt: `${title}, photo ${i + 1}` })) : SAMPLES[branch.slug] ?? [], credit: !branch.photos.length && CREDITED.includes(branch.slug), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
     open, needs, paused: shop.paused, today, week, days,
     prices: [...services.map((one) => ({ name: one.name, price: one.price_small, from: varies(one) })), ...extras.map((one) => ({ name: one.name, price: one.price, from: false }))],
     isFirst: week <= mondayOf(today), isLast: addDays(week, 7) > last,
