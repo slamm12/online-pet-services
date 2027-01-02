@@ -645,8 +645,8 @@ test("a shop's accent color is optional, must be a color, and stays when nothing
 });
 
 test("a shop's border and font choices take only plain words and colors, and stay when nothing is sent about them", async () => {
-  const shop = await makeShop("edges", 1);
-  const [owner, other] = [await person("owner", shop, null), await person("owner", await makeShop("fonts", 1), null)];
+  const shop = await makeShop("vines", 1);
+  const [owner, other] = [await person("owner", shop, null), await person("owner", await makeShop("words", 1), null)];
   const business = { name: "Shop", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111" };
   const save = (theme?: unknown, who = owner) => who.rpc("save_business", { p_shop: shop.shop, p_data: { ...business, ...(theme !== undefined && { theme }) } as never });
   const now = async () => (await server.from("shops").select("theme").eq("id", shop.shop).single()).data?.theme;
