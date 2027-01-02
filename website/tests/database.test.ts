@@ -223,7 +223,7 @@ test("a reminder is queued once, about an hour before, and only for booked visit
 test("only the owner can change a shop's settings", async () => {
   const shop = await makeShop("hset", 1);
   const [owner, staff, stranger] = [await person("owner", shop, null), await person("staff", shop, shop.branch), await person("owner", two, null)];
-  const business = { name: "New name", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111" };
+  const business = { name: "New name", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111", accent_color: "#f2b705" };
   const branch = { name: "Main", address: "1 Street", map_url: "", phone: "0900", notice_email: "a@example.com", info: "", hours: open, special: [{ start_date: DAY, end_date: DAY, opens: 600, closes: 900 }], photos: [] as string[] };
   const service = { name: "Bath", description: "", minutes: 45, price_small: 400, price_big: 500, price_xl: 600, knots_some: 0, knots_heavy: 0, hidden: false };
   const services = { kg_small: 10, kg_big: 25, big_minutes: 30, xl_minutes: 60, some_minutes: 15, heavy_minutes: 30, extras: [], services: [{ ...service, id: null }, { ...service, id: shop.service, name: "Full groom" }] };
@@ -626,4 +626,19 @@ test("pet photos and vaccine cards are private, and unused ones are found", asyn
   expect((await fetch(`${local.API_URL}/storage/v1/object/public/pet-photos/${path}`)).ok).toBe(false);
   expect((await server.storage.from("pet-photos").download(path)).data?.size).toBe(3);
   expect((await server.rpc("unused_pictures").throwOnError()).data).not.toContain(path);
+});
+
+test("a shop's accent color is optional, must be a color, and stays when nothing is sent about it", async () => {
+  const shop = await makeShop("acc", 1);
+  const owner = await person("owner", shop, null);
+  const business = { name: "Shop", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111" };
+  const save = (more: object) => owner.rpc("save_business", { p_shop: shop.shop, p_data: { ...business, ...more } });
+  const now = async () => (await server.from("shops").select("accent_color").eq("id", shop.shop).single()).data?.accent_color;
+  expect(await now()).toBe("");
+  await save({ accent_color: "#f2b705" }).throwOnError();
+  await save({}).throwOnError();
+  expect(await now()).toBe("#f2b705");
+  expect((await save({ accent_color: "red;}" })).error).toBeTruthy();
+  await save({ accent_color: "" }).throwOnError();
+  expect(await now()).toBe("");
 });

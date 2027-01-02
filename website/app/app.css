@@ -218,3 +218,8 @@ a,button,label,summary,select{touch-action:manipulation}button:active:not(:disab
 .gone,.gone:is(button):disabled{background:repeating-linear-gradient(-45deg,#bfbfbf 0 7px,#a6a6a6 7px 14px);color:#111;border:1.5px solid #6b6b6b;opacity:1;text-decoration:none}button.gone.gone:disabled{color:#111;opacity:1;text-decoration:none}
 .tkn{position:absolute;left:5px;right:5px;display:grid;place-items:center;border-radius:var(--radius);font-size:14px;line-height:1.15;text-align:center;overflow:hidden}
 .hd+.guide{margin-bottom:12px}.guide{display:flex;align-items:center;gap:6px;font-size:14px;margin:0}.key{display:inline-block;width:20px;height:20px;border-radius:5px}.key.gone{margin-left:12px}
+
+/* A shop's accent color: small touches on its booking page. Green and gray times and the orange banner stay as they are. */
+.acc .h::after{content:"";display:block;width:44px;height:4px;margin-top:6px;border-radius:2px;background:var(--accent)}.acc .calhead .h::after{margin-top:4px}
+.acc .where{background:var(--tint);padding:16px;border-radius:var(--radius)}.acc .strip strong{background:var(--accent);color:var(--on-accent);padding:2px 10px;border-radius:var(--radius)}.acc .strip li>strong{justify-self:start;width:fit-content}
+.preview .price{padding:2px 10px;border-radius:var(--radius)}.preview .tinted{padding:10px 12px;border-radius:var(--radius);width:100%}

@@ -1,4 +1,5 @@
 -- For owners: who last downloaded the customer list. And a login is either an administrator or in a shop, never both.
+-- And an optional accent color for each shop.
 
 -- ---------- the customer list ----------
 
@@ -49,3 +50,18 @@ end $$;
 revoke all on function private.one_or_the_other from public, anon, authenticated;
 create trigger not_an_administrator before insert or update of user_id on public.members for each row execute function private.one_or_the_other();
 create trigger not_in_a_shop before insert or update of user_id on private.admins for each row execute function private.one_or_the_other();
+
+-- ---------- accent color ----------
+
+-- A shop's second color, for small touches on its booking page. Empty means none, which is how every shop starts.
+alter table public.shops add column accent_color text not null default '' check (accent_color ~ '^(#[0-9a-f]{6})?$');
+create or replace function public.save_business(p_shop uuid, p_data jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.check_owner(p_shop);
+  perform private.check_pictures(p_shop, array[p_data ->> 'logo']);
+  update public.shops s set name = trim(p_data ->> 'name'), description = p_data ->> 'description', logo = p_data ->> 'logo',
+    button_color = p_data ->> 'button_color', button_text = p_data ->> 'button_text', page_color = p_data ->> 'page_color', text_color = p_data ->> 'text_color',
+    accent_color = coalesce(p_data ->> 'accent_color', s.accent_color)
+    where s.id = p_shop;
+end $$;

@@ -7,7 +7,7 @@ import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessD
 import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
-import { colorWarning, PLAIN } from "./theme";
+import { colorWarning, PLAIN, tint, wordsOn } from "./theme";
 import { Looking } from "./ui";
 
 export type Edit<T> = { data: T; set: (part: Partial<T>) => void; action: string };
@@ -52,6 +52,9 @@ const Picture = ({ src, alt, remove }: { src: string; alt: string; remove: () =>
 
 const COLOR_NAMES = [["button_color", "Buttons"], ["button_text", "Button text"], ["page_color", "Page background"], ["text_color", "Page text"]] as const;
 export function Business({ data, set, action, pictures }: Edit<BusinessData> & { pictures: string }) {
+  const accent = data.accent_color;
+  // Turning the accent off and on again brings the same color back.
+  const [last, setLast] = useState(accent || "#f2b705");
   return (
     <div className="cols">
       <section className="stack"><h2>Your shop</h2>
@@ -61,7 +64,12 @@ export function Business({ data, set, action, pictures }: Edit<BusinessData> & {
       </section>
       <section className="stack"><h2>Theme colors</h2>
         <div className="colors">{COLOR_NAMES.map(([name, label]) => <Field key={name} type="color" label={label} value={data[name]} change={(color) => set({ [name]: color })} />)}</div>
-        <div className="preview" style={{ background: data.page_color, color: data.text_color }}><strong>Preview: Full groom</strong><span style={{ background: data.button_color, color: data.button_text }}>Choose a time</span></div>
+        <label className="check"><input type="checkbox" checked={!!accent} onChange={(event) => set({ accent_color: event.target.checked ? last : "" })} />Add an accent color (optional)</label>
+        {accent && <><div className="colors"><Field type="color" label="Accent" value={accent} change={(color) => { setLast(color); set({ accent_color: color }); }} /></div>
+          <p>A second color for small touches: the lines under headings, the prices, and a light background behind “Where we are”. Buttons keep their own color.</p></>}
+        <div className="preview" style={{ background: data.page_color, color: data.text_color }}><strong style={accent ? { borderBottom: `4px solid ${accent}` } : undefined}>Preview: Full groom</strong>
+          {accent && <><b className="price" style={{ background: accent, color: wordsOn(accent) }}>₱700</b><p className="tinted" style={{ background: tint(accent, data.page_color) }}>Where we are</p></>}
+          <span style={{ background: data.button_color, color: data.button_text }}>Choose a time</span></div>
         <p className="err" role="status">{colorWarning(data)}</p>
         <p className="muted">We will tell you if the words are hard to read.</p>
         <div><button type="button" className="link" onClick={() => set(PLAIN)}>Back to black and white</button></div>

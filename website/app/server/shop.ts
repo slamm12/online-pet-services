@@ -11,7 +11,7 @@ export async function findBranch(slug: string | null) {
   const db = serverDb();
   const { data, error } = await db
     .from("branches")
-    .select("*, shops(id, name, code, description, terms, tick, questions, paused, logo, button_color, button_text, page_color, text_color, branches(count)), services(*), extras(*), special_days(*)")
+    .select("*, shops(id, name, code, description, terms, tick, questions, paused, logo, button_color, button_text, page_color, text_color, accent_color, branches(count)), services(*), extras(*), special_days(*)")
     .eq("slug", slug ?? "")
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -22,7 +22,7 @@ export async function findBranch(slug: string | null) {
     branch: { ...branch, hours: branch.hours as Hours },
     special,
     shop: { name: shop.name, code: shop.code, description: shop.description, terms: shop.terms, tick: shop.tick, paused: shop.paused, logo: shop.logo && pictureUrl(shop.logo),
-      colors: { button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color },
+      colors: { button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color, accent_color: shop.accent_color },
       // Hidden questions are left out, except the ones the booking rules need.
       questions: (shop.questions as Question[]).map((one) => ((one.id === "bite" && !branch.allow_biters) || (one.id === "vax" && branch.needs_card) ? { ...one, hidden: false, required: true } : one)).filter((one) => !one.hidden) },
     open: !shop.paused && needs.length === 0, needs,

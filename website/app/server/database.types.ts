@@ -337,14 +337,14 @@ isOneToOne: false
                   ]
                 },"shops": {
                   Row: {
-                    "button_color": string,"button_text": string,"code": string,"created_at": string,"description": string,"id": string,"last_number": number,"logo": string,"name": string,"page_color": string,"paused": boolean,"questions": NonNullable<Json>,"terms": string,"text_color": string,"tick": string
+                    "accent_color": string,"button_color": string,"button_text": string,"code": string,"created_at": string,"description": string,"id": string,"last_number": number,"logo": string,"name": string,"page_color": string,"paused": boolean,"questions": NonNullable<Json>,"terms": string,"text_color": string,"tick": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "button_color"?: string,"button_text"?: string,"code": string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name": string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string,"tick"?: string
+                    "accent_color"?: string,"button_color"?: string,"button_text"?: string,"code": string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name": string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string,"tick"?: string
                   }
                   Update: {
-                    "button_color"?: string,"button_text"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name"?: string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string,"tick"?: string
+                    "accent_color"?: string,"button_color"?: string,"button_text"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"last_number"?: number,"logo"?: string,"name"?: string,"page_color"?: string,"paused"?: boolean,"questions"?: NonNullable<Json>,"terms"?: string,"text_color"?: string,"tick"?: string
                   }
                   Relationships: [
                     

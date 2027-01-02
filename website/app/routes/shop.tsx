@@ -83,7 +83,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
         <div><h1>{home.title}</h1></div>
         {wide && button}
       </header>
-      <Main id={behind ? undefined : "page"} className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
+      <Main id={behind ? undefined : "page"} className={`stack shop ${home.colors.accent_color ? "acc" : ""} ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
         {!home.open && <div className="box"><strong>{shut}</strong>{admin && <p>{home.paused ? "You paused this shop. To open it again, press Resume in your list of shops." : `The shop still needs: ${home.needs.join(", ")}. The owner adds this in Settings.`}</p>}</div>}
         <div className="intro">
           <section className="lead">
