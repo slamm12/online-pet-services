@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { beforeAll, expect, test } from "vitest";
 import { addDays, atManila, dayKey } from "../app/lib/format";
 import type { Database } from "../app/server/database.types";
+import { lookOf } from "../app/lib/theme";
 
 const local = Object.fromEntries(
   execFileSync("npx", ["supabase", "status", "-o", "env"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
@@ -641,4 +642,25 @@ test("a shop's accent color is optional, must be a color, and stays when nothing
   expect((await save({ accent_color: "red;}" })).error).toBeTruthy();
   await save({ accent_color: "" }).throwOnError();
   expect(await now()).toBe("");
+});
+
+test("a shop's border and font choices take only plain words and colors, and stay when nothing is sent about them", async () => {
+  const shop = await makeShop("edges", 1);
+  const [owner, other] = [await person("owner", shop, null), await person("owner", await makeShop("fonts", 1), null)];
+  const business = { name: "Shop", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111" };
+  const save = (theme?: unknown, who = owner) => who.rpc("save_business", { p_shop: shop.shop, p_data: { ...business, ...(theme !== undefined && { theme }) } as never });
+  const now = async () => (await server.from("shops").select("theme").eq("id", shop.shop).single()).data?.theme;
+  expect(await now()).toEqual({});
+  const look = { border_color: "#aa3300", border_size: "thick", font: "playful" };
+  await save(look).throwOnError();
+  await save().throwOnError();
+  expect(await now()).toEqual(look);
+  for (const bad of [{ font: "x;}</style>" }, { font: { a: "b" } }, ["a"], null, "x", { Font: "a" }]) expect((await save(bad)).error, JSON.stringify(bad)).toBeTruthy();
+  expect((await save({}, other)).error).toBeTruthy();
+  expect(await now()).toEqual(look);
+});
+
+test("an unknown look becomes the usual look", () => {
+  expect(lookOf({ border_color: "red", border_size: "constructor", font: "toString" })).toEqual({ border_color: "", border_size: "medium", font: "standard" });
+  expect(lookOf(null)).toEqual(lookOf({}));
 });

@@ -1,5 +1,22 @@
 /** The shop's colors. Buttons use them on every page of the shop, the page background and words only on pages customers see. */
-export type Colors = { button_color: string; button_text: string; page_color: string; text_color: string; accent_color?: string };
+export type Colors = { button_color: string; button_text: string; page_color: string; text_color: string; accent_color?: string; theme?: Look };
+/** How lines and letters look. An empty border color follows the page's own colors. */
+export type Look = { border_color: string; border_size: string; font: string };
+export const BORDERS = { none: ["None", "0px"], thin: ["Thin", "1px"], medium: ["Medium", "2px"], thick: ["Thick", "3px"] } as const;
+const ARIAL = "Arial,Helvetica,sans-serif";
+export const FONTS = {
+  standard: ["Standard", ARIAL], modern: ["Modern", `Lexend,${ARIAL}`], friendly: ["Friendly", `Nunito,${ARIAL}`], rounded: ["Rounded", `Quicksand,${ARIAL}`], classic: ["Classic", "Bitter,Georgia,serif"], playful: ["Playful", `"Baloo 2",${ARIAL}`],
+} as const;
+const has = <T extends object>(list: T, key: unknown): key is keyof T & string => typeof key === "string" && Object.hasOwn(list, key);
+/** Keeps only choices that exist. Anything else becomes the usual look. */
+export function lookOf(value: unknown): Look {
+  const { border_color, border_size, font } = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const color = String(border_color ?? "").toLowerCase();
+  return { border_color: isColor(color) ? color : "", border_size: has(BORDERS, border_size) ? border_size : "medium", font: has(FONTS, font) ? font : "standard" };
+}
+/** The thickness and letters of a look, as the browser wants them. */
+export const sizeOf = (look: Look) => BORDERS[look.border_size as keyof typeof BORDERS][1];
+export const fontOf = (look: Look) => FONTS[look.font as keyof typeof FONTS][1];
 export const PLAIN: Colors = { button_color: "#111111", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111", accent_color: "" };
 export const isColor = (value: string) => /^#[0-9a-f]{6}$/.test(value);
 
@@ -28,11 +45,12 @@ export const SETS: [string, Colors][] = [
 ];
 /** The accent color as a very light tint of the page, for behind words. */
 export const tint = (accent: string, page: string) => `color-mix(in srgb,${accent} 12%,${page})`;
-export const colorWarning = ({ button_color, button_text, page_color, text_color, accent_color }: Colors) => [
+export const colorWarning = ({ button_color, button_text, page_color, text_color, accent_color, theme }: Colors) => [
   contrast(text_color, page_color) < 4.5 && `The page words are hard to read on that background, so your booking page shows them in ${nameOf(wordsOn(page_color))}.`,
   contrast(button_text, button_color) < 4.5 && `The button words are hard to read on that color, so we show them in ${nameOf(wordsOn(button_color))}.`,
   contrast(button_color, page_color) < 1.3 && "The buttons blend into the page background.",
   accent_color && contrast(accent_color, page_color) < 1.15 && "The accent color is hard to see on that background.",
+  theme?.border_color && contrast(theme.border_color, page_color) < 1.15 && "The borders are hard to see on that background.",
 ].filter(Boolean).join(" ");
 
 export function Theme({ colors, shopPage }: { colors: Colors | null | undefined; shopPage?: boolean }) {
@@ -40,11 +58,17 @@ export function Theme({ colors, shopPage }: { colors: Colors | null | undefined;
   const [ink, bg] = shopPage ? [readable(colors.text_color, colors.page_color), colors.page_color] : [PLAIN.text_color, PLAIN.page_color];
   const mix = (share: number) => `color-mix(in srgb,${ink} ${share}%,${bg})`;
   const accent = shopPage && isColor(colors.accent_color ?? "") ? colors.accent_color! : null;
+  const look = shopPage ? lookOf(colors.theme) : null;
+  const edge = look?.border_color;
   const names = {
     ...(accent && { accent, "on-accent": wordsOn(accent), tint: tint(accent, bg) }),
     brand: colors.button_color, "on-brand": readable(colors.button_text, colors.button_color), bg, ink, soft: mix(6), muted: mix(78),
     // Lines are softer than the words, so they stay quiet on every background.
-    line: mix(32), hair: mix(14), box: mix(55), warn: contrast("#a11212", bg) < 4.5 ? ink : "#a11212",
+    line: edge || mix(32), hair: edge ? `color-mix(in srgb,${edge} 55%,${bg})` : mix(14), box: edge || mix(55),
+    ...(look && { bw: sizeOf(look), font: fontOf(look) }),
+    // Without borders, a light background shows where the quiet buttons are.
+    ...(look?.border_size === "none" && { plain: mix(9) }),
+    warn: contrast("#a11212", bg) < 4.5 ? ink : "#a11212",
   };
   return <style dangerouslySetInnerHTML={{ __html: `:root{${Object.entries(names).map(([name, value]) => `--${name}:${value}`).join(";")}}` }} />;
 }

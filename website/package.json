@@ -14,6 +14,11 @@
     "build:test": "SITE=test react-router build"
   },
   "dependencies": {
+    "@fontsource-variable/baloo-2": "^6.0.3",
+    "@fontsource-variable/bitter": "^6.0.3",
+    "@fontsource-variable/lexend": "^6.0.3",
+    "@fontsource-variable/nunito": "^6.0.2",
+    "@fontsource-variable/quicksand": "^6.0.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "isbot": "^5.2.11",
