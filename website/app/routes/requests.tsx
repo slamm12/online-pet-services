@@ -4,6 +4,8 @@ import type { Route } from "./+types/requests";
 import { serviceText, whenText } from "../lib/format";
 import { StaffPage } from "../lib/staff";
 import { Line } from "../lib/ui";
+import { keepList } from "../lib/keep";
+import { useVisitWindow } from "../lib/visit";
 import { myBranch, myShop, withContacts } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { sendWaiting } from "../server/emails";
@@ -29,8 +31,11 @@ export async function action({ context, request }: Route.ActionArgs) {
   return { error: null };
 }
 
+export const shouldRevalidate = keepList;
+
 export default function Requests({ loaderData, actionData }: Route.ComponentProps) {
   const { id, auto, requests } = loaderData;
+  const { link, visitWindow } = useVisitWindow();
   const busy = useNavigation().state !== "idle";
   return (
     <StaffPage branch={id} on="Requests" title="Reschedule requests">
@@ -43,10 +48,11 @@ export default function Requests({ loaderData, actionData }: Route.ComponentProp
             <div><h2>{one.pet_name}, {serviceText(one)}</h2><p>{[one.bookings.customer_name, one.bookings.customer_mobile].filter(Boolean).join(", ")}</p></div>
             <div><Line name="Time now"><strong>{whenText(one.starts_at)}</strong></Line><Line name="New time"><strong>{whenText(one.ask_starts_at!)}</strong></Line></div>
             <Form method="post" className="row"><input type="hidden" name="visit" value={one.id} />
-              <button name="answer" value="yes" disabled={busy}>Accept</button><button name="answer" value="no" className="alt" disabled={busy}>Decline</button><Link className="link" to={`/visit/${one.id}`}>Open booking</Link></Form>
+              <button name="answer" value="yes" disabled={busy}>Accept</button><button name="answer" value="no" className="alt" disabled={busy}>Decline</button><Link className="link" {...link(one.id)}>Open booking</Link></Form>
           </section>
         ))}
       </div>
+      {visitWindow}
     </StaffPage>
   );
 }

@@ -6,6 +6,8 @@ import { usePhone } from "../lib/screen";
 import { pageOf, Pages, showing, useSearch } from "../lib/search";
 import { StaffPage } from "../lib/staff";
 import { Modal, Scroll } from "../lib/ui";
+import { keepList } from "../lib/keep";
+import { useVisitWindow } from "../lib/visit";
 import { myShop } from "../server/branch";
 import { must } from "../server/db";
 import { signedIn } from "../server/session";
@@ -28,6 +30,8 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   return { page, ...found, branches: must(await db.from("branches").select("id, name").order("name")) };
 }
 
+export const shouldRevalidate = keepList;
+
 const paid = (row: Row) => {
   return [row.online && `Online, ${peso(onlinePrice(row))}`, row.promo && `Promo ${row.promo}`, row.refund && (row.refund === "sent" ? "Refund sent" : "Asked for a refund"), row.shop_paid && row.shop_due > 0 && `${row.shop_paid === "qr" ? "QR Ph at the shop" : "Cash"}, ${peso(row.shop_due)}`].filter(Boolean) as string[];
 };
@@ -36,6 +40,7 @@ export default function Bookings({ loaderData }: Route.ComponentProps) {
   const { page, total, rows, services, branches } = loaderData;
   const phone = usePhone();
   const { params, form, onChange, to, send } = useSearch();
+  const { link, show, visitWindow } = useVisitWindow();
   const [filtering, setFiltering] = useState(false);
   const value = (name: string) => params.get(name) ?? "";
   const many = branches.length > 1;
@@ -65,9 +70,10 @@ export default function Bookings({ loaderData }: Route.ComponentProps) {
         </Form>
         <div className="row between"><span role="status">{plural(total, "booking")}{total > rows.length && rows.length > 0 && `, ${showing(page, total).replace("S", "s").replace(/ of .*/, "")}`}</span>{any && <Link className="link" to="?">Clear filters</Link>}</div>
         <div>{rows.map((row) => (
-          <Link key={row.id} className="crd" to={`/visit/${row.id}`}><span className="line"><span>{row.pet_name}</span><span>{STATUS[row.status]}</span></span><span>{many && `${row.branch}, `}{shortWhen(row.starts_at)}</span><span>{serviceText(row)}, {row.customer}</span><span>{[...(paid(row).length ? paid(row) : ["Not paid yet"]), row.reference].join(", ")}</span></Link>
+          <Link key={row.id} className="crd" {...link(row.id)}><span className="line"><span>{row.pet_name || "No name yet"}</span><span>{STATUS[row.status]}</span></span><span>{many && `${row.branch}, `}{shortWhen(row.starts_at)}</span><span>{[serviceText(row), row.customer].filter(Boolean).join(", ")}</span><span>{[...(paid(row).length ? paid(row) : ["Not paid yet"]), row.reference].filter(Boolean).join(", ")}</span></Link>
         ))}{rows.length === 0 && <p>{none}</p>}</div>
         <Pages page={page} total={total} to={to}>{null}</Pages>
+        {visitWindow}
       </StaffPage>
     );
 
@@ -87,7 +93,7 @@ export default function Bookings({ loaderData }: Route.ComponentProps) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id}><th scope="row"><Link className="link" to={`/visit/${row.id}`}>{row.reference ?? "Open"}</Link></th>{many && <td>{row.branch}</td>}<td>{shortWhen(row.starts_at)}</td><td>{row.customer}</td><td>{row.pet_name}</td><td>{serviceText(row)}</td>
+              <tr key={row.id} className="opens" onClick={(event) => { if (!(event.target as Element).closest("a") && !getSelection()?.toString()) show(row.id); }}><th scope="row"><Link className="link" {...link(row.id)}>{row.reference ?? "Open"}</Link></th>{many && <td>{row.branch}</td>}<td>{shortWhen(row.starts_at)}</td><td>{row.customer}</td><td>{row.pet_name}</td><td>{serviceText(row)}</td>
                 <td>{paid(row).length ? paid(row).map((line, i) => <span key={line}>{i > 0 && <br />}{line}</span>) : "Not paid yet"}</td><td>{STATUS[row.status]}</td></tr>
             ))}
             {rows.length === 0 && <tr><td colSpan={columns.length}>{none}</td></tr>}
@@ -95,6 +101,7 @@ export default function Bookings({ loaderData }: Route.ComponentProps) {
         </table></Scroll>
       </Form>
       <Pages page={page} total={total} to={to}>{rows.length > 0 && showing(page, total)}</Pages>
+      {visitWindow}
     </StaffPage>
   );
 }

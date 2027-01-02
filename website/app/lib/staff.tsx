@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation, useNavigate, useRouteLoaderData } from "react-router";
+import { Link, useNavigate, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/staff";
 import type { Can } from "../server/branch";
 import { Bell } from "./bell";
@@ -22,6 +22,29 @@ function useLastBranch(branch: string | undefined, branches: { id: string }[]) {
   return branch ?? (branches.find((one) => one.id === last) ?? branches[0])?.id;
 }
 
+/** The menu, the same on computers and phones: the day's work first, then looking back, and setting up last. */
+function useMenu(branch?: string) {
+  const { owner, branches, asks, messages } = useStaff();
+  const can = useCan();
+  const now = useLastBranch(branch, branches);
+  const list = (items: (Item | false | undefined)[]) => items.filter((one) => !!one);
+  return {
+    now,
+    items: list([
+      !!now && { to: `/calendar/${now}`, words: "Calendar" },
+      !!now && can("checkin") && { to: `/check-in/${now}`, words: "Check in" },
+      owner && { to: branch ? `/bookings?place=${branch}` : "/bookings", words: "Bookings" },
+      !!now && can("manage") && { to: `/requests/${now}`, words: "Requests", count: asks[now] },
+      can("list") && { to: "/customers", words: "Customers" },
+      can("dash") && { to: "/dashboard", words: "Dashboard" },
+      owner && { to: "/branches", words: "Branches", apart: true },
+      owner && { to: "/staff", words: "Staff" },
+      owner && !!now && { to: `/settings/${now}`, words: "Settings" },
+    ]),
+    account: list([owner && { to: "/plan", words: "Your plan", apart: true }, owner && { to: "/messages", words: "Messages", count: messages }]),
+  };
+}
+
 /**
  * A page for owners and staff, with the bar on top. On a phone the bar is slim: the menu on main pages,
  * or Back and the page's title on the others.
@@ -29,11 +52,10 @@ function useLastBranch(branch: string | undefined, branches: { id: string }[]) {
 export function StaffPage({ branch, on, title, back, side, phone, children }: {
   branch?: string; on?: "Calendar" | "Branches" | "Check in" | "Requests" | "Bookings" | "Dashboard" | "Customers" | "Staff" | "Settings" | "Your plan" | "Messages"; title?: string; back?: string; side?: ReactNode; phone?: boolean; children: ReactNode;
 }) {
-  const { shop, owner, branches, asks, notes, messages, bell } = useStaff();
+  const { shop, owner, branches, notes, bell } = useStaff();
   const small = usePhone();
-  const can = useCan();
   const name = (branches.find((one) => one.id === branch) ?? (owner ? undefined : branches[0]))?.title ?? shop;
-  const here = useLastBranch(branch, branches);
+  const menu = useMenu(branch);
   const heading = title && <h1 tabIndex={-1}>{title}</h1>;
   const main = (inside: ReactNode) => (
     <>
@@ -46,25 +68,14 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
     return (
       <>
         <header className="top">
-          {back ? <Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link> : <Menu branch={branch} />}
+          {back ? <Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link> : <Menu branch={branch} on={on} />}
           {back && heading ? heading : <strong>{name}</strong>}<Bell start={bell} branches={branches} />
         </header>
         {main(<>{!back && heading}{children}</>)}
       </>
     );
-  const items: (Item | false | undefined)[] = [
-    !!here && { to: `/calendar/${here}`, words: "Calendar" },
-    !!here && can("checkin") && { to: `/check-in/${here}`, words: "Check in" },
-    !!here && can("manage") && { to: `/requests/${here}`, words: "Requests", count: asks[here] },
-    owner && { to: branch ? `/bookings?place=${branch}` : "/bookings", words: "Bookings" },
-    can("dash") && { to: "/dashboard", words: "Dashboard" },
-    owner && { to: "/branches", words: "Branches" },
-    can("list") && { to: "/customers", words: "Customers" },
-    owner && { to: "/staff", words: "Staff" },
-    owner && !!here && { to: `/settings/${here}`, words: "Settings" },
-  ];
-  const account = [owner && { to: "/plan", words: "Your plan" }, owner && { to: "/messages", words: "Messages", count: messages }];
-  const shown = (list: (Item | false | undefined)[]) => list.filter((one) => !!one).map((one) => ({ ...one, on: one.words === on }));
+  const { items, account } = menu;
+  const shown = (list: Item[]) => list.map((one) => ({ ...one, on: one.words === on }));
   return (
     <>
       <TopBar place={name} items={shown(items)} account={shown(account)} bell={<Bell start={bell} branches={branches} />} />
@@ -73,15 +84,12 @@ export function StaffPage({ branch, on, title, back, side, phone, children }: {
   );
 }
 
-function Menu({ branch }: { branch?: string }) {
-  const { shop, owner, name, branches, asks, messages } = useStaff();
+function Menu({ branch, on }: { branch?: string; on?: string }) {
+  const { shop, owner, name, branches } = useStaff();
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  const can = useCan();
   const go = useNavigate();
-  const now = useLastBranch(branch, branches);
+  const { now, items, account } = useMenu(branch);
   const close = () => setOpen(false);
-  const item = (to: string, words: string, count = 0) => <ItemLink to={to} words={words} count={count} on={pathname === to} onClick={close} />;
   return (
     <>
       <button type="button" className="ibtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>{BURGER}</button>
@@ -93,7 +101,7 @@ function Menu({ branch }: { branch?: string }) {
           <div className="mbranch"><label className="f">Branch
             <select value={now} onChange={(event) => { close(); go(`/calendar/${event.target.value}`); }}>{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label></div>
         )}
-        <nav className="mlinks" aria-label="Menu">{now && item(`/calendar/${now}`, "Calendar")}{now && can("checkin") && item(`/check-in/${now}`, "Check in")}{now && can("manage") && item(`/requests/${now}`, "Requests", asks[now])}{owner && item("/bookings", "Bookings")}{can("dash") && item("/dashboard", "Dashboard")}{owner && item("/branches", "Branches")}{can("list") && item("/customers", "Customers")}{owner && item("/staff", "Staff")}{owner && now && item(`/settings/${now}`, "Settings")}{owner && item("/plan", "Your plan")}{owner && item("/messages", "Messages", messages)}<LogOut /></nav>
+        <nav className="mlinks" aria-label="Menu">{[...items, ...account].map((one) => <ItemLink key={one.words} {...one} on={one.words === on} onClick={close} />)}<LogOut /></nav>
       </Modal>, document.body)}
     </>
   );

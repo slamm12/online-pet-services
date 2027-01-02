@@ -7,21 +7,21 @@ import { addDays, atManila, clock, clockFull, dayKey, dayNumber, dayText, hoursO
 import { usePhone } from "../lib/screen";
 import { StaffPage, Stats, useCan } from "../lib/staff";
 import { Modal, Scroll } from "../lib/ui";
-import { VisitActions, VisitInfo } from "../lib/visit";
+import { keepList } from "../lib/keep";
+import { useVisitWindow } from "../lib/visit";
 import { countVisits, myBranch, visitsBetween, weekRange } from "../server/branch";
 import { isId, must, text } from "../server/db";
 import { signedIn } from "../server/session";
-import type { loader as visitLoader } from "./visit";
 
 export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
   const branch = await myBranch(db, params.branch);
   const find = url.searchParams.get("find")?.trim().toUpperCase().slice(0, 20);
   if (find) {
-    const found = must(await db.from("visits").select("id, bookings!inner(reference)").eq("branch_id", branch.id).eq("bookings.reference", find));
+    const found = must(await db.from("visits").select("id, starts_at, bookings!inner(reference)").eq("branch_id", branch.id).eq("bookings.reference", find));
     // Several pets in one booking: the check-in page lists them.
     if (found.length > 1) throw redirect(`/check-in/${branch.id}?find=${encodeURIComponent(find)}`);
-    if (found[0]) throw redirect(`/visit/${found[0].id}`);
+    if (found[0]) throw redirect(`/calendar/${branch.id}?view=day&day=${dayKey(found[0].starts_at)}&open=${found[0].id}`);
   }
   const asked = url.searchParams.get("day");
   const day = isDay(asked) ? asked : null;
@@ -57,16 +57,19 @@ export async function action({ context, params, request }: Route.ActionArgs) {
   return null;
 }
 
+export const shouldRevalidate = keepList;
+
 type Data = Route.ComponentProps["loaderData"];
 type Visit = Data["visits"][number];
 type Ask = Data["asks"][number];
-type Open = { visit: string } | { block: Block } | { day: string; minute: number | null };
+type Open = { block: Block } | { day: string; minute: number | null };
 
 export default function Calendar({ loaderData }: Route.ComponentProps) {
   const phone = usePhone();
   const manage = useCan()("manage");
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
+  const { link, show, visitWindow } = useVisitWindow(false);
   const view = loaderData.view ?? (phone ? "day" : "week");
   const Shape = { day: DayCalendar, week: WeekCalendar, month: MonthCalendar }[view];
   // The filters stay while moving through the calendar.
@@ -98,17 +101,17 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
   );
   return (
     <>
-      <StaffPage branch={loaderData.id} on="Calendar"><Shape {...loaderData} view={view} visits={visits} asks={filtered ? [] : loaderData.asks} filtered={filtered} bar={bar} phone={phone} open={(what) => { if (manage || "visit" in what) setOpen(what); }} /></StaffPage>
+      <StaffPage branch={loaderData.id} on="Calendar"><Shape {...loaderData} view={view} visits={visits} asks={filtered ? [] : loaderData.asks} filtered={filtered} bar={bar} phone={phone} open={(what) => { if (manage) setOpen(what); }} show={show} link={link} /></StaffPage>
       <Modal open={open !== null} onClose={close}>
-        {open && "visit" in open && <VisitWindow id={open.visit} close={close} />}
         {open && "block" in open && <BlockWindow block={open.block} close={close} />}
         {open && "day" in open && <AddWindow {...open} view={view} id={loaderData.id} close={close} />}
       </Modal>
+      {visitWindow}
       <Outlet />
     </>
   );
 }
-type Props = Omit<Data, "view"> & { view: Unit; open: (what: Open) => void; bar: React.ReactNode; filtered: boolean; phone: boolean };
+type Props = Omit<Data, "view"> & { view: Unit; open: (what: Open) => void; show: (visit: string) => void; link: ReturnType<typeof useVisitWindow>["link"]; bar: React.ReactNode; filtered: boolean; phone: boolean };
 
 const lengthOf = (visit: Ask) => (Date.parse(visit.ends_at) - Date.parse(visit.starts_at)) / 6e4;
 const cleanOf = (visit: Ask) => (Date.parse(visit.busy_until) - Date.parse(visit.ends_at)) / 6e4;
@@ -165,7 +168,7 @@ function MonthCalendar(props: Props) {
 
 /** Seven days beside each other, for computers and tablets. */
 function WeekCalendar(props: Props) {
-  const { week, today, visits, asks, shop, open } = props;
+  const { week, today, visits, asks, shop, open, show } = props;
   const manage = useCan()("manage");
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const hours = days.flatMap((day) => hoursOn(shop.hours, shop.special, day) ?? []);
@@ -194,10 +197,10 @@ function WeekCalendar(props: Props) {
                   const side = { left: `calc(${(100 * one.lane) / one.lanes}% + 2px)`, width: `calc(${100 / one.lanes}% - 4px)` };
                   const box = { top: top(one.start) + 1, height: Math.max(20, (one.length * HOUR) / 60 - 3), ...side };
                   if (one.block) return <button key={one.block.id} type="button" className="ev block" style={box} onClick={() => open({ block: one.block! })}><strong>Blocked</strong>{one.block.reason}</button>;
-                  if (one.ask) return <button key={`${one.ask.id}-ask`} type="button" className="ev wait" style={box} onClick={() => open({ visit: one.ask!.id })}><strong>{one.ask.pet_name}</strong>Asked for this time</button>;
+                  if (one.ask) return <button key={`${one.ask.id}-ask`} type="button" className="ev wait" style={box} onClick={() => show(one.ask!.id)}><strong>{one.ask.pet_name}</strong>Asked for this time</button>;
                   const visit = one.visit!;
                   return [
-                    <button key={visit.id} type="button" className={`ev ${["booked", "started", "declined"].includes(visit.status) ? "" : "past"} ${one.length < 30 ? "thin" : ""}`} style={box} onClick={() => open({ visit: visit.id })}>
+                    <button key={visit.id} type="button" className={`ev ${["booked", "started", "declined"].includes(visit.status) ? "" : "past"} ${one.length < 30 ? "thin" : ""}`} style={box} onClick={() => show(visit.id)}>
                       <strong>{visit.pet_name}</strong>{serviceText(visit)}{visit.bookings.source !== "online" && ` (${visit.bookings.source === "phone" ? "Phone" : "Walk-in"})`}
                     </button>,
                     one.clean >= 10 && <span key={`${visit.id}-clean`} className="clean" style={{ top: top(one.start + one.length) - 2, height: (one.clean * HOUR) / 60, ...side }}>Clean-up</span>,
@@ -232,7 +235,7 @@ function placed(visits: Visit[], asks: Ask[], blocks: { block: Block; start: num
 
 /** One day at a time: every booking, blocked time and free stretch in time order. */
 function DayCalendar(props: Props) {
-  const { id, week, day: asked, today, now, visits, asks, shop, open, bar, phone, filtered } = props;
+  const { id, week, day: asked, today, now, visits, asks, shop, open, link, bar, phone, filtered } = props;
   const can = useCan();
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i)).filter((day) => shop.hours[new Date(day).getUTCDay()] || hoursOn(shop.hours, shop.special, day) || onDay(visits, day).length || day === today);
   const day = asked ?? today;
@@ -243,13 +246,13 @@ function DayCalendar(props: Props) {
   const next = day === today ? list.find((visit) => visit.status === "booked" && Date.parse(visit.ends_at) > now) : undefined;
   const rows: { at: number; order: number; row: React.ReactNode }[] = list.map((visit) => ({
     at: minuteOf(visit.starts_at), order: 1, row: visit === next ? (
-      <div key={visit.id} className="nextup"><Link className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><small>Next</small><br /><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}, until {timeText(visit.ends_at)}</small></span></Link>{can("checkin") && <Link className="btn" to={`/visit/${visit.id}/check-in`}>Check in</Link>}</div>
+      <div key={visit.id} className="nextup"><Link className="li" {...link(visit.id)}><time>{timeText(visit.starts_at)}</time><span><small>Next</small><br /><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}, until {timeText(visit.ends_at)}</small></span></Link>{can("checkin") && <Link className="btn" to={`/visit/${visit.id}/check-in`}>Check in</Link>}</div>
     ) : (
-      <Link key={visit.id} className="li" to={`/visit/${visit.id}`}><time>{timeText(visit.starts_at)}</time><span><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}</small></span><small>{STATUS[visit.status]}</small></Link>
+      <Link key={visit.id} className="li" {...link(visit.id)}><time>{timeText(visit.starts_at)}</time><span><strong>{visit.pet_name}</strong><br /><small>{serviceText(visit)}</small></span><small>{STATUS[visit.status]}</small></Link>
     ),
   }));
   onDay(asks, day).forEach((ask) => rows.push({
-    at: minuteOf(ask.starts_at), order: 1, row: <Link key={`${ask.id}-ask`} className="li askd" to={`/visit/${ask.id}`}><time>{timeText(ask.starts_at)}</time><span><strong>{ask.pet_name}</strong><br /><small>Asked for this time</small></span></Link>,
+    at: minuteOf(ask.starts_at), order: 1, row: <Link key={`${ask.id}-ask`} className="li askd" {...link(ask.id)}><time>{timeText(ask.starts_at)}</time><span><strong>{ask.pet_name}</strong><br /><small>Asked for this time</small></span></Link>,
   }));
   if (hours) blocksOn(shop.blocks, hours, day).forEach(({ block, start, end }) => rows.push({
     at: start, order: 0, row: <button key={block.id} type="button" className="li brk tap" onClick={() => open({ block })}><time>{clockFull(start)}</time><span>Blocked until {clockFull(end)}{block.reason && `, ${block.reason}`}</span></button>,
@@ -282,15 +285,6 @@ function DayButton({ day, on, closed, count }: { day: string; on: boolean; close
       <button data-day={day} className={closed ? "shutd" : ""} aria-pressed={on}>
         {weekday(day)}<br /><span className="sr">{monthOf(day)} </span><strong>{dayNumber(day)}</strong><br /><small>{closed && !count ? "Closed" : <>{count}<span className="sr"> {count === 1 ? "booking" : "bookings"}</span></>}</small></button></Form>
   );
-}
-
-function VisitWindow({ id, close }: { id: string; close: () => void }) {
-  const fetcher = useFetcher<typeof visitLoader>();
-  const { load } = fetcher;
-  useEffect(() => { load(`/visit/${id}`); }, [id, load]);
-  const closeButton = <div><button type="button" className="link" onClick={close}>Close</button></div>;
-  if (!fetcher.data) return <div className="stack"><p role="status">Opening the booking…</p>{closeButton}</div>;
-  return <div className="stack"><h2>{fetcher.data.visit.pet_name}, {fetcher.data.visit.service_name}</h2><VisitInfo {...fetcher.data} /><VisitActions {...fetcher.data} />{closeButton}</div>;
 }
 
 const blockWhen = (block: Block) => {

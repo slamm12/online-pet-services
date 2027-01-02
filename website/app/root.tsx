@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useFetchers, useLocation, useNavigation, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/root";
+import { keepList } from "./lib/keep";
 import { looksLikePhone } from "./lib/screen";
 import { SiteTop } from "./lib/ui";
 import { paymentsArePretend } from "./server/payments";
@@ -10,6 +11,8 @@ import styles from "./app.css?url";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: styles }];
 export const loader = ({ request }: Route.LoaderArgs) => ({ test: paymentsArePretend(), phone: looksLikePhone(request), inside: hasSession(request) });
+/** Opening a booking over a list waits for nothing but the booking. */
+export const shouldRevalidate = keepList;
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const test = useRouteLoaderData<typeof loader>("root")?.test;

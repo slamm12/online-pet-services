@@ -256,3 +256,13 @@ dialog.themes[open]{display:grid;grid-template:auto minmax(0,1fr) auto/330px min
 /* Border and font in Settings */
 .looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fonts button{display:block;text-align:left;padding:10px 12px;background:var(--bg);color:var(--ink);border:var(--bw) solid var(--hair);font-weight:400;font-size:14px}.fonts button b{display:block;font-size:19px}.fonts button[aria-pressed=true]{border-color:var(--ink)}
 .preview .bx{padding:10px 12px;border-radius:var(--radius);width:100%;background:none}
+
+/* One booking: what it is and the next step on top, then parts with a name in front of each fact. */
+dialog.visitw{width:min(780px,calc(100vw - 32px))}.visitw>.shutw{position:sticky;top:0;float:right;z-index:1;margin:0 0 -48px 12px}.visitw .vtop{padding-right:60px}.visit{gap:18px;max-width:900px}
+.vtop{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.vtop>div{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}.vtop h2{margin:0 0 2px;font-size:24px}.vstat{border:var(--bw) solid var(--ink);border-radius:99px;padding:4px 14px;font-size:15px}.vstat.vout{border-style:dashed}
+.vmain>*{min-width:180px}.vparts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}.vpart{border-top:var(--bw) solid var(--hair);padding-top:12px}.visit .vh{margin:0 0 8px;font-size:17px}
+.visit .kv{grid-template-columns:96px minmax(0,1fr);gap:7px 12px}.visit .kv dt{font-weight:400;font-size:inherit;color:var(--muted);padding:0}.visit .kv dd{font-weight:600}.visit .kv.money{grid-template-columns:minmax(0,1fr) auto}.visit .kv.money>div>dd{padding-top:7px}.visit .kv.money dd{text-align:right}.visit .sum{display:contents}.visit .sum>*{border-top:var(--bw) solid var(--hair);padding-top:7px}.visit .sum dt{margin-right:-12px;padding:7px 12px 0 0;color:var(--ink);font-weight:700}
+.vnotes{grid-column:1/-1}.vnotes dl{margin:0;display:grid;gap:8px}.vnotes dt{color:var(--muted)}.vnotes dd{margin:0;font-weight:600;overflow-wrap:anywhere}.vmore:not(:empty){border-top:var(--bw) solid var(--hair);padding-top:16px}.vmore:empty{display:none}
+.opens{cursor:pointer}.opens:hover>*{background:var(--soft)}
+.go a[data-apart]{margin-left:20px}.go a[data-apart]::before{content:"";position:absolute;left:-13px;top:11px;bottom:11px;border-left:var(--bw) solid var(--hair)}.mlinks a[data-apart]{border-top:8px solid var(--soft)}
+@media(max-width:767px){.visit{gap:14px}.vtop h2{font-size:20px}.vparts{grid-template-columns:minmax(0,1fr);gap:16px}.vmain>*{flex:1}.visit .kv a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0}.vmore>*{flex:1 1 40%}}

@@ -20,10 +20,10 @@ export function useDrop() {
   return { open, setOpen, box, button };
 }
 
-export type Item = { to: string; words: string; count?: number; waiting?: string; on?: boolean };
-export const ItemLink = ({ to, words, count = 0, waiting = "waiting", on, onClick }: Item & { onClick?: () => void }) =>
+export type Item = { to: string; words: string; count?: number; waiting?: string; on?: boolean; /** Starts a new group of links. */ apart?: boolean };
+export const ItemLink = ({ to, words, count = 0, waiting = "waiting", on, apart, onClick }: Item & { onClick?: () => void }) =>
   // Reads the page early, when someone points at the link. Not Messages of an owner: reading it marks them as read.
-  <Link to={to} onClick={onClick} prefetch={to === "/messages" ? "none" : "intent"} className={useNavigation().location?.pathname === to.split("?")[0] ? "going" : undefined} aria-current={on ? "page" : undefined}>{words}{count > 0 && <strong aria-label={`, ${count} ${waiting}`}>{count}</strong>}</Link>;
+  <Link to={to} onClick={onClick} prefetch={to === "/messages" ? "none" : "intent"} className={useNavigation().location?.pathname === to.split("?")[0] ? "going" : undefined} aria-current={on ? "page" : undefined} data-apart={apart || undefined}>{words}{count > 0 && <strong aria-label={`, ${count} ${waiting}`}>{count}</strong>}</Link>;
 
 /**
  * The bar on a computer, for owners, staff and the administrator. The same links stay at the same place on every page:
