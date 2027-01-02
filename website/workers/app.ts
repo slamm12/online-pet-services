@@ -5,12 +5,19 @@ const handle = createRequestHandler(() => import("virtual:react-router/server-bu
 
 export default {
   async fetch(request) {
+    const url = new URL(request.url);
     const response = await handle(request);
     const headers = new Headers(response.headers);
     // Booking links contain a secret, so they are never passed on to other websites or saved by shared caches.
     headers.set("Referrer-Policy", "same-origin");
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("X-Frame-Options", "DENY");
+    // Pointing at a link reads its page early. The browser may keep that for 10 seconds, until the press. Every save
+    // changes a cookie, and a page kept with the old cookie is not used, so nobody sees old data after saving.
+    if (request.method === "GET" && response.status === 200 && request.headers.get("Sec-Purpose")?.startsWith("prefetch")) {
+      headers.set("Cache-Control", "private, max-age=10");
+      headers.set("Vary", "Cookie");
+    } else if (request.method !== "GET") headers.append("Set-Cookie", `saved=${Date.now()}; Path=/; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`);
     if (!headers.has("Cache-Control")) headers.set("Cache-Control", "private, no-store");
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },

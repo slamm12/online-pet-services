@@ -3,9 +3,12 @@ import type { Route } from "./+types/staff";
 import { Theme, type Colors } from "../lib/theme";
 import { planNotes } from "../lib/plan";
 import { myBell, readMyPlan } from "../server/branch";
+import { keepBar } from "../lib/keep";
 import { must } from "../server/db";
 import { requireLogin, signedIn } from "../server/session";
 
+/** See lib/keep.ts. */
+export const shouldRevalidate = keepBar();
 export const middleware: Route.MiddlewareFunction[] = [requireLogin];
 
 /** Who is logged in and what they may see. The bar and menu in lib/staff.tsx use it. */

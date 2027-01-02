@@ -66,7 +66,7 @@ export default function Users({ loaderData: shop, actionData }: Route.ComponentP
   // On a phone each row becomes a box, so every value carries its own label.
   const cell = (label: string, value: React.ReactNode, style?: React.CSSProperties) => <td data-l={label} style={style}>{value}</td>;
   return (
-    <AdminPage on="Shops" title={`Users of ${shop.name}`} back={`/admin/shops/${shop.id}`}>
+    <AdminPage on="Shops" title={`Users of ${shop.name}`} back="/admin">
       <p>Owners see every branch. Staff see the calendar of their own branch. <strong>{shop.users.length} of {limit} logins used.</strong> <Link to={`/admin/shops/${shop.id}/plan`}>Change the plan</Link></p>
       {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
       <Notice result={actionData} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Form, Link } from "react-router";
+import { Form, Link, useNavigation } from "react-router";
 import { Brand } from "./ui";
 
 export const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
@@ -22,7 +22,8 @@ export function useDrop() {
 
 export type Item = { to: string; words: string; count?: number; waiting?: string; on?: boolean };
 export const ItemLink = ({ to, words, count = 0, waiting = "waiting", on, onClick }: Item & { onClick?: () => void }) =>
-  <Link to={to} onClick={onClick} aria-current={on ? "page" : undefined}>{words}{count > 0 && <strong aria-label={`, ${count} ${waiting}`}>{count}</strong>}</Link>;
+  // Reads the page early, when someone points at the link. Not Messages of an owner: reading it marks them as read.
+  <Link to={to} onClick={onClick} prefetch={to === "/messages" ? "none" : "intent"} className={useNavigation().location?.pathname === to.split("?")[0] ? "going" : undefined} aria-current={on ? "page" : undefined}>{words}{count > 0 && <strong aria-label={`, ${count} ${waiting}`}>{count}</strong>}</Link>;
 
 /**
  * The bar on a computer, for owners, staff and the administrator. The same links stay at the same place on every page:

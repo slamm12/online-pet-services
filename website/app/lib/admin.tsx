@@ -4,13 +4,13 @@ import { Link, useFetcher, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/admin";
 import type { action } from "../routes/admin.shop";
 import { dayKey, longDay, peso } from "./format";
-import { bill, isOver, limits, PAUSE_REASONS, PAY_WAYS, type AdminShop } from "./plan";
+import { isOver, limits, PAUSE_REASONS, type AdminShop } from "./plan";
 import { usePhone } from "./screen";
 import { ItemLink, LogOut, TopBar, type Item } from "./top";
 import { BACK, BURGER, CloseIcon, CopyButton, Modal, PageTitle } from "./ui";
 
 /** A page for the system administrator. Same bar as the owner's pages, with other links. */
-export function AdminPage({ on, title, back, phone, head = true, children }: { on?: "Shops" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; children: ReactNode }) {
+export function AdminPage({ on, title, back, phone, head = true, viewing, children }: { on?: "Shops" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; viewing?: string; children: ReactNode }) {
   const { myShop, unread } = useRouteLoaderData<typeof loader>("routes/admin")!;
   const small = usePhone();
   const [open, setOpen] = useState(false);
@@ -30,6 +30,8 @@ export function AdminPage({ on, title, back, phone, head = true, children }: { o
           <div className="mhead"><div><strong>System administrator</strong><br /><span className="brand" /></div><button type="button" className="pbtn" aria-label="Close menu" onClick={close}>{CloseIcon}</button></div>
           <nav className="mlinks" aria-label="Menu">{[...items, ...account].map((one) => <ItemLink key={one.to} {...one} onClick={close} />)}<LogOut /></nav>
         </Modal>, document.body)}
+      {viewing && <div className="viewing" role="status"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M10.3 3.2a2 2 0 0 1 3.4 0l9 15.3a2 2 0 0 1-1.7 3H3a2 2 0 0 1-1.7-3zM11 8.5v6h2v-6zm0 8v2.2h2v-2.2z" /></svg>
+        <p><strong>You’re viewing this as the owner of {viewing}.</strong> You can look, but you cannot change anything.</p></div>}
       <main id="page" className={`stack ${phone ? "phone" : ""}`}>{head && !(small && back) && heading}{children}</main>
     </>
   );
@@ -74,7 +76,7 @@ export function FormWindow({ shop, what, title, save, close, children, onDone }:
   );
 }
 
-/** Plan, Users, Add branch and Pause, on the list of shops and on a client's page. */
+/** What an administrator can change about a shop. Only on the list of shops. */
 export function ShopButtons({ shop, onDone }: { shop: AdminShop; onDone: (result: Result) => void }) {
   const [open, setOpen] = useState<"branch" | "pause" | null>(null);
   const fetcher = useFetcher<typeof action>();
@@ -90,6 +92,7 @@ export function ShopButtons({ shop, onDone }: { shop: AdminShop; onDone: (result
   return (
     <>
       <Link className="btn alt" to={`${at}/plan`} aria-label={`Plan of ${shop.name}`}>Plan</Link>
+      <Link className="btn alt" to={`${at}/contact`} aria-label={`Contact details of ${shop.name}`}>Contact</Link>
       <Link className="btn alt" to={`${at}/users`} aria-label={`Users of ${shop.name}`}>Users</Link>
       <button type="button" className="alt" onClick={() => setOpen("branch")} aria-label={`Add branch to ${shop.name}`}>Add branch</button>
       <button type="button" className="alt" disabled={fetcher.state !== "idle"} aria-label={`${shop.paused ? "Resume" : "Pause"} ${shop.name}`}
@@ -112,18 +115,6 @@ export function ShopButtons({ shop, onDone }: { shop: AdminShop; onDone: (result
         </FormWindow>
       )}
     </>
-  );
-}
-
-export function PaymentWindow({ shop, close, onDone }: { shop: AdminShop; close: () => void; onDone: (result: Result) => void }) {
-  return (
-    <FormWindow shop={shop.id} what="payment" title="Record a payment" save="Save payment" close={close} onDone={onDone}>
-      <p>Payment from {shop.name} for the month due {longDay(shop.plan.due_on)}.</p>
-      <input type="hidden" name="due" value={shop.plan.due_on} />
-      <label className="f">Amount (₱)<input name="amount" type="number" min={0} max={10000000} required defaultValue={bill(shop, shop.plan).total} /></label>
-      <label className="f">How they paid<select name="how">{PAY_WAYS.map((one) => <option key={one}>{one}</option>)}</select></label>
-      <p className="muted">The due date moves forward one month.{shop.paused && (shop.plan.paused_reason === PAUSE_REASONS[0] ? " The shop takes new bookings again." : " The shop stays paused until you press Resume.")} Unsaved changes on this page are lost.</p>
-    </FormWindow>
   );
 }
 

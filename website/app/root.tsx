@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useRouteLoaderData } from "react-router";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useFetchers, useLocation, useNavigation, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/root";
 import { looksLikePhone } from "./lib/screen";
 import { SiteTop } from "./lib/ui";
@@ -40,6 +40,13 @@ function toPage() {
   title.focus({ preventScroll: true });
 }
 
+/** A thin line at the top while a page opens or something is saved. It shows only when that takes a moment. */
+function Busy() {
+  const moving = useNavigation().state !== "idle";
+  const saving = useFetchers().some((one) => one.state !== "idle" && one.formMethod && one.formMethod !== "GET");
+  return moving || saving ? <div className="busy" aria-hidden="true" /> : null;
+}
+
 export default function App() {
   // The browser does this by itself for a whole new page, but not when only the inside of the page changes.
   const { pathname } = useLocation();
@@ -50,7 +57,7 @@ export default function App() {
     if (document.querySelector("dialog[open]") || document.activeElement?.matches("input, select, textarea")) return;
     toPage();
   }, [pathname]);
-  return <Outlet />;
+  return <><Busy /><Outlet /></>;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

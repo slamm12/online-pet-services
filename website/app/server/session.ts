@@ -25,12 +25,19 @@ export const signedIn = createContext<{ db: SessionDb; email: string }>();
 
 export const requireLogin: MiddlewareFunction<Response> = async ({ request, url, context }, next) => {
   const session = openSession(request);
-  const { data } = await session.db.auth.getUser();
-  if (!data.user) {
-    throw redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
-  }
-  context.set(signedIn, { db: session.db, email: data.user.email ?? "" });
+  const { auth } = session.db;
+  const toLogin = () => redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+  // To only show a page, the signature on the login is enough to start reading. The full check runs beside it, and
+  // nothing is sent before it passes. To change something, the full check comes first.
+  const claims = request.method === "GET" ? (await auth.getClaims().catch(() => null))?.data?.claims : null;
+  const check = auth.getUser();
+  if (!claims) {
+    const { data } = await check;
+    if (!data.user) throw toLogin();
+    context.set(signedIn, { db: session.db, email: data.user.email ?? "" });
+  } else context.set(signedIn, { db: session.db, email: claims.email ?? "" });
   const response = await next();
+  if (!(await check).data.user) throw toLogin();
   session.addCookies(response.headers);
   return response;
 };

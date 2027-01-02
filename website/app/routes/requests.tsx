@@ -11,8 +11,7 @@ import { signedIn } from "../server/session";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
-  await myShop(db, "manage");
-  const branch = await myBranch(db, params.branch);
+  const [branch] = await Promise.all([myBranch(db, params.branch), myShop(db, "manage")]);
   const requests = must(await db.from("visits").select("id, pet_name, service_name, extras, starts_at, ask_starts_at, bookings(id)")
     .eq("branch_id", branch.id).not("ask_starts_at", "is", null).gt("ask_starts_at", new Date().toISOString()).order("starts_at"));
   return { id: branch.id, auto: branch.moves === "auto", requests: await withContacts(db, requests) };
