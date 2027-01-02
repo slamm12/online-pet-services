@@ -55,6 +55,11 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
   const [main, ...others] = home.photos;
   const cover = useRef<HTMLElement>(null);
   const [past, setPast] = useState(false);
+  // A wide strip cut from a tall photo is taken lower down, where the face usually is.
+  const photo = useRef<HTMLImageElement>(null);
+  const [tall, setTall] = useState(false);
+  const measure = () => { const one = photo.current; if (one?.naturalWidth) setTall(one.naturalHeight > one.naturalWidth); };
+  useEffect(measure, [main?.src]);
   useEffect(() => {
     const look = new IntersectionObserver(([one]) => setPast(!one.isIntersecting), { rootMargin: "-90px 0px 0px" });
     look.observe(cover.current!);
@@ -67,7 +72,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
   return (
     <>
       <header className={`cover ${main ? "" : "plainc"}`} ref={cover}>
-        {main && <img src={main.src} alt="" fetchPriority="high" />}
+        {main && <img ref={photo} onLoad={measure} className={tall ? "tall" : undefined} src={main.src} alt="" fetchPriority="high" />}
         <div className="onc">{logo}<h1>{home.title}</h1>{wide && button && <div className="doit">{button}</div>}</div>
       </header>
       {/* After the big photo is scrolled away, the name and the button stay at the top. */}
