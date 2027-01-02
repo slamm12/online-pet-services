@@ -41,52 +41,38 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
   const button = !home.open ? null : kept ? (
     <>
       <div className="keep"><strong>Your time is kept for <TimeLeft until={kept.until} /></strong><br />{kept.when}</div>
-      <Link className="btn ready" to={kept.link} preventScrollReset={wide}>{kept.paying ? "Continue to payment" : "Continue booking"}</Link>
+      <Link className="btn ready" to={kept.link}>{kept.paying ? "Continue to payment" : "Continue booking"}</Link>
       <Form method="post" action={kept.link} onSubmit={() => keep(null)} style={{ display: "contents" }}><button className="link" name="do" value="release">Start over</button></Form>
     </>
   ) : (
     <>
       {!wide && wanted && <div className="keep sel">Your time: <strong>{whenText(wanted)}</strong></div>}
-      <Link className="btn ready" to={ready} preventScrollReset={wide}>{home.labels.button}</Link>
+      <Link className="btn ready" to={ready}>{home.labels.button}</Link>
     </>
   );
-  const logo = home.logo ? <img className="logo" src={home.logo} alt={`${home.title} logo`} /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>;
-  // The first photo is the big one at the top. The others take turns beside "About us".
-  const [main, ...others] = home.photos;
-  const cover = useRef<HTMLElement>(null);
-  const [past, setPast] = useState(false);
-  // A wide strip cut from a tall or square photo is taken lower down, where the face usually is.
-  const photo = useRef<HTMLImageElement>(null);
-  const [tall, setTall] = useState(false);
-  const measure = () => { const one = photo.current; if (one?.naturalWidth) setTall(one.naturalHeight > one.naturalWidth * 0.8); };
-  useEffect(measure, [main?.src]);
-  useEffect(() => {
-    const look = new IntersectionObserver(([one]) => setPast(!one.isIntersecting), { rootMargin: "-90px 0px 0px" });
-    look.observe(cover.current!);
-    return () => look.disconnect();
-  }, []);
   const hours = (
     <p className="open"><b>Open</b> {home.hours.map((line, i) => <span key={line}>{i > 0 && <br />}{line}</span>)}
       {home.special.map((one) => <span key={one.dates}><br /><strong>{one.dates}:</strong> {one.hours}</span>)}</p>
   );
   return (
     <>
-      <header className={`cover ${main ? "" : "plainc"}`} ref={cover}>
-        {main && <img ref={photo} onLoad={measure} className={tall ? "tall" : undefined} src={main.src} alt="" fetchPriority="high" />}
-        <div className="onc">{logo}<h1>{home.title}</h1>{wide && button && <div className="doit">{button}</div>}</div>
+      <header className="shead">
+        {home.logo ? <img className="logo" src={home.logo} alt={`${home.title} logo`} /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}
+        <div><h1>{home.title}</h1></div>
+        {wide && button}
       </header>
-      {/* After the big photo is scrolled away, the name and the button stay at the top. */}
-      <div className={`shead ${past ? "in" : ""}`} inert={!past} aria-hidden={!past || undefined}>{logo}<strong>{home.title}</strong>{wide && button}</div>
       <Main id={behind ? undefined : "page"} className={`stack shop ${home.colors.accent_color ? "acc" : ""} ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
         {!home.open && <div className="box"><strong>{shut}</strong>{admin && <p>{home.paused ? "You paused this shop. To open it again, press Resume in your list of shops." : `The shop still needs: ${home.needs.join(", ")}. The owner adds this in Settings.`}</p>}</div>}
-        <div className={`intro ${others.length ? "" : "nopics"}`}>
+        <div className="intro">
           <section className="lead">
             <h2 className="h">{home.labels.about}</h2><Help text={home.labels.about_help} />
             <RichText text={home.description || `Welcome to ${home.title}.`} />
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
           </section>
-          {others.length > 0 && <Photos photos={others} credit={home.credit} />}
+          {home.photos.length > 0 ? <Photos photos={home.photos} credit={home.credit} /> : wide && (
+            <div className="pics few"><div className="soft nopic">{home.logo ? <img className="logo" src={home.logo} alt="" /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}No shop photos yet</div></div>
+          )}
           <Where home={home} hours={hours} />
         </div>
         {(home.prices.length > 0 || !wide) && <section className="offer">
