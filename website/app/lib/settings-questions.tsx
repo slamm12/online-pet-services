@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFetcher } from "react-router";
 import type { action } from "../routes/settings";
 import { Leaving, Toast } from "./settings-page";
 import { Area, Field, Pick } from "./settings-forms";
 import { clean, IDEAS, problem, TICK, YES_NO, type BookingForm as Data, type Question } from "./settings";
 import { HELP_LENGTH } from "./labels";
+import { useDraft } from "./trial-panel";
 import { usePhone } from "./screen";
 import { Modal } from "./ui";
 
@@ -34,7 +35,7 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
   const [savedAs, setSavedAs] = useState(start);
   const [sent, setSent] = useState<Data | null>(null);
   const [editing, setEditing] = useState<Question | null>(null);
-  const [look, setLook] = useState<"questions" | "terms" | Question | null>(null);
+  const [look, setLook] = useState<"terms" | Question | null>(null);
   const busy = fetcher.state !== "idle";
   const result = fetcher.data;
   useEffect(() => {
@@ -42,6 +43,10 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
     if (result.notice) setSavedAs(sent);
     setSent(null);
   }, [busy, sent, result]);
+  // While a question is being changed, the preview shows it too.
+  const [trying, setTrying] = useState<Question | null>(null);
+  const withIt = useMemo(() => (!editing || !trying ? data : { ...data, questions: data.questions.some((one) => one.id === trying.id) ? data.questions.map((one) => (one.id === trying.id ? trying : one)) : [...data.questions, trying] }), [data, editing, trying]);
+  useDraft("form", withIt);
   const save = (next: Data) => { setSent(next); fetcher.submit({ data: JSON.stringify(next) }, { method: "post", action: to }); };
   const { questions } = data;
   const change = (id: string, part: Partial<Question>) => setData({ ...data, questions: questions.map((one) => (one.id === id ? { ...one, ...part } : one)) });
@@ -56,7 +61,7 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
   const close = () => setLook(null);
 
   if (editing)
-    return <EditQuestion start={editing} isNew={!questions.some((one) => one.id === editing.id)} cancel={() => setEditing(null)} save={(question) => {
+    return <EditQuestion show={setTrying} start={editing} isNew={!questions.some((one) => one.id === editing.id)} cancel={() => setEditing(null)} save={(question) => {
       const next = { ...data, questions: questions.some((one) => one.id === question.id) ? questions.map((one) => (one.id === question.id ? question : one)) : [...questions, question] };
       const wrong = problem.form(clean.form(next as never), { kg_big: 0, kg_max: null });
       if (wrong) return wrong;
@@ -76,7 +81,7 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
       </section>
       <section className="stack">
         <div className="row between"><div><h2>Questions about the pet</h2><p>Ask only what you need. Each question makes booking longer.</p></div>
-          <div className="row"><button type="button" className="alt" onClick={() => setLook("questions")}>Preview questions</button><button type="button" disabled={questions.length >= 22} onClick={() => setEditing({ id: `q${crypto.randomUUID().slice(0, 8)}`, question: "", type: "choice", options: ["", ""], required: false })}>Add a question</button></div></div>
+          <div className="row"><button type="button" disabled={questions.length >= 22} onClick={() => setEditing({ id: `q${crypto.randomUUID().slice(0, 8)}`, question: "", type: "choice", options: ["", ""], required: false })}>Add a question</button></div></div>
         <ul className="qlist">{questions.map((one, i) => !fixed(one) && (
           <li key={one.id} className="qitem">
             <div className="qmove"><button type="button" className="alt" aria-label={`Move up: ${one.question}`} disabled={i === 0 || fixed(questions[i - 1])} onClick={() => move(i, -1)}>↑</button><button type="button" className="alt" aria-label={`Move down: ${one.question}`} disabled={i === questions.length - 1} onClick={() => move(i, 1)}>↓</button></div>
@@ -101,9 +106,7 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
       <Toast result={result} />
       <Leaving changed={!busy && JSON.stringify(data) !== JSON.stringify(savedAs)} />
       <Modal open={look !== null} onClose={close}>
-        {look === "questions" ? (
-          <div className="stack"><h2>About your pet</h2>{questions.filter((one) => !one.hidden && !fixed(one)).map((one) => <Ask key={one.id} question={{ ...one, id: `see-${one.id}` }} />)}<p className="muted">This is how customers see your questions. Nothing is saved here.</p><div><button type="button" onClick={close}>Close</button></div></div>
-        ) : look === "terms" ? <div className="stack"><h2>Terms and conditions</h2><p className="pre">{data.terms}</p><div><button type="button" onClick={close}>Close</button></div></div>
+        {look === "terms" ? <div className="stack"><h2>Terms and conditions</h2><p className="pre">{data.terms}</p><div><button type="button" onClick={close}>Close</button></div></div>
           : look && <div className="stack"><h2>Delete this question?</h2><p>{look.question}</p><p>Answers in earlier bookings stay. To only hide it, uncheck Show.</p>
             <div className="row"><button type="button" onClick={() => { setData({ ...data, questions: questions.filter((one) => one.id !== look.id) }); close(); }}>Delete</button><button type="button" className="alt" onClick={close}>Keep it</button></div><p className="muted">Press Save on the page to finish.</p></div>}
       </Modal>
@@ -111,9 +114,10 @@ export function BookingForm({ action: to, start }: { action: string; start: Data
   );
 }
 
-function EditQuestion({ start, isNew, cancel, save }: { start: Question; isNew: boolean; cancel: () => void; save: (question: Question) => string | false | undefined | void }) {
+function EditQuestion({ show, start, isNew, cancel, save }: { show: (question: Question | null) => void; start: Question; isNew: boolean; cancel: () => void; save: (question: Question) => string | false | undefined | void }) {
   const [question, setQuestion] = useState(start);
   const [error, setError] = useState("");
+  useEffect(() => { show({ ...question, question: question.question || "Your question" }); return () => show(null); }, [question, show]);
   const set = (part: Partial<Question>) => setQuestion({ ...question, ...part });
   const options = question.options ?? ["", ""];
   const service = question.type === "size" || question.type === "extras";

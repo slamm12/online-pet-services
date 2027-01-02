@@ -5,14 +5,18 @@ export type Kept = { slug: string; link: string; until: string; when: string; pa
 const NAME = "kept-time";
 const CHANGED = "kept-time-changed";
 
+let off = false;
+/** The trial in Settings keeps no time, and must not touch a real one. */
+export const neverKeep = () => { off = true; };
 export function keep(kept: Kept | null) {
+  if (off) return;
   try {
     if (kept) localStorage.setItem(NAME, JSON.stringify(kept));
     else localStorage.removeItem(NAME);
   } catch { /* Private windows may not allow saving. The booking still works. */ }
   dispatchEvent(new Event(CHANGED));
 }
-const read = () => { try { return localStorage.getItem(NAME); } catch { return null; } };
+const read = () => { if (off) return null; try { return localStorage.getItem(NAME); } catch { return null; } };
 export function useKept(slug: string): Kept | null {
   const saved = useSyncExternalStore((changed) => {
     addEventListener(CHANGED, changed);

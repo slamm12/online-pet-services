@@ -13,6 +13,9 @@ export default [
     route("booking/:token/move/:visit", "routes/booking.move.tsx"),
   ]),
 
+  // The preview and trial booking in Settings. It has no data of its own and saves nothing.
+  route("try", "routes/try.tsx"),
+
   // Logging in
   route("request-demo", "routes/request-demo.tsx"),
   route("login", "routes/login.tsx"),

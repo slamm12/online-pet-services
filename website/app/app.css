@@ -191,7 +191,7 @@ a.ev{text-decoration:none}a.li{text-decoration:none}
 @media(min-width:768px){html{scrollbar-gutter:stable}}
 .topbar{border-bottom:var(--bw) solid var(--line);padding:0 max(16px,3vw)}.who{position:relative;display:flex;align-items:center;gap:12px;min-height:62px}.who>strong{font-size:19px;margin-right:auto}.who .home+strong{margin-left:0}
 .who .bell>button,.drop>button{position:relative;background:none;border:var(--bw) solid var(--hair);border-radius:var(--radius);color:var(--ink);min-width:48px;min-height:46px;padding:0 12px;display:inline-flex;gap:8px;align-items:center;justify-content:center;font-weight:400}
-.who .bell>button:hover,.drop>button:hover,.go a:hover{background:var(--soft)}.who .bell>button[aria-expanded=true],.drop>button[aria-expanded=true],.go a[aria-current]{background:var(--brand);color:var(--on-brand)}
+.who .bell>button:hover,.drop>button:hover,.topbar .go a:hover:not([aria-current],.going){background:var(--soft)}.who .bell>button[aria-expanded=true],.drop>button[aria-expanded=true],.go a[aria-current]{background:var(--brand);color:var(--on-brand)}
 .notes>p a{display:inline-flex;align-items:center;min-height:44px}.drop{position:relative}.drop>nav{position:absolute;right:0;top:calc(100% + 6px);z-index:8;width:240px;background:var(--bg);border:var(--bw) solid var(--line);border-radius:var(--radius);overflow:hidden}.drop>nav button{border-bottom:0}.drop>nav a:hover,.drop>nav button:hover{background:var(--soft)}.who .notes{right:0;top:calc(100% + 2px)}
 .topbar .go{display:flex;flex-wrap:wrap;gap:4px;padding-bottom:8px;margin-left:-14px}.topbar .go a{position:relative;display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:var(--radius);text-decoration:none}
 /* The number sits on the corner, so it pushes nothing aside when it comes or goes. */
@@ -315,3 +315,14 @@ dialog.visitw{width:min(780px,calc(100vw - 32px))}.visitw>.shutw{position:sticky
 .go a[aria-current],.go a.going,.mlinks a[aria-current],.tabs a[aria-current],.inbox nav a[aria-current],.seg [aria-current],.seg [aria-pressed=true]{box-shadow:inset 0 0 0 var(--bw) var(--pick)}.go:has(.going) a[aria-current]:not(.going){box-shadow:none}
 /* A short explanation the shop wrote, under a heading or a question. */
 .help{display:block;margin:0;color:var(--muted);font-size:15px;font-weight:400;line-height:1.4;overflow-wrap:anywhere}.h+.help{margin-top:-6px}
+
+/* Settings with the booking page beside it. On smaller screens a button opens it. */
+.withview{display:grid;gap:28px;align-items:start}.withview>.stack{min-width:0}.trial .beside{display:none}.screen{display:grid;gap:12px;grid-template-rows:auto minmax(0,1fr) auto;height:100%}.screen h2{margin:0}.screen .row{flex-wrap:nowrap;align-items:start}.screen .row .alt{flex:none}.screen .muted{font-size:15px}
+.glass{position:relative;border:var(--bw) solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}.glass iframe{display:block;width:100%;height:100%;border:0}.glass p{position:absolute;inset:0;padding:22px;background:var(--bg)}
+dialog.bigview[open]{width:min(1280px,calc(100vw - 32px));max-width:none;height:min(920px,94vh);max-height:none;padding:16px 20px}
+.trialbar{position:sticky;top:0;z-index:60;margin:0;max-width:none;height:32px;padding:5px 16px;background:#111;color:#fff;font:15px/1.4 var(--font);text-align:center}
+@media(min-width:1180px){main:has(.withview){max-width:1560px}.withview{grid-template-columns:minmax(0,1fr) 400px}.trial{position:sticky;top:16px;height:min(860px,calc(100vh - 32px))}.trial .opens{display:none}.trial .beside{display:block;height:100%}.withview .cols{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1480px){.withview .cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}}
+@media(max-width:1179px){.trial{order:-1}.trial .opens{width:100%}}
+@media(max-width:767px){dialog.bigview[open]{width:100vw;height:100dvh;border:0;border-radius:0;margin:0;padding:10px 12px}.bigview .glass{border-radius:var(--radius)}}
+.trialbar~* .popbar,.trialbar~.shead,.trialbar~* .shead{top:32px}.trialbar~* .popw,.trialbar~.popw{padding-top:56px}.trialbar~* .popw .popbar,.trialbar~.popw .popbar{top:0}

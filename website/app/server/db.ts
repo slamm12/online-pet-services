@@ -43,6 +43,5 @@ export async function tooMany(request: Request, what: string): Promise<boolean> 
 }
 export const SLOW_DOWN = "That was a lot of tries. Please wait a minute, then try again.";
 
-export const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-export const isEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+export { isEmail, text } from "../lib/details";
 export const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);

@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useBlocker, useFetcher, useNavigate } from "react-router";
 import type { mySettings } from "../server/settings";
 import { usePhone } from "./screen";
-import { stillNeeded, TABS, WHOLE_SHOP, type Page, type Saved, type Settings, type Tab } from "./settings";
+import { clean, stillNeeded, TABS, WHOLE_SHOP, type Page, type Saved, type Settings, type Tab } from "./settings";
 import { Branch, Business, Rules, Services, type Edit } from "./settings-forms";
 import { Promos } from "./settings-promos";
 import { BookingForm } from "./settings-questions";
+import { Draft, TrialPanel, useDraft } from "./trial-panel";
 import { Looking, Modal, NEXT } from "./ui";
 
 type Data = Awaited<ReturnType<typeof mySettings>> & { tab: Page | null; pictures: string };
@@ -15,6 +16,7 @@ export function SettingsView({ data, base, admin, frame }: { data: Data; base: s
   const phone = usePhone();
   const go = useNavigate();
   const tab = data.tab ?? (phone ? null : "business");
+  const [draft, report] = useState<{ tab: Page; data: unknown } | null>(null);
   const asking = (id: string) => settings.form.questions.some((one) => one.id === id && !one.hidden);
   const needed = stillNeeded(settings.branch, settings.services.services);
   const at = (tab: Page) => `${base}/${branch}/${tab}`;
@@ -34,19 +36,22 @@ export function SettingsView({ data, base, admin, frame }: { data: Data; base: s
       </>
     ));
   const key = `${branch}-${tab}`;
+  // What is typed on this page, before it is saved.
+  const typed = draft?.tab === tab ? { ...settings, [tab]: clean[tab as Tab](draft.data as never) } : settings;
   return frame({ title: phone ? TABS.find(([one]) => one === tab)![1] : `Settings for ${name}`, back: `${base}/${branch}`, side: <>{choose && <><label htmlFor="sbranch">Branch</label>{choose}</>}{view}</> }, (
     <>
       {phone ? choose && <label className="f">Branch{choose}</label> : (
         <>{missing}<nav className="tabs" aria-label="Settings pages">{TABS.map(([one, title]) => <Link key={one} to={at(one)} aria-current={one === tab ? "page" : undefined}>{title}</Link>)}</nav></>
       )}
-      <Look on={!!admin}>{tab === "promos" ? <Promos action={at(tab)} promos={data.promos} lowest={Math.min(...[settings.services, ...branches].flatMap((one) => one.services).filter((one) => !one.hidden && one.price_small > 0).map((one) => one.price_small).concat(1e9)) % 1e9} />
+      <div className="withview"><div className="stack"><Look on={!!admin}><Draft value={report}>{tab === "promos" ? <Promos action={at(tab)} promos={data.promos} lowest={Math.min(...[settings.services, ...branches].flatMap((one) => one.services).filter((one) => !one.hidden && one.price_small > 0).map((one) => one.price_small).concat(1e9)) % 1e9} />
         : tab === "form" ? <BookingForm key={key} action={at(tab)} start={settings.form} />
         : <Editor key={key} tab={tab} ready={`/ready/${branch}`} action={at(tab)} start={settings[tab]}>{(edit) => (
           tab === "business" ? <Business {...(edit as Edit<Settings["business"]>)} pictures={data.pictures} slug={slug} />
             : tab === "branch" ? <Branch {...(edit as Edit<Settings["branch"]>)} pictures={data.pictures} slug={slug} calendar={admin ? null : `/calendar/${branch}/block`} />
               : tab === "services" ? <Services {...(edit as Edit<Settings["services"]>)} sizes={asking("size")} others={branches.filter((one) => one.services.length > 0)} />
                 : <Rules {...(edit as Edit<Settings["rules"]>)} asks={{ size: asking("size"), bite: asking("bite") }} />
-        )}</Editor>}</Look>
+        )}</Editor>}</Draft></Look></div>
+        <TrialPanel data={{ settings: typed, slug, pictures: data.pictures, branches: branches.length, promos: data.promos, tab }} /></div>
     </>
   ));
 }
@@ -55,11 +60,12 @@ export function SettingsView({ data, base, admin, frame }: { data: Data; base: s
 const Look = ({ on, children }: { on: boolean; children: ReactNode }) => <Looking value={on}>{on ? <fieldset className="look" disabled>{children}</fieldset> : children}</Looking>;
 
 /** One settings page. It keeps what is typed until Save, and asks before leaving without saving. */
-function Editor<T extends object>({ action: to, ready, start, children }: { tab: Tab; ready: string; action: string; start: T; children: (edit: Edit<T>) => ReactNode }) {
+function Editor<T extends object>({ tab, action: to, ready, start, children }: { tab: Tab; ready: string; action: string; start: T; children: (edit: Edit<T>) => ReactNode }) {
   const [data, setData] = useState(start);
   const [savedAs, setSavedAs] = useState(() => JSON.stringify(start));
   const fetcher = useFetcher<Saved>();
   const now = JSON.stringify(data);
+  useDraft(tab, data);
   const changed = now !== savedAs;
   const result = fetcher.data;
   const [sent, setSent] = useState("");
