@@ -198,7 +198,7 @@ a.ev{text-decoration:none}a.li{text-decoration:none}
 /* On a computer it stays above the booking steps, which open over the page. */
 /* The menu above it has the website's own colors, not the shop's. It scrolls away, and comes back while the steps are open. */
 .adm{--ink:#111;--bg:#fff;--brand:#111;--on-brand:#fff;--line:#111;--soft:#f3f3f3;--muted:#595959;--hair:#d0d0d0;background:var(--bg);color:var(--ink);position:relative;z-index:10}.adm .top{position:relative}
-@media(min-width:960px){.adm{--bar:118px;position:sticky;top:calc(-1*var(--bar))}.adm .topbar{height:var(--bar);overflow:visible}.viewing{min-height:52px}.adm~div .shead{top:52px}.adm:has(~.popw){top:0}.adm~.popw{padding-top:190px}.adm~.popw .pop.w{max-height:calc(100vh - 210px)}}
+@media(min-width:960px){.adm{--bar:117.5px;position:sticky;top:calc(-1*var(--bar))}.adm .topbar{height:var(--bar);overflow:visible}.viewing{min-height:52px}.adm~div .shead{top:52px}.adm:has(~.popw){top:0}.adm~.popw{padding-top:190px}.adm~.popw .pop.w{max-height:calc(100vh - 210px)}}
 dialog{white-space:normal}.ctab .fee{min-height:44px;padding:4px 10px;font-size:14px;margin-top:4px}
 /* The same pages, only to look at. */
 .look{display:contents}.look ::placeholder{-webkit-text-fill-color:transparent}.look button,.look .owner,.look [role=toolbar]{display:none}.look input:disabled,.look select:disabled,.look textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:var(--soft);cursor:default}.look .edit{background:var(--soft)}
