@@ -57,8 +57,8 @@ export const shopsOnly: MiddlewareFunction<Response> = async ({ request, context
   return response;
 };
 
-/** True while a system administrator looks at a shop's booking page. */
-export const looking = createContext(false);
+/** The administrator's connection while a system administrator looks at a shop's booking page. Null for everyone else. */
+export const looking = createContext<SessionDb | null>(null);
 
 /**
  * For the pages customers use. Customers have no login, so nothing is checked for them. An administrator may look at a
@@ -72,7 +72,7 @@ export const administratorsOnlyLook: MiddlewareFunction<Response> = async ({ req
   if (error && request.method !== "GET") throw new Error(error.message);
   if (admin === true) {
     if (request.method !== "GET" || url.pathname.startsWith("/booking/")) throw data({ admin: true }, { status: 403 });
-    context.set(looking, true);
+    context.set(looking, session.db);
   }
   const response = await next();
   session.addCookies(response.headers);
