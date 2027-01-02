@@ -33,14 +33,14 @@ export const Facebook = ({ page }: { page: string }) => /^(https?:\/\/)?([a-z]+\
   ? <a href={`https://${page.replace(/^https?:\/\//i, "")}`} target="_blank" rel="noopener noreferrer">Facebook page</a> : <>Facebook: {page}</>;
 
 /** A small window over the page. With `keep`, what is inside stays on the page while closed, such as fields of a form. */
-export function Modal({ open, onClose, id, label, keep, children }: { open: boolean; onClose: () => void; id?: string; label?: string; keep?: boolean; children: ReactNode }) {
+export function Modal({ open, onClose, id, label, className, keep, children }: { open: boolean; onClose: () => void; id?: string; label?: string; className?: string; keep?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open && !box.current!.open) box.current!.showModal();
     if (!open && box.current!.open) box.current!.close();
   }, [open]);
   return (
-    <dialog ref={box} id={id} aria-label={label} onClose={(event) => event.target === box.current && onClose()} onMouseDown={(event) => {
+    <dialog ref={box} id={id} className={className} aria-label={label} onClose={(event) => event.target === box.current && onClose()} onMouseDown={(event) => {
       if (event.target !== box.current) return;
       const { left, right, top, bottom } = box.current.getBoundingClientRect();
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();

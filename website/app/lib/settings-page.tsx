@@ -41,7 +41,7 @@ export function SettingsView({ data, base, admin, frame }: { data: Data; base: s
       <Look on={!!admin}>{tab === "promos" ? <Promos action={at(tab)} promos={data.promos} lowest={Math.min(...[settings.services, ...branches].flatMap((one) => one.services).filter((one) => !one.hidden && one.price_small > 0).map((one) => one.price_small).concat(1e9)) % 1e9} />
         : tab === "form" ? <BookingForm key={key} action={at(tab)} start={settings.form} biteNeeded={!settings.rules.allow_biters} />
         : <Editor key={key} tab={tab} ready={`/ready/${branch}`} action={at(tab)} start={settings[tab]}>{(edit) => (
-          tab === "business" ? <Business {...(edit as Edit<Settings["business"]>)} pictures={data.pictures} />
+          tab === "business" ? <Business {...(edit as Edit<Settings["business"]>)} pictures={data.pictures} slug={slug} />
             : tab === "branch" ? <Branch {...(edit as Edit<Settings["branch"]>)} pictures={data.pictures} slug={slug} calendar={admin ? null : `/calendar/${branch}/block`} />
               : tab === "services" ? <Services {...(edit as Edit<Settings["services"]>)} others={branches.filter((one) => one.services.length > 0)} />
                 : <Rules {...(edit as Edit<Settings["rules"]>)} />

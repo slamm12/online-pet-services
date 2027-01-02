@@ -34,15 +34,6 @@ export const wordsOn = (color: string) => (contrast("#111111", color) >= contras
 /** The color a shop chose for words, or black or white when that is too hard to read there. */
 export const readable = (words: string, behind: string) => (contrast(words, behind) < 4.5 ? wordsOn(behind) : words);
 const nameOf = (color: string) => (color === "#ffffff" ? "white" : "black");
-/** Colors that go well together. Every pair of words and background is easy to read. */
-export const SETS: [string, Colors][] = [
-  ["Black and white", PLAIN],
-  ["Honey", { button_color: "#8a5a00", button_text: "#ffffff", page_color: "#fffaf0", text_color: "#33260d", accent_color: "#f2b705" }],
-  ["Forest", { button_color: "#1f6b45", button_text: "#ffffff", page_color: "#f6faf6", text_color: "#16281e", accent_color: "#a8d5ba" }],
-  ["Ocean", { button_color: "#0f5c8c", button_text: "#ffffff", page_color: "#f5fafd", text_color: "#12283a", accent_color: "#7cc4e8" }],
-  ["Berry", { button_color: "#a12a5e", button_text: "#ffffff", page_color: "#fff7fa", text_color: "#38131f", accent_color: "#f4a6c0" }],
-  ["Night", { button_color: "#ffd166", button_text: "#1c1c1c", page_color: "#1d2430", text_color: "#f2f4f7", accent_color: "#ffd166" }],
-];
 /** The accent color as a very light tint of the page, for behind words. */
 export const tint = (accent: string, page: string) => `color-mix(in srgb,${accent} 12%,${page})`;
 export const colorWarning = ({ button_color, button_text, page_color, text_color, accent_color, theme }: Colors) => [
@@ -53,8 +44,9 @@ export const colorWarning = ({ button_color, button_text, page_color, text_color
   theme?.border_color && contrast(theme.border_color, page_color) < 1.15 && "The borders are hard to see on that background.",
 ].filter(Boolean).join(" ");
 
-export function Theme({ colors, shopPage }: { colors: Colors | null | undefined; shopPage?: boolean }) {
-  if (!colors || ![colors.button_color, colors.button_text, colors.page_color, colors.text_color].every(isColor)) return null;
+/** All colors, lines and letters of a shop, for the styles in app.css. Empty when a color is not a color. */
+export function themeCss(colors: Colors | null | undefined, shopPage?: boolean) {
+  if (!colors || ![colors.button_color, colors.button_text, colors.page_color, colors.text_color].every(isColor)) return "";
   const [ink, bg] = shopPage ? [readable(colors.text_color, colors.page_color), colors.page_color] : [PLAIN.text_color, PLAIN.page_color];
   const mix = (share: number) => `color-mix(in srgb,${ink} ${share}%,${bg})`;
   const accent = shopPage && isColor(colors.accent_color ?? "") ? colors.accent_color! : null;
@@ -70,5 +62,9 @@ export function Theme({ colors, shopPage }: { colors: Colors | null | undefined;
     ...(look?.border_size === "none" && { plain: mix(9) }),
     warn: contrast("#a11212", bg) < 4.5 ? ink : "#a11212",
   };
-  return <style dangerouslySetInnerHTML={{ __html: `:root{${Object.entries(names).map(([name, value]) => `--${name}:${value}`).join(";")}}` }} />;
+  return Object.entries(names).map(([name, value]) => `--${name}:${value}`).join(";");
+}
+export function Theme({ colors, shopPage }: { colors: Colors | null | undefined; shopPage?: boolean }) {
+  const css = themeCss(colors, shopPage);
+  return css ? <style dangerouslySetInnerHTML={{ __html: `:root{${css}}` }} /> : null;
 }

@@ -11,7 +11,8 @@ export default {
     // Booking links contain a secret, so they are never passed on to other websites or saved by shared caches.
     headers.set("Referrer-Policy", "same-origin");
     headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("X-Frame-Options", "DENY");
+    // Settings shows the shop's booking page while choosing a theme. No other website may show any page inside its own.
+    headers.set("X-Frame-Options", url.pathname === "/book" ? "SAMEORIGIN" : "DENY");
     // Pointing at a link reads its page early. The browser may keep that for 10 seconds, until the press. Every save
     // changes a cookie, and a page kept with the old cookie is not used, so nobody sees old data after saving.
     if (request.method === "GET" && response.status === 200 && request.headers.get("Sec-Purpose")?.startsWith("prefetch")) {

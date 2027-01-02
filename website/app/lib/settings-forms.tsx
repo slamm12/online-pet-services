@@ -7,7 +7,8 @@ import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessD
 import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
-import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, tint, readable, SETS } from "./theme";
+import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, tint, readable } from "./theme";
+import { ThemePicker } from "./theme-picker";
 import { Looking } from "./ui";
 
 export type Edit<T> = { data: T; set: (part: Partial<T>) => void; action: string };
@@ -51,7 +52,7 @@ function AddPicture({ label, longest, action: to, add }: { label: string; longes
 const Picture = ({ src, alt, remove }: { src: string; alt: string; remove: () => void }) => <span><img className="pic" src={src} alt={alt} /><br /><button type="button" className="link" aria-label={`Remove ${alt}`} onClick={remove}>Remove</button></span>;
 
 const COLOR_NAMES = [["button_color", "Buttons"], ["button_text", "Button text"], ["page_color", "Page background"], ["text_color", "Page text"]] as const;
-export function Business({ data, set, action, pictures }: Edit<BusinessData> & { pictures: string }) {
+export function Business({ data, set, action, pictures, slug }: Edit<BusinessData> & { pictures: string; slug: string }) {
   const accent = data.accent_color;
   // Turning the accent off and on again brings the same color back.
   const [last, setLast] = useState(accent || "#f2b705");
@@ -67,9 +68,7 @@ export function Business({ data, set, action, pictures }: Edit<BusinessData> & {
         {data.logo ? <div><strong>Logo</strong><div className="row"><Picture src={pictures + data.logo} alt="the logo" remove={() => set({ logo: "" })} /></div></div> : <AddPicture label="Logo" longest={400} action={action} add={(logo) => set({ logo })} />}
       </section>
       <section className="stack"><h2>Theme colors</h2>
-        <div className="stack tight"><strong id="sets">Ready-made colors</strong><div className="sets" role="group" aria-labelledby="sets">{SETS.map(([name, colors]) => (
-          <button key={name} type="button" aria-pressed={Object.entries(colors).every(([key, color]) => data[key as keyof typeof colors] === color)} style={{ background: colors.page_color, color: colors.text_color }} onClick={() => set({ ...colors, theme: { ...look, border_color: "" } })}>
-            <span aria-hidden="true"><i style={{ background: colors.button_color }} />{colors.accent_color && <i style={{ background: colors.accent_color }} />}</span>{name}</button>))}</div></div>
+        <ThemePicker data={data} slug={slug} use={(colors) => set({ ...colors, theme: { ...look, border_color: "" } })} />
         <strong>Or choose your own</strong>
         <div className="colors">{COLOR_NAMES.map(([name, label]) => <Field key={name} type="color" label={label} value={data[name]} change={(color) => set({ [name]: color })} />)}</div>
         <label className="check"><input type="checkbox" checked={!!accent} onChange={(event) => set({ accent_color: event.target.checked ? last : "" })} />Add an accent color (optional)</label>
