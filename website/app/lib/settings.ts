@@ -1,4 +1,5 @@
 import { longDay, type Hours, type SpecialDay } from "./format";
+import { labelsOf, type Labels } from "./labels";
 import { isColor, lookOf, type Colors, type Look } from "./theme";
 
 export type Question = { id: string; question: string; type: "text" | "choice" | "list" | "size" | "extras"; options?: string[]; required: boolean; hidden?: boolean };
@@ -6,7 +7,7 @@ export type Service = {
   id: string | null; name: string; description: string; minutes: number; price_small: number; price_big: number; price_xl: number; knots_some: number; knots_heavy: number; hidden: boolean;
 };
 export type ExtraService = { id: string | null; name: string; price: number; minutes: number };
-export type Business = Colors & { theme: Look; name: string; description: string; logo: string };
+export type Business = Colors & { theme: Look; name: string; description: string; logo: string; /** Saved without the names that are the usual ones: see ownLabels. */ labels: Labels };
 export type Branch = { name: string; address: string; map_url: string; phone: string; facebook: string; notice_email: string; info: string; hours: Hours; lunch: boolean; special: SpecialDay[]; photos: string[] };
 export type Services = { services: Service[]; extras: ExtraService[]; kg_small: number; kg_big: number; big_minutes: number; xl_minutes: number; some_minutes: number; heavy_minutes: number };
 export type Rules = {
@@ -21,7 +22,7 @@ export type Page = Tab | "promos";
 export type Promo = { id: string; code: string; percent: number | null; amount: number | null; start_date: string; end_date: string; active: boolean };
 
 export const TABS: [Page, string, string][] = [
-  ["business", "1. Business", "Name, logo, colors"], ["branch", "2. Branch", "Address, open hours, photos"], ["services", "3. Services and prices", "Services, sizes and extras"],
+  ["business", "1. Business", "Name, logo, colors, headings"], ["branch", "2. Branch", "Address, open hours, photos"], ["services", "3. Services and prices", "Services, sizes and extras"],
   ["rules", "4. Booking rules", "Times, notice and limits"], ["form", "5. Booking form", "Questions, terms and conditions"], ["promos", "6. Promo codes", "Discounts"],
 ];
 export const isTab = (value: string | undefined): value is Page => TABS.some(([tab]) => tab === value);
@@ -83,7 +84,7 @@ const ids = (value: unknown) => (typeof value === "string" && value ? value : nu
 export const clean: { [K in Tab]: (data: Loose) => Settings[K] } = {
   business: (data) => ({
     name: words(data.name, 80), description: words(data.description, 2000), logo: words(data.logo, 200),
-    button_color: color(data.button_color), button_text: color(data.button_text), page_color: color(data.page_color), text_color: color(data.text_color), accent_color: data.accent_color ? color(data.accent_color) : "", theme: lookOf(data.theme),
+    button_color: color(data.button_color), button_text: color(data.button_text), page_color: color(data.page_color), text_color: color(data.text_color), accent_color: data.accent_color ? color(data.accent_color) : "", theme: lookOf(data.theme), labels: labelsOf(data.labels),
   }),
   branch: (data) => ({
     name: words(data.name, 60), address: words(data.address, 200), map_url: words(data.map_url, 500), phone: words(data.phone, 40), facebook: words(data.facebook, 200), notice_email: words(data.notice_email, 254), info: words(data.info, 1000),

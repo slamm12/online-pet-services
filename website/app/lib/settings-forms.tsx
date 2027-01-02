@@ -7,6 +7,7 @@ import { DAYS, MAX_PHOTOS, type Branch as BranchData, type Business as BusinessD
 import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
+import { LABELS } from "./labels";
 import { BORDERS, FONTS, fontOf, sizeOf, type Look, colorWarning, tint, readable } from "./theme";
 import { ThemePicker } from "./theme-picker";
 import { Looking } from "./ui";
@@ -66,6 +67,9 @@ export function Business({ data, set, action, pictures, slug }: Edit<BusinessDat
         <Field label="Shop name *" required maxLength={80} value={data.name} change={(name) => set({ name })} />
         <RichArea label="About your shop" maxLength={2000} value={data.description} change={(description) => set({ description })} />
         {data.logo ? <div><strong>Logo</strong><div className="row"><Picture src={pictures + data.logo} alt="the logo" remove={() => set({ logo: "" })} /></div></div> : <AddPicture label="Logo" longest={400} action={action} add={(logo) => set({ logo })} />}
+        <h2>Headings on your booking page</h2>
+        <p>Use your own words. Leave one empty to use the usual words.</p>
+        {(Object.entries(LABELS) as [keyof typeof LABELS, string][]).map(([key, usual]) => <Field key={key} label={key === "button" ? "Booking button" : usual} maxLength={40} placeholder={usual} value={data.labels[key]} change={(name) => set({ labels: { ...data.labels, [key]: name } })} />)}
       </section>
       <section className="stack"><h2>Theme colors</h2>
         <ThemePicker data={data} slug={slug} use={(colors) => set({ ...colors, theme: { ...look, border_color: "" } })} />
@@ -73,7 +77,7 @@ export function Business({ data, set, action, pictures, slug }: Edit<BusinessDat
         <div className="colors">{COLOR_NAMES.map(([name, label]) => <Field key={name} type="color" label={label} value={data[name]} change={(color) => set({ [name]: color })} />)}</div>
         <label className="check"><input type="checkbox" checked={!!accent} onChange={(event) => set({ accent_color: event.target.checked ? last : "" })} />Add an accent color (optional)</label>
         {accent && <><div className="colors"><Field type="color" label="Accent" value={accent} change={(color) => { setLast(color); set({ accent_color: color }); }} /></div>
-          <p>A second color for small touches: the lines under headings and a light background behind “Where we are”. Buttons keep their own color.</p></>}
+          <p>A second color for small touches: the lines under headings and a light background behind “{data.labels.where}”. Buttons keep their own color.</p></>}
         <h3>Borders</h3>
         <div className="looks">
           <label className="f">Border size<select value={look.border_size} onChange={(event) => restyle({ border_size: event.target.value })}>{Object.entries(BORDERS).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}</select></label>
@@ -83,7 +87,7 @@ export function Business({ data, set, action, pictures, slug }: Edit<BusinessDat
         <h3 id="font">Font</h3>
         <div className="fonts" role="group" aria-labelledby="font">{Object.entries(FONTS).map(([key, [name, family]]) => <button key={key} type="button" aria-pressed={look.font === key} style={{ fontFamily: family }} onClick={() => restyle({ font: key })}><b>{name}</b>₱700, 9 AM</button>)}</div>
         <div className="preview" style={{ background: data.page_color, color: readable(data.text_color, data.page_color), fontFamily: fontOf(look) }}><strong style={accent ? { borderBottom: `4px solid ${accent}` } : undefined}>Preview: Full groom</strong>
-          <b>₱700</b>{accent && <p className="tinted" style={{ background: tint(accent, data.page_color) }}>Where we are</p>}
+          <b>₱700</b>{accent && <p className="tinted" style={{ background: tint(accent, data.page_color) }}>{data.labels.where}</p>}
           <div className="bx" style={{ border: `${sizeOf(look)} solid ${line}` }}>Bath and dry, 45 minutes</div>
           <span style={{ background: data.button_color, color: readable(data.button_text, data.button_color) }}>Choose a time</span></div>
         <p className="err" role="status">{colorWarning(data)}</p>

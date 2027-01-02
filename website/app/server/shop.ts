@@ -3,6 +3,7 @@ import { takenTimes, type Days } from "../lib/calendar";
 import { CREDITED, SAMPLES } from "../lib/samples";
 import { must, serverDb } from "./db";
 import { pictureUrl } from "./settings";
+import { labelsOf } from "../lib/labels";
 import { lookOf } from "../lib/theme";
 import { addDays, dayKey, hoursOn, hoursText, minuteOf, mondayOf, shopTitle, specialText, type Hours } from "../lib/format";
 
@@ -12,7 +13,7 @@ export async function findBranch(slug: string | null) {
   const db = serverDb();
   const { data, error } = await db
     .from("branches")
-    .select("*, shops(id, name, code, description, terms, tick, questions, paused, logo, button_color, button_text, page_color, text_color, accent_color, theme, branches(count)), services(*), extras(*), special_days(*)")
+    .select("*, shops(id, name, code, description, terms, tick, questions, paused, logo, button_color, button_text, page_color, text_color, accent_color, theme, labels, branches(count)), services(*), extras(*), special_days(*)")
     .eq("slug", slug ?? "")
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -24,6 +25,7 @@ export async function findBranch(slug: string | null) {
     special,
     shop: { name: shop.name, code: shop.code, description: shop.description, terms: shop.terms, tick: shop.tick, paused: shop.paused, logo: shop.logo && pictureUrl(shop.logo), icon: shop.logo && `/shop-icon/${shop.logo}`,
       colors: { button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color, accent_color: shop.accent_color, theme: lookOf(shop.theme) },
+      labels: labelsOf(shop.labels),
       /** What is asked with the service. Without the weight, every pet has the base price and length. */
       asks: serviceAsks(shop.questions),
       questions: questionsOf(shop.questions).filter((one) => !one.hidden && !["size", "extras"].includes(one.type)) },
@@ -91,7 +93,7 @@ export async function shopHome(slug: string | null, asked: string | null) {
   const hours = days.flatMap(({ day }) => hoursOn(branch.hours, special, day) ?? []);
   const varies = (service: (typeof services)[number]) => (shop.asks.size !== null && new Set([service.price_small, service.price_big, service.price_xl]).size > 1) || service.knots_some + service.knots_heavy > 0;
   return {
-    slug: branch.slug, title, code: shop.code, logo: shop.logo, icon: shop.icon, colors: shop.colors, photos: branch.photos.length ? branch.photos.map((photo, i) => ({ src: pictureUrl(photo), alt: `${title}, photo ${i + 1}` })) : SAMPLES[branch.slug] ?? [], credit: !branch.photos.length && CREDITED.includes(branch.slug), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
+    slug: branch.slug, title, code: shop.code, labels: shop.labels, logo: shop.logo, icon: shop.icon, colors: shop.colors, photos: branch.photos.length ? branch.photos.map((photo, i) => ({ src: pictureUrl(photo), alt: `${title}, photo ${i + 1}` })) : SAMPLES[branch.slug] ?? [], credit: !branch.photos.length && CREDITED.includes(branch.slug), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
     open, needs, paused: shop.paused, sizes: shop.asks.size !== null, today, last, on, week, days,
     // Where the next free time is, for a week that has none.
     nextFree: (free.find(([day]) => day >= addDays(week, 7)) ?? free[0])?.[0] ?? null,

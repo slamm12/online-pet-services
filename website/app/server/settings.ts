@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { labelsOf } from "../lib/labels";
 import { lookOf } from "../lib/theme";
 import { data } from "react-router";
 import { blockOn } from "../lib/calendar";
@@ -24,7 +25,7 @@ const COLUMNS = `id, name, slug, address, map_url, phone, facebook, notice_email
 export async function mySettings(db: SessionDb, branchId: string, shopId?: string) {
   const missing = () => data(null, { status: 404 });
   if (!isId(branchId) || (shopId !== undefined && !isId(shopId))) throw missing();
-  const shops = db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, accent_color, theme, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`);
+  const shops = db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, accent_color, theme, labels, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`);
   const shop = must(await (shopId ? shops.eq("id", shopId) : shops.eq("members.role", "owner")))
     .find((one) => (shopId || one.members.length > 0) && one.branches.some((branch) => branch.id === branchId));
   const branch = shop?.branches.find((one) => one.id === branchId);
@@ -33,7 +34,7 @@ export async function mySettings(db: SessionDb, branchId: string, shopId?: strin
   const servicesOf = (one: typeof branch) => one.services.sort(byPlace).map(({ position: _, branch_id: __, ...service }) => service);
   const breaks = must(await db.from("blocks").select("id, starts_at, ends_at, repeats").eq("branch_id", branchId).eq("repeats", "daily")).filter(isLunch);
   const settings: Settings = {
-    business: { name: shop.name, description: shop.description, logo: shop.logo, button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color, accent_color: shop.accent_color, theme: lookOf(shop.theme) },
+    business: { name: shop.name, description: shop.description, logo: shop.logo, button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color, accent_color: shop.accent_color, theme: lookOf(shop.theme), labels: labelsOf(shop.labels) },
     branch: {
       name: branch.name, address: branch.address, map_url: branch.map_url, phone: branch.phone, facebook: branch.facebook, notice_email: branch.notice_email, info: branch.info, hours: branch.hours as Hours, lunch: breaks.length > 0,
       special: branch.special_days.sort((a, b) => a.start_date.localeCompare(b.start_date)), photos: branch.photos,

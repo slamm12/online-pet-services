@@ -62,6 +62,8 @@ export function themeCss(colors: Colors | null | undefined, shopPage?: boolean) 
     ...(look && { bw: sizeOf(look), font: fontOf(look) }),
     // Without borders, a light background shows where the quiet buttons are.
     ...(look?.border_size === "none" && { plain: mix(9) }),
+    // The edge of what is chosen in a menu. A pale button color alone would be lost on the page.
+    pick: contrast(colors.button_color, bg) < 3 ? ink : colors.button_color,
     warn: contrast("#a11212", bg) < 4.5 ? ink : "#a11212",
   };
   return Object.entries(names).map(([name, value]) => `--${name}:${value}`).join(";");

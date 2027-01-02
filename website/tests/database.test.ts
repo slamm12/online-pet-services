@@ -413,6 +413,11 @@ test("owner pages: each staff login sees and does only what the owner allows", a
   expect(await customers(owner)).toMatchObject([{ name: "Ana Cruz", email: "ana@example.com", visits: 1, paid: 700 }]);
   expect((await owner.rpc("earlier_visits", { p_visits: [second.id] }).throwOnError()).data).toMatchObject([{ earlier: first.id }]);
   expect((await owner.rpc("day_visits", { p_day: day }).throwOnError()).data!.map((one) => [one.income, one.visits_before])).toEqual([[700, 0], [0, 1]]);
+  const totals = async (db: typeof owner, more = {}) => (await db.rpc("visit_totals", { p_from: day, p_to: day, ...more }).throwOnError()).data as { visits: number; income: number }[];
+  expect((await totals(owner)).reduce((sum, one) => [sum[0] + one.visits, sum[1] + one.income], [0, 0])).toEqual([2, 700]);
+  expect([await totals(stranger), await totals(stranger, { p_branch: shop.branch }), await totals(owner, { p_from: "2020-01-01", p_to: "2020-02-01" })]).toEqual([[], [], []]);
+  expect((await owner.rpc("visit_totals", { p_from: "2020-01-01", p_to: day })).error?.message).toBe("bad_choice");
+  expect((await visitor.rpc("visit_totals", { p_from: day, p_to: day })).error?.code).toBe("42501");
   const find = (filter: object) => owner.rpc("find_visits", { p_shop: shop.shop, p_filter: filter as never }).throwOnError().then(({ data }) => (data as { total: number }).total);
   expect(await Promise.all([{}, { q: "0917000" }, { q: "choco" }, { q: "%" }, { status: "done" }, { pay: "none" }, { from: "2020-01-01", to: "2020-01-02" }, { page: 5 }].map(find))).toEqual([2, 2, 2, 0, 1, 1, 0, 2]);
 
@@ -429,6 +434,7 @@ test("owner pages: each staff login sees and does only what the owner allows", a
   expect((await staff.from("bookings").select("customer_name")).error?.code).toBe("42501");
   expect((await staff.from("members").update({ can: ["dash"] }).eq("user_id", me)).error?.code).toBe("42501");
   expect([await customers(staff), (await staff.rpc("day_visits", { p_day: day })).data]).toEqual([[], []]);
+  expect(await totals(staff)).toEqual([]);
   for (const call of [staff.rpc("cancel_visit", { p_visit: second.id }), staff.rpc("set_visit_status", { p_visit: second.id, p_status: "no_show" }), staff.rpc("finish_visit", { p_visit: second.id, p_note: "", p_email: false }),
     staff.rpc("staff_times", { p_service: shop.service, p_extras: [], p_size: "small", p_day: day })]) expect((await call).error?.message).toBe("not_allowed");
   expect((await staff.from("blocks").insert({ branch_id: shop.branch, starts_at: at("15:00"), ends_at: at("16:00"), repeats: "none" })).error?.code).toBe("42501");
