@@ -36,11 +36,29 @@ export async function action({ request, url }: Route.ActionArgs) {
 
 export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   const form = useRef<HTMLFormElement>(null);
-  // A saved password can fill both boxes while the keyboard is in neither. Enter still logs in then.
+  // Enter always logs in, also when the browser takes the key for itself.
   useEffect(() => {
-    const enter = (event: KeyboardEvent) => { if (event.key === "Enter" && !event.repeat && document.activeElement?.matches("body, h1, main")) { event.preventDefault(); form.current?.requestSubmit(); } };
-    document.addEventListener("keydown", enter);
-    return () => document.removeEventListener("keydown", enter);
+    const opened = Date.now();
+    let touched = 0, wait: ReturnType<typeof setTimeout>;
+    const filled = () => [...form.current!.querySelectorAll("input")].every((box) => box.value);
+    const press = (event: PointerEvent) => { if (form.current!.contains(event.target as Node)) touched = Date.now(); };
+    const key = (event: KeyboardEvent) => {
+      if (event.key) {
+        if (form.current!.contains(event.target as Node)) touched ||= Date.now();
+        // A saved password can fill both boxes while the keyboard is in neither.
+        if (event.key === "Enter" && !event.repeat && document.activeElement?.matches("body, h1, main")) { event.preventDefault(); form.current!.requestSubmit(); }
+        return;
+      }
+      // Chrome's list of saved logins opens under the box and keeps Enter to itself: the page only sees the boxes being
+      // filled, as a key without a name. So choosing a saved login logs in. Not when the browser fills them by itself as the page opens.
+      const now = Date.now();
+      if (!touched || now - touched < 400 || now - opened < 1500 || !form.current!.contains(event.target as Node)) return;
+      clearTimeout(wait);
+      wait = setTimeout(() => { if (form.current && filled()) form.current.requestSubmit(); }, 100);
+    };
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("keydown", key);
+    return () => { clearTimeout(wait); document.removeEventListener("pointerdown", press); document.removeEventListener("keydown", key); };
   }, []);
   const busy = useNavigation().state !== "idle";
   return (
