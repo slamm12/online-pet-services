@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/admin.shops";
-import { AdminPage, Notice, OverNote, ShopButtons, tel, type Result } from "../lib/admin";
+import { AdminPage, FeeButton, Notice, OverNote, ShopButtons, tel, type Result } from "../lib/admin";
 import { peso, shortDay } from "../lib/format";
 import { bill, isOver, subscription, type AdminShop } from "../lib/plan";
 import { usePhone } from "../lib/screen";
@@ -28,7 +28,7 @@ export default function Shops({ loaderData: shops }: Route.ComponentProps) {
           <div className="sites"><span>Website:</span><Sites shop={shop} /></div>
           <OverNote shop={shop} />
           <Link className="btn" to={`/admin/shops/${shop.id}`}>Details</Link>
-          <div className="acts"><ShopButtons shop={shop} onDone={setResult} /></div>
+          <div className="acts"><FeeButton shop={shop} onDone={setResult} /><ShopButtons shop={shop} onDone={setResult} /></div>
         </section>
       )) : (
         <>
@@ -42,7 +42,7 @@ export default function Shops({ loaderData: shops }: Route.ComponentProps) {
                   <td><div className="sites"><Sites shop={shop} /></div></td>
                   <td><span className="nw">{subscription(shop)}</span>{isOver(shop, shop.plan) && <><br /><strong className="err nw">Over its limit</strong></>}</td>
                   <td className="nw">{peso(bill(shop, shop.plan).total)}<span className="ex"> a month</span></td>
-                  <td className="nw"><span className="ex">Due </span>{shortDay(shop.plan.due_on)}</td>
+                  <td className="nw"><span className="ex">Due </span>{shortDay(shop.plan.due_on)}<br /><FeeButton shop={shop} onDone={setResult} /></td>
                   <td><div className="acts"><Link className="btn" to={`/admin/shops/${shop.id}`} aria-label={`Details of ${shop.name}`}>Details</Link><ShopButtons shop={shop} onDone={setResult} /></div></td>
                 </tr>
               ))}

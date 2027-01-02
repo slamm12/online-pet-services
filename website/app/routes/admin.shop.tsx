@@ -52,6 +52,13 @@ export async function action({ context, params, request }: Route.ActionArgs): Pr
       if (total === before) return { notice: `The ${name} branch is added.` };
       return { notice: `The ${name} branch is added. ${await tellOwners(shop, "Your monthly total changed", `We added the ${name} branch. The monthly total for ${shop.name} is now ${peso(total)}.`)}` };
     }
+    case "payment": {
+      const amount = Number(text(form, "amount") || NaN);
+      if (!Number.isInteger(amount) || amount < 0 || amount > 1e7) return { error: "Please check the amount." };
+      const { error } = await db.rpc("admin_record_payment", { p_shop: shop.id, p_due: text(form, "due"), p_amount: amount, p_how: text(form, "how") });
+      if (error) return failed(error);
+      return { notice: `Monthly fee of ${shop.name} saved. Next due ${longDay((await oneShop(db, shop.id)).plan.due_on)}.` };
+    }
   }
   return { error: "Something is missing. Please try again." };
 }

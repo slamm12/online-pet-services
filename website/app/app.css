@@ -190,6 +190,7 @@ a.ev{text-decoration:none}a.li{text-decoration:none}
 
 /* While an administrator looks at a shop. Dark words on orange, readable on both stripes. */
 .viewing{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px max(16px,3vw);color:#181818;background:repeating-linear-gradient(-45deg,#fe9339 0 14px,#ffa85c 14px 28px)}.viewing svg{flex:none}.viewing p{max-width:none}
+dialog{white-space:normal}.ctab .fee{min-height:44px;padding:4px 10px;font-size:14px;margin-top:4px}
 
 /* Every press shows at once that it was noticed: the button dims, the menu marks the next page, and a line runs on top. */
 a,button,label,summary,select{touch-action:manipulation}button:active:not(:disabled),.btn:active,.go a:active,.mlinks a:active,a.li:active{opacity:.6}

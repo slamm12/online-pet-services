@@ -4,7 +4,7 @@ import { Link, useFetcher, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/admin";
 import type { action } from "../routes/admin.shop";
 import { dayKey, longDay, peso } from "./format";
-import { isOver, limits, PAUSE_REASONS, type AdminShop } from "./plan";
+import { bill, isOver, limits, PAUSE_REASONS, PAY_WAYS, type AdminShop } from "./plan";
 import { usePhone } from "./screen";
 import { ItemLink, LogOut, TopBar, type Item } from "./top";
 import { BACK, BURGER, CloseIcon, CopyButton, Modal, PageTitle } from "./ui";
@@ -116,6 +116,24 @@ export function ShopButtons({ shop, onDone }: { shop: AdminShop; onDone: (result
       )}
     </>
   );
+}
+
+/** The monthly fee a shop pays for this website. Saving it moves the due date. */
+export function FeeButton({ shop, onDone }: { shop: AdminShop; onDone: (result: Result) => void }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (<>
+    <button type="button" className="alt fee" onClick={() => setOpen(true)} aria-label={`Record fee from ${shop.name}`}>Record fee</button>
+    {open && (
+    <FormWindow shop={shop.id} what="payment" title="Record the monthly fee" save="Save" close={close} onDone={(result) => { close(); onDone(result); }}>
+      <p>What {shop.name} paid you for using this website, for the month due {longDay(shop.plan.due_on)}.</p>
+      <input type="hidden" name="due" value={shop.plan.due_on} />
+      <label className="f">Amount (₱)<input name="amount" type="number" min={0} max={10000000} required defaultValue={bill(shop, shop.plan).total} /></label>
+      <label className="f">How they paid<select name="how">{PAY_WAYS.map((one) => <option key={one}>{one}</option>)}</select></label>
+      <p className="muted">The due date moves forward one month.{shop.paused && (shop.plan.paused_reason === PAUSE_REASONS[0] ? " The shop takes new bookings again." : " The shop stays paused until you press Resume.")}</p>
+    </FormWindow>
+    )}
+  </>);
 }
 
 export const OverNote = ({ shop }: { shop: AdminShop }) => isOver(shop, shop.plan) && (
