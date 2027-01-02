@@ -19,10 +19,10 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   const extras = branch.extras.filter((extra) => query.getAll("extra").includes(extra.id)).map((extra) => extra.id);
   const day = isDay(query.get("day")) ? query.get("day")! : dayKey();
   const times = service ? must(await db.rpc("staff_times", { p_service: service.id, p_extras: extras, p_size: size, p_day: day })) : [];
-  return { branch, service, size, extras, day, times, at: query.get("at"), today: dayKey() };
+  return { branch, service, size, extras, day, times, at: query.get("at"), view: query.get("view") ?? "", today: dayKey() };
 }
 
-export async function action({ context, params, request }: Route.ActionArgs) {
+export async function action({ context, params, request, url }: Route.ActionArgs) {
   const { db } = context.get(signedIn);
   const form = await request.formData();
   const [service, start, email, extras] = [text(form, "service"), text(form, "start"), text(form, "email"), form.getAll("extra").map(String)];
@@ -37,22 +37,22 @@ export async function action({ context, params, request }: Route.ActionArgs) {
     const booking = must(await serverDb().from("bookings").select("id").eq("reference", added.data).single());
     await sendWaiting(booking.id);
   })());
-  return redirect(`/calendar/${params.branch}?day=${dayKey(start)}`);
+  return redirect(`/calendar/${params.branch}?${new URLSearchParams({ view: url.searchParams.get("view") ?? "", day: dayKey(start) })}`);
 }
 
 export default function AddBooking({ loaderData, actionData }: Route.ComponentProps) {
-  const { branch, service, size, extras, day, times, at, today } = loaderData;
+  const { branch, service, size, extras, day, times, at, view, today } = loaderData;
   const go = useNavigate();
   const submit = useSubmit();
   const busy = useNavigation().state !== "idle";
-  const close = () => go(`/calendar/${branch.id}?day=${day}`, { preventScrollReset: true });
+  const close = () => go(`/calendar/${branch.id}?${new URLSearchParams({ view, day })}`, { preventScrollReset: true });
   const chosen = branch.extras.filter((extra) => extras.includes(extra.id));
   // The time pressed on the calendar, or the first one after it.
   const first = (at && times.find((time) => minuteOf(time) >= Number(at))) || times[0];
   /** The service, size, extras or date changed, so ask for the times that fit. What is typed stays. */
   const refresh = (form: HTMLFormElement) => {
     const data = new FormData(form);
-    const query = new URLSearchParams({ service: String(data.get("service")), size: String(data.get("size")), day: String(data.get("day")), ...(at && { at }) });
+    const query = new URLSearchParams({ service: String(data.get("service")), size: String(data.get("size")), day: String(data.get("day")), view, ...(at && { at }) });
     data.getAll("extra").forEach((id) => query.append("extra", String(id)));
     submit(query, { replace: true, preventScrollReset: true });
   };

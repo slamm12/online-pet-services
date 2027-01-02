@@ -1,11 +1,12 @@
 import { RichText } from "../lib/rich";
 import { useEffect, useRef, useState } from "react";
-import { Form, Link, Outlet, useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
+import { Form, Link, Outlet, useLocation, useNavigate, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/shop";
-import { atManila, clock, dayNumber, dayText, isDay, mondayOf, peso, timeText, weekday, weekName, whenText, monthOf } from "../lib/format";
+import { atManila, clock, dayNumber, dayText, isDay, longDay, peso, timeText, weekday, weekName, whenText, monthOf } from "../lib/format";
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
 import { TimeGuide, Times } from "../lib/pick-time";
+import { arrowDays, CalNav } from "../lib/cal-nav";
 import { AdminTop } from "../lib/admin";
 import { Theme } from "../lib/theme";
 import { Facebook, TimeLeft, PageTitle, ViewingAsAdmin } from "../lib/ui";
@@ -26,11 +27,11 @@ export async function loader({ url, params, request, context }: Route.LoaderArgs
   const week = url.searchParams.get("week");
   if (url.pathname !== "/book" && looksLikePhone(request)) {
     const { shop, title } = await findBranch(slug);
-    return { home: null, title, admin, unread: await countNew(inbox), colors: shop.colors };
+    return { home: null, title, admin, unread: await countNew(inbox), colors: shop.colors, icon: shop.icon };
   }
-  const home = await shopHome(slug, isDay(week) ? mondayOf(week) : null);
+  const home = await shopHome(slug, isDay(week) ? week : null);
   if (!admin) home.needs = [];
-  return { home, title: home.title, admin, unread: await countNew(inbox), colors: home.colors };
+  return { home, title: home.title, admin, unread: await countNew(inbox), colors: home.colors, icon: home.icon };
 }
 const countNew = async (inbox: ReturnType<typeof readInbox> | null) => ((await inbox) ?? []).filter((one) => one.unread > 0).length;
 /** The page behind the booking steps stays as it is until the customer comes back to it. */
@@ -164,8 +165,8 @@ function Photos({ photos, credit }: { photos: Home["photos"]; credit: boolean })
 function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null; choose: (time: string | null) => void }) {
   const wide = useWide();
   const [asked, setAsked] = useState<string | null>(null);
-  const week = (to?: string) => `/book?shop=${home.slug}${to ? `&week=${to}` : ""}`;
-  const next = new Date(Date.parse(home.week) + 7 * 864e5).toISOString().slice(0, 10);
+  const navigate = useNavigate();
+  const go = (day: string) => { setAsked(day); void navigate(`/book?shop=${home.slug}&week=${day}`, { preventScrollReset: true }); };
   const open = home.days.filter((one) => one.times.length > 0);
   const day = open.find((one) => one.day === asked) ?? open[0];
   // A new week clears the time chosen on a phone.
@@ -178,17 +179,14 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
       <div className="calhead">
         <div><h2 className="h">Available times</h2><p className="dates">{weekName(home.week)}</p></div>
         {wide && <TimeGuide />}
-        <div className="row">
-          {!home.isFirst && <Link className="btn alt" to={week(mondayOf(home.today))} preventScrollReset>This week</Link>}
-          {home.isLast ? <button type="button" className="alt" disabled>Next week</button> : <Link className="btn alt" to={week(next)} preventScrollReset>Next week</Link>}
-        </div>
+        <CalNav unit="week" on={home.on} go={go} min={home.today} max={home.last} limit={`This shop takes online bookings until ${longDay(home.last)}. Later months are not open yet.`} />
       </div>
-      {!day && <p className="hd"><strong>No available times this week.</strong></p>}
+      {!day && <div className="row none"><strong>No available times this week.</strong>{home.nextFree && <button type="button" className="alt" onClick={() => go(home.nextFree!)}>Go to the next free day, {dayText(atManila(home.nextFree))}</button>}</div>}
       {wide ? (
         <div className="wk" style={{ "--hours": lines } as React.CSSProperties}>
           <div className="ax" aria-hidden="true">{Array.from({ length: lines + 1 }, (_, i) => <span key={i} style={{ top: `${(100 * i) / lines}%` }}>{clock(from + i * 60)}</span>)}</div>
           {home.days.map(({ day, parts, taken, why }) => (
-            <div key={day} className={`wd ${day === home.today ? "now" : ""}`}>
+            <div key={day} className={`wd ${day === home.today ? "now" : ""} ${why ? "shutc" : ""}`}>
               <div className="wh">{weekday(day)} <strong>{dayNumber(day)}</strong></div>
               <div className="wb">
                 {why && <span className="why">{why}</span>}
@@ -209,9 +207,9 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
         </div>
       ) : (
         <>
-          <div className="seven">
+          <div className="seven" onKeyDown={arrowDays}>
             {home.days.map((one) => (
-              <button key={one.day} type="button" className={`dayb ${one.times.length ? "can" : one.full.length ? "gone" : ""}`} aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
+              <button key={one.day} type="button" data-day={one.day} className={`dayb ${one.times.length ? "can" : one.full.length ? "gone" : ""}`} aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
                 onClick={() => { setAsked(one.day); choose(null); }}>{weekday(one.day)}<br /><span className="sr">{monthOf(one.day)} </span><strong>{dayNumber(one.day)}</strong>{one.times.length === 0 && <span className="sr">, {one.why ?? "fully booked"}</span>}</button>
             ))}
           </div>

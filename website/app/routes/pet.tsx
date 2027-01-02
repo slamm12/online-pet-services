@@ -74,7 +74,7 @@ export default function PetHistory({ loaderData, actionData }: Route.ComponentPr
         </table></Scroll>
       )}
       {checkin && can("contact") && <div><button type="button" className="alt" onClick={() => setFixing(true)}>Fix details</button></div>}
-      {pet.changes.length > 0 && <section><h2>Changes</h2>{pet.changes.map((one) => <p key={one.id} style={{ borderBottom: "1px solid var(--hair)", padding: "8px 0", overflowWrap: "anywhere" }}>{one.words}<br /><span className="small muted">{one.who}, {whenText(one.at)}</span></p>)}</section>}
+      {pet.changes.length > 0 && <section><h2>Changes</h2>{pet.changes.map((one) => <p key={one.id} style={{ borderBottom: "var(--bw) solid var(--hair)", padding: "8px 0", overflowWrap: "anywhere" }}>{one.words}<br /><span className="small muted">{one.who}, {whenText(one.at)}</span></p>)}</section>}
       <p>Only your shop can see this.</p>
       <Modal open={!!moving} onClose={() => setMoving(null)}>
         {moving && <Form method="post" className="stack" preventScrollReset><h2>Not this pet?</h2><p>The {whenText(moving.starts_at)} booking, {moving.reference}, gets its own pet history.</p><input type="hidden" name="visit" value={moving.id} /><Wrong />

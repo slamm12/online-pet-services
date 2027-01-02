@@ -5,6 +5,7 @@ import { looksLikePhone } from "./lib/screen";
 import { SiteTop } from "./lib/ui";
 import { paymentsArePretend } from "./server/payments";
 import { hasSession } from "./server/session";
+import type { loader as shop } from "./routes/shop";
 import styles from "./app.css?url";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: styles }];
@@ -12,13 +13,15 @@ export const loader = ({ request }: Route.LoaderArgs) => ({ test: paymentsArePre
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const test = useRouteLoaderData<typeof loader>("root")?.test;
+  // On a shop's own pages, the tab shows the shop's logo.
+  const icon = useRouteLoaderData<typeof shop>("routes/shop")?.icon;
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
         {test && <meta name="robots" content="noindex" />}
-        <link rel="icon" href="data:," />
+        <link rel="icon" href={icon || "data:,"} />
         <Meta />
         <Links />
       </head>

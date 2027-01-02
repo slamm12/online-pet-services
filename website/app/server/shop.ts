@@ -21,7 +21,7 @@ export async function findBranch(slug: string | null) {
   return {
     branch: { ...branch, hours: branch.hours as Hours },
     special,
-    shop: { name: shop.name, code: shop.code, description: shop.description, terms: shop.terms, tick: shop.tick, paused: shop.paused, logo: shop.logo && pictureUrl(shop.logo),
+    shop: { name: shop.name, code: shop.code, description: shop.description, terms: shop.terms, tick: shop.tick, paused: shop.paused, logo: shop.logo && pictureUrl(shop.logo), icon: shop.logo && `/shop-icon/${shop.logo}`,
       colors: { button_color: shop.button_color, button_text: shop.button_text, page_color: shop.page_color, text_color: shop.text_color, accent_color: shop.accent_color },
       // Hidden questions are left out, except the ones the booking rules need.
       questions: (shop.questions as Question[]).map((one) => ((one.id === "bite" && !branch.allow_biters) || (one.id === "vax" && branch.needs_card) ? { ...one, hidden: false, required: true } : one)).filter((one) => !one.hidden) },
@@ -50,7 +50,7 @@ export async function goneTimes({ id, hours, special }: Places, free: Days, minu
 }
 
 /** What the shop's home page shows: services, open hours, and one week of free times. */
-export async function shopHome(slug: string | null, askedWeek: string | null) {
+export async function shopHome(slug: string | null, asked: string | null) {
   const { branch, shop, title, services, extras, special, open, needs } = await findBranch(slug);
   const today = dayKey();
   const last = addDays(today, branch.ahead_days);
@@ -60,7 +60,8 @@ export async function shopHome(slug: string | null, askedWeek: string | null) {
   const [free, longer] = open ? await Promise.all([freeTimes(branch, shortest), rounded === shortest ? [] : freeTimes(branch, rounded)]) : [[], []];
   const gone = open ? await goneTimes({ ...branch, special }, free, shortest, { days: branch.ahead_days, wait: branch.lead_hours * 60 }) : [];
   const fitsLonger = new Set(longer.flatMap(([, times]) => times));
-  const week = askedWeek ?? mondayOf(free[0]?.[0] ?? today);
+  const on = asked ?? free[0]?.[0] ?? today;
+  const week = mondayOf(on);
   const days = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(week, i);
     const times = free.find(([key]) => key === day)?.[1] ?? [];
@@ -88,10 +89,11 @@ export async function shopHome(slug: string | null, askedWeek: string | null) {
   const hours = days.flatMap(({ day }) => hoursOn(branch.hours, special, day) ?? []);
   const varies = (service: (typeof services)[number]) => new Set([service.price_small, service.price_big, service.price_xl]).size > 1 || service.knots_some + service.knots_heavy > 0;
   return {
-    slug: branch.slug, title, code: shop.code, logo: shop.logo, colors: shop.colors, photos: branch.photos.length ? branch.photos.map((photo, i) => ({ src: pictureUrl(photo), alt: `${title}, photo ${i + 1}` })) : SAMPLES[branch.slug] ?? [], credit: !branch.photos.length && CREDITED.includes(branch.slug), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
-    open, needs, paused: shop.paused, today, week, days,
+    slug: branch.slug, title, code: shop.code, logo: shop.logo, icon: shop.icon, colors: shop.colors, photos: branch.photos.length ? branch.photos.map((photo, i) => ({ src: pictureUrl(photo), alt: `${title}, photo ${i + 1}` })) : SAMPLES[branch.slug] ?? [], credit: !branch.photos.length && CREDITED.includes(branch.slug), description: shop.description, info: branch.info, address: branch.address, phone: branch.phone, facebook: branch.facebook, map: branch.map_url,
+    open, needs, paused: shop.paused, today, last, on, week, days,
+    // Where the next free time is, for a week that has none.
+    nextFree: (free.find(([day]) => day >= addDays(week, 7)) ?? free[0])?.[0] ?? null,
     prices: [...services.map((one) => ({ name: one.name, price: one.price_small, from: varies(one) })), ...extras.map((one) => ({ name: one.name, price: one.price, from: false }))],
-    isFirst: week <= mondayOf(today), isLast: addDays(week, 7) > last,
     hours: hoursText(branch.hours), special: specialText(special, today, last),
     axis: [Math.floor(Math.min(...(hours.length ? hours : [540])) / 60) * 60, Math.ceil(Math.max(...(hours.length ? hours : [1020])) / 60) * 60],
   };

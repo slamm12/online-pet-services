@@ -62,6 +62,7 @@ export default [
     route("default-plan", "routes/admin.default-plan.tsx"),
   ]),
 
+  route("shop-icon/:shop/:file", "routes/shop-icon.ts"),
   route("webhooks/paymongo", "routes/webhooks.paymongo.ts"),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

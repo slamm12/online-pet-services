@@ -41,6 +41,8 @@ export const shortWhen = (at: string) => `${shortDate(at)}, ${timeText(at)}`;
 export const shortDay = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 /** January 13, 2027 */
 export const longDay = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+/** "December 2028" */
+export const monthName = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const longDate = show({ month: "long", day: "numeric" });
 /** "January 4 to 10, 2027" or "Jan 25 to Feb 1, 2027" */
 export function weekName(monday: string, long = false) {

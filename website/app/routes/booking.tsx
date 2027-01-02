@@ -213,7 +213,7 @@ const Sum = (props: Data & { full?: boolean }) => { const { visits, amount, full
   <>
     <h2>Your booking</h2>
     {visits.map((visit, i) => (
-      <div key={visit.id} className="stack tight" style={i ? { borderTop: "1px solid var(--hair)", paddingTop: 12 } : undefined}>
+      <div key={visit.id} className="stack tight" style={i ? { borderTop: "var(--bw) solid var(--hair)", paddingTop: 12 } : undefined}>
         <p>{visit.pet_name && <><strong>{visit.pet_name}</strong>, </>}<strong>{visit.service_name}</strong>{(visit.extras as Extra[]).map((extra) => <span key={extra.name}><br />{extra.name}</span>)}</p>
         <p>{whenText(visit.starts_at)}<br />{lengthText(minutesOf(visit))}</p>
         <div><Line name="Base price">{peso(visit.base_price)}</Line>{(visit.extras as Extra[]).map((extra) => <Line key={extra.name} name={extra.name}>{peso(extra.price)}</Line>)}</div>
