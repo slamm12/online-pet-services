@@ -144,7 +144,7 @@ test("the last download of the customer list shows who did it, only inside that 
   for (const person of [owner, staff, admin]) expect((await person.db.from("list_downloads").select("who")).error?.code).toBe("42501");
 });
 
-test("an administrator can look at a shop's bookings without contact details, and cannot change its settings", async () => {
+test("an administrator can look at a shop's bookings without anything about the customers, and cannot change its settings", async () => {
   type Found = { total: number; rows: Record<string, unknown>[] };
   const one = (await server.from("visits").select("bookings!inner(customer_name, customer_email, customer_mobile), branches!inner(shop_id)").neq("status", "held").neq("bookings.customer_mobile", "").neq("bookings.customer_email", "").limit(1).single()).data!;
   const { branches: { shop_id: place }, bookings: { customer_name, customer_email, customer_mobile } } = one;
@@ -152,9 +152,9 @@ test("an administrator can look at a shop's bookings without contact details, an
   const { count } = await server.from("visits").select("id, branches!inner(shop_id)", { count: "exact", head: true }).eq("branches.shop_id", place).neq("status", "held");
   const all = await look("");
   expect(all.total).toBe(count);
-  expect(Object.keys(all.rows[0]).sort()).toEqual(["base_price", "branch", "customer", "discount", "extras", "id", "online", "pet_name", "promo", "reference", "refund", "service_name", "shop_due", "shop_paid", "starts_at", "status"]);
-  expect((await look(customer_name)).total).toBeGreaterThan(0);
-  expect([(await look(customer_email)).total, (await look(customer_mobile)).total]).toEqual([0, 0]);
+  expect(Object.keys(all.rows[0]).sort()).toEqual(["base_price", "branch", "discount", "extras", "id", "online", "pet_name", "promo", "reference", "refund", "service_name", "shop_due", "shop_paid", "starts_at", "status"]);
+  expect(JSON.stringify(all)).not.toContain(customer_name);
+  for (const q of [customer_name, customer_email, customer_mobile]) expect((await look(q)).total).toBe(0);
   const branch = (await read()).branches[0].id;
   const tries = [admin.db.rpc("save_form", { p_shop: shop, p_data: {} }), admin.db.rpc("save_business", { p_shop: shop, p_data: {} }), admin.db.rpc("save_rules", { p_branch: branch, p_data: {} }), admin.db.rpc("save_promo", { p_shop: shop, p_data: {} }), admin.db.rpc("staff_list", { p_shop: shop }), admin.db.rpc("find_visits", { p_shop: shop, p_filter: {} })];
   for (const { error } of await Promise.all(tries)) expect(error?.message).toBe("not_found");

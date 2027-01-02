@@ -14,9 +14,9 @@ export const Brand = () => <Link className="home" to="/" aria-label="Home page">
 /** The name on the browser's tab, and the first thing a screen reader says. React moves it to the top of the page. */
 export const PageTitle = ({ title, place }: { title: string; place?: string }) => <title>{`${title} | ${place || "Online Pet Services"}`}</title>;
 /** The top of pages that belong to no shop, such as the home page and Log in. */
-export function SiteTop({ title }: { title: string }) {
+export function SiteTop({ title, login = true }: { title: string; login?: boolean }) {
   const inside = useRouteLoaderData<typeof loader>("root")?.inside;
-  return <><PageTitle title={title} /><header className="top"><Brand /><nav className="out"><Link className="btn alt" to="/login">{inside ? "Go to my pages" : "Log in"}</Link></nav></header></>;
+  return <><PageTitle title={title} /><header className="top"><Brand />{login && <nav className="out"><Link className="btn alt" to="/login">{inside ? "Go to my pages" : "Log in"}</Link></nav>}</header></>;
 }
 
 export const Line = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) =>
@@ -52,6 +52,12 @@ export function Modal({ open, onClose, id, label, keep, children }: { open: bool
 
 /** True inside pages that someone may only look at. */
 export const Looking = createContext(false);
+
+/** An orange line above a shop's booking page while a system administrator looks at it. */
+export const ViewingAsAdmin = ({ title }: { title: string }) => (
+  <div className="viewing" role="status"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M10.3 3.2a2 2 0 0 1 3.4 0l9 15.3a2 2 0 0 1-1.7 3H3a2 2 0 0 1-1.7-3zM11 8.5v6h2v-6zm0 8v2.2h2v-2.2z" /></svg>
+    <p><strong>You’re viewing {title} as system administrator.</strong> You can look, but you cannot book.</p></div>
+);
 
 /** A wide table that scrolls sideways. When it is wider than the screen, the arrow keys can scroll it too. */
 export function Scroll({ label, children, busy }: { label: string; children: ReactNode; busy?: boolean }) {

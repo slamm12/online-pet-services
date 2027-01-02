@@ -1,6 +1,6 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 import { env } from "cloudflare:workers";
-import { createContext, redirect, type MiddlewareFunction } from "react-router";
+import { createContext, data, redirect, type MiddlewareFunction } from "react-router";
 import type { Database } from "./database.types";
 
 /** A database connection for the signed-in person. It can only reach their own shop's data. */
@@ -38,6 +38,28 @@ export const requireLogin: MiddlewareFunction<Response> = async ({ request, url,
   } else context.set(signedIn, { db: session.db, email: claims.email ?? "" });
   const response = await next();
   if (!(await check).data.user) throw toLogin();
+  session.addCookies(response.headers);
+  return response;
+};
+
+/** True while a system administrator looks at a shop's booking page. */
+export const looking = createContext(false);
+
+/**
+ * For the pages customers use. Customers have no login, so nothing is checked for them. An administrator may look at a
+ * shop's page, but may not book, pay or change anything there, and may not open a customer's booking.
+ */
+export const administratorsOnlyLook: MiddlewareFunction<Response> = async ({ request, url, context }, next) => {
+  if (!hasSession(request)) return next();
+  const session = openSession(request);
+  const { data: admin, error } = await session.db.rpc("is_admin");
+  // Not sure who this is: pages still open, but nothing is saved.
+  if (error && request.method !== "GET") throw new Error(error.message);
+  if (admin === true) {
+    if (request.method !== "GET" || url.pathname.startsWith("/booking/")) throw data({ admin: true }, { status: 403 });
+    context.set(looking, true);
+  }
+  const response = await next();
   session.addCookies(response.headers);
   return response;
 };

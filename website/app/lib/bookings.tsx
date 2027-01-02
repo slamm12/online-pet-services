@@ -8,14 +8,14 @@ import { Modal, Scroll } from "./ui";
 const PAY: [string, string][] = [["online", "Online"], ["shop", "At the shop"], ["none", "Not paid yet"]];
 const DATES: [string, string][] = [["today", "Today"], ["week", "This week"], ["month", "This month"], ["pick", "Choose dates"]];
 export type Found = { page: number; total: number; rows: Row[]; services: string[] };
-type Row = { id: string; reference: string | null; branch: string; starts_at: string; customer: string; pet_name: string; service_name: string; extras: Extra[]; status: string; online: boolean; base_price: number; discount: number; promo: string; refund: "asked" | "sent" | null; shop_paid: string | null; shop_due: number };
+type Row = { id: string; reference: string | null; branch: string; starts_at: string; customer?: string; pet_name: string; service_name: string; extras: Extra[]; status: string; online: boolean; base_price: number; discount: number; promo: string; refund: "asked" | "sent" | null; shop_paid: string | null; shop_due: number };
 
 const Card = ({ to, children }: { to: string | null; children: ReactNode }) => (to ? <Link className="crd" to={to}>{children}</Link> : <div className="crd">{children}</div>);
 const paid = (row: Row) => {
   return [row.online && `Online, ${peso(onlinePrice(row))}`, row.promo && `Promo ${row.promo}`, row.refund && (row.refund === "sent" ? "Refund sent" : "Asked for a refund"), row.shop_paid && row.shop_due > 0 && `${row.shop_paid === "qr" ? "QR Ph at the shop" : "Cash"}, ${peso(row.shop_due)}`].filter(Boolean) as string[];
 };
 
-/** The bookings of a shop. Without "open", for an administrator, the rows are not links and the search does not look at mobile numbers. */
+/** The bookings of a shop. Without "open", for an administrator, the rows are not links and nothing says who the customer is. */
 export function BookingsList({ data, branches, open, frame }: { data: Found; branches: { id: string; name: string }[]; open: boolean; frame: (children: ReactNode) => ReactNode }) {
   const { page, total, rows, services } = data;
   const phone = usePhone();
@@ -32,7 +32,7 @@ export function BookingsList({ data, branches, open, frame }: { data: Found; bra
     pay: pick("pay", "payment", PAY), status: pick("status", "status", Object.entries(STATUS).filter(([key]) => key !== "held")),
   };
   const range = value("date") === "pick" && <div className={phone ? "two" : "row"}><label className="f">From<input name="from" type="date" defaultValue={value("from")} /></label><label className="f">To<input name="to" type="date" defaultValue={value("to")} /></label></div>;
-  const search = <label className="f" style={{ flex: "1 1 220px" }}>{phone || !open ? "Search by pet, customer or reference" : "Search by name, mobile number, pet or reference number"}<input name="q" type="search" defaultValue={value("q")} maxLength={100} /></label>;
+  const search = <label className="f" style={{ flex: "1 1 220px" }}>{!open ? "Search by pet or reference number" : phone ? "Search by pet, customer or reference" : "Search by name, mobile number, pet or reference number"}<input name="q" type="search" defaultValue={value("q")} maxLength={100} /></label>;
   const none = any ? <><strong>No bookings match.</strong> Press Clear filters to see every booking.</> : <strong>No bookings yet.</strong>;
 
   if (phone)
@@ -49,7 +49,7 @@ export function BookingsList({ data, branches, open, frame }: { data: Found; bra
         </Form>
         <div className="row between"><span role="status">{plural(total, "booking")}{total > rows.length && rows.length > 0 && `, ${showing(page, total).replace("S", "s").replace(/ of .*/, "")}`}</span>{any && <Link className="link" to="?">Clear filters</Link>}</div>
         <div>{rows.map((row) => (
-          <Card key={row.id} to={open ? `/visit/${row.id}` : null}><span className="line"><span>{row.pet_name}</span><span>{STATUS[row.status]}</span></span><span>{many && `${row.branch}, `}{shortWhen(row.starts_at)}</span><span>{serviceText(row)}, {row.customer}</span><span>{[...(paid(row).length ? paid(row) : ["Not paid yet"]), row.reference].join(", ")}</span></Card>
+          <Card key={row.id} to={open ? `/visit/${row.id}` : null}><span className="line"><span>{row.pet_name}</span><span>{STATUS[row.status]}</span></span><span>{many && `${row.branch}, `}{shortWhen(row.starts_at)}</span><span>{[serviceText(row), row.customer].filter(Boolean).join(", ")}</span><span>{[...(paid(row).length ? paid(row) : ["Not paid yet"]), row.reference].join(", ")}</span></Card>
         ))}{rows.length === 0 && <p>{none}</p>}</div>
         <Pages page={page} total={total} to={to}>{null}</Pages>
       </>,
@@ -57,7 +57,7 @@ export function BookingsList({ data, branches, open, frame }: { data: Found; bra
 
   const sort = value("sort") || "date";
   const up = value("dir") === "up";
-  const columns: [string, string, ReactNode][] = [["ref", "Reference", box("ref", "reference")], ...(many ? [["place", "Branch", choices.place] as [string, string, ReactNode]] : []), ["date", "Date and time", choices.date], ["cust", "Customer", box("cust", "customer")], ["pet", "Pet", box("pet", "pet")], ["svc", "Service", choices.svc], ["pay", "Payment", choices.pay], ["status", "Status", choices.status]];
+  const columns: [string, string, ReactNode][] = [["ref", "Reference", box("ref", "reference")], ...(many ? [["place", "Branch", choices.place] as [string, string, ReactNode]] : []), ["date", "Date and time", choices.date], ...(open ? [["cust", "Customer", box("cust", "customer")] as [string, string, ReactNode]] : []), ["pet", "Pet", box("pet", "pet")], ["svc", "Service", choices.svc], ["pay", "Payment", choices.pay], ["status", "Status", choices.status]];
   return frame(
     <>
       <Form ref={form} onChange={onChange} className="stack" role="search">
@@ -71,7 +71,7 @@ export function BookingsList({ data, branches, open, frame }: { data: Found; bra
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id}><th scope="row">{open ? <Link className="link" to={`/visit/${row.id}`}>{row.reference ?? "Open"}</Link> : row.reference}</th>{many && <td>{row.branch}</td>}<td>{shortWhen(row.starts_at)}</td><td>{row.customer}</td><td>{row.pet_name}</td><td>{serviceText(row)}</td>
+              <tr key={row.id}><th scope="row">{open ? <Link className="link" to={`/visit/${row.id}`}>{row.reference ?? "Open"}</Link> : row.reference}</th>{many && <td>{row.branch}</td>}<td>{shortWhen(row.starts_at)}</td>{open && <td>{row.customer}</td>}<td>{row.pet_name}</td><td>{serviceText(row)}</td>
                 <td>{paid(row).length ? paid(row).map((line, i) => <span key={line}>{i > 0 && <br />}{line}</span>) : "Not paid yet"}</td><td>{STATUS[row.status]}</td></tr>
             ))}
             {rows.length === 0 && <tr><td colSpan={columns.length}>{none}</td></tr>}

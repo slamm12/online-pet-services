@@ -6,7 +6,7 @@ import { readFilter } from "../server/bookings";
 import { must } from "../server/db";
 import { signedIn } from "../server/session";
 
-/** A shop's bookings, to look at. A customer's mobile number, email, answers and photos stay with the shop: the database does not send them here. */
+/** A shop's bookings, to look at. Who the customers are stays with the shop: the database does not send their names or anything about them here. */
 export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);
   const shop = await oneShop(db, params.shop);
@@ -16,5 +16,5 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
 
 export default function AdminBookings({ loaderData }: Route.ComponentProps) {
   const { shop } = loaderData;
-  return <BookingsList data={loaderData} branches={shop.branches} open={false} frame={(children) => <AdminPage on="Shops" title={`Bookings of ${shop.name}`} back="/admin" viewing={shop} tab="Bookings">{children}</AdminPage>} />;
+  return <BookingsList data={loaderData} branches={shop.branches} open={false} frame={(children) => <AdminPage on="Shops" title={`Bookings of ${shop.name}`} back="/admin" shop={shop} tab="Bookings">{children}</AdminPage>} />;
 }

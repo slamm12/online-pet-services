@@ -8,11 +8,12 @@ import { useWide } from "../lib/screen";
 import { DayTimes, MonthTimes } from "../lib/pick-time";
 import { Pop, Split } from "../lib/ui";
 import { explain, isId, must, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
+import { looking } from "../server/session";
 import { findBranch, freeTimes } from "../server/shop";
 
 const isSize = (value: string | null): value is Size => SIZES.includes(value as Size);
 
-export async function loader({ url }: Route.LoaderArgs) {
+export async function loader({ url, context }: Route.LoaderArgs) {
   const query = url.searchParams;
   const { branch, services, extras, title, open } = await findBranch(query.get("shop"));
   if (!open) throw redirect(`/book?shop=${branch.slug}`);
@@ -34,7 +35,7 @@ export async function loader({ url }: Route.LoaderArgs) {
   const token = query.get("more");
   const more = token ? must(await serverDb().from("bookings").select("token, agreed_at, visits(pet_name)").eq("token", token).eq("branch_id", branch.id).limit(1))[0] : null;
   if (token && (!more || more.agreed_at)) throw redirect(more ? `/booking/${token}` : `/book?shop=${branch.slug}`);
-  return { more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, start };
+  return { admin: context.get(looking), more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, start };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -76,13 +77,16 @@ export default function NewBooking({ loaderData, actionData }: Route.ComponentPr
   const home = `/book?shop=${branch.slug}`;
   const to = (step: string) => { const next = new URLSearchParams(query); if (step) next.set("step", step); else next.delete("step"); return `?${next}`; };
   const step = wide || !service ? "" : loaderData.size ? query.get("step") ?? "" : query.get("step") ? "extras" : "";
+  const [refused, setRefused] = useState(false);
   const hold = (time: string) => {
+    // The server refuses it too: see administratorsOnlyLook.
+    if (loaderData.admin) return setRefused(true);
     const form = new FormData();
     Object.entries({ shop: branch.slug, service: service!.id, size: loaderData.size!, start: time, ...(loaderData.more && { more: loaderData.more.token }) }).forEach(([name, value]) => form.set(name, value));
     loaderData.chosen.forEach((extra) => form.append("extra", extra.id));
     submit(form, { method: "post" });
   };
-  const error = actionData?.error && <p className="err" role="alert">{actionData.error}</p>;
+  const error = refused ? <p className="err" role="alert">You are viewing this as system administrator, so you cannot book. To try a booking, open this page in a private window.</p> : actionData?.error && <p className="err" role="alert">{actionData.error}</p>;
   const pass = { ...loaderData, start, choose, hold, error, to };
 
   const taken = actionData?.taken && seen !== actionData ? actionData.taken : null;

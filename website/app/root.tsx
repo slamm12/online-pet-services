@@ -63,12 +63,14 @@ export default function App() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   const refused = isRouteErrorResponse(error) && error.status === 403;
-  const title = refused ? "You cannot open this page" : missing ? "We can't find that page" : "Something went wrong";
+  // An administrator pressed something only customers can do, or opened a customer's booking.
+  const admin = refused && error.data?.admin === true;
+  const title = admin ? "Administrators cannot do this" : refused ? "You cannot open this page" : missing ? "We can't find that page" : "Something went wrong";
   return (
-    <><SiteTop title={title} /><main id="page" className="stack phone">
+    <><SiteTop title={title} login={!refused} /><main id="page" className="stack phone">
       <h1>{title}</h1>
-      <p>{refused ? "Ask the owner if you need it." : missing ? "The link may be wrong or old. Ask the shop to send it again." : "Please try again in a few minutes. If you were paying, do not pay twice. Check your email first."}</p>
-      <div>{refused ? <a className="btn" href="/branches">Back to your calendar</a> : <a className="btn" href="/">Go to home page</a>}</div>
+      <p>{admin ? "You are logged in as system administrator. Bookings belong to the shop and its customers. To try a booking yourself, open the page in a private window." : refused ? "Ask the owner if you need it." : missing ? "The link may be wrong or old. Ask the shop to send it again." : "Please try again in a few minutes. If you were paying, do not pay twice. Check your email first."}</p>
+      <div>{admin ? <a className="btn" href="/admin">Back to shops</a> : refused ? <a className="btn" href="/branches">Back to your calendar</a> : <a className="btn" href="/">Go to home page</a>}</div>
     </main></>
   );
 }
