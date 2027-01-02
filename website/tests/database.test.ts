@@ -629,7 +629,7 @@ test("pet photos and vaccine cards are private, and unused ones are found", asyn
 });
 
 test("a shop's accent color is optional, must be a color, and stays when nothing is sent about it", async () => {
-  const shop = await makeShop("acc", 1);
+  const shop = await makeShop("yellow", 1);
   const owner = await person("owner", shop, null);
   const business = { name: "Shop", description: "", logo: "", button_color: "#17594a", button_text: "#ffffff", page_color: "#ffffff", text_color: "#111111" };
   const save = (more: object) => owner.rpc("save_business", { p_shop: shop.shop, p_data: { ...business, ...more } });
