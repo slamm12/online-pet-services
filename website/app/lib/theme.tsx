@@ -5,14 +5,16 @@ export type Look = { border_color: string; border_size: string; font: string };
 export const BORDERS = { none: ["None", "0px"], thin: ["Thin", "1px"], medium: ["Medium", "2px"], thick: ["Thick", "3px"] } as const;
 const ARIAL = "Arial,Helvetica,sans-serif";
 export const FONTS = {
-  standard: ["Standard", ARIAL], modern: ["Modern", `Lexend,${ARIAL}`], friendly: ["Friendly", `Nunito,${ARIAL}`], rounded: ["Rounded", `Quicksand,${ARIAL}`], classic: ["Classic", "Bitter,Georgia,serif"], playful: ["Playful", `"Baloo 2",${ARIAL}`],
+  standard: ["Plain", ARIAL], modern: ["Modern", `Lexend,${ARIAL}`], friendly: ["Friendly", `Nunito,${ARIAL}`], rounded: ["Rounded", `Quicksand,${ARIAL}`], classic: ["Classic", "Bitter,Georgia,serif"], playful: ["Playful", `"Baloo 2",${ARIAL}`],
 } as const;
+/** The font of the whole site, and of shops that did not choose one. The same is in app.css. */
+const USUAL = "playful";
 const has = <T extends object>(list: T, key: unknown): key is keyof T & string => typeof key === "string" && Object.hasOwn(list, key);
 /** Keeps only choices that exist. Anything else becomes the usual look. */
 export function lookOf(value: unknown): Look {
   const { border_color, border_size, font } = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   const color = String(border_color ?? "").toLowerCase();
-  return { border_color: isColor(color) ? color : "", border_size: has(BORDERS, border_size) ? border_size : "medium", font: has(FONTS, font) ? font : "standard" };
+  return { border_color: isColor(color) ? color : "", border_size: has(BORDERS, border_size) ? border_size : "medium", font: has(FONTS, font) ? font : USUAL };
 }
 /** The thickness and letters of a look, as the browser wants them. */
 export const sizeOf = (look: Look) => BORDERS[look.border_size as keyof typeof BORDERS][1];

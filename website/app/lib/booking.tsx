@@ -31,7 +31,7 @@ export function Summary({ pet, service, base, extras, time, minutes, amount, exp
       <h2>Your booking</h2>
       <div className="stack tight">
         <p>{pet && <><strong>{pet}</strong>, </>}<strong>{service}</strong>{extras.map((extra) => <span key={extra.name}><br />{extra.name}</span>)}</p>
-        <p>{time ? <>{whenText(time)}<br />{lengthText(minutes)}</> : <span className="muted">No time chosen yet</span>}</p>
+        <p>{time ? <><strong className="when">{whenText(time)}</strong><br />{lengthText(minutes)}</> : <span className="muted">No time chosen yet</span>}</p>
         <div><Line name="Base price">{peso(base)}</Line>{extras.map((extra) => <Line key={extra.name} name={extra.name}>{peso(extra.price)}</Line>)}</div>
       </div>
       <div><Line name="Pay now" className="total">{peso(amount)}</Line>{expected}</div>

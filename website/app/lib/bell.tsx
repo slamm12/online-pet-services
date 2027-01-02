@@ -4,6 +4,7 @@ import type { Bell as Notes } from "../server/branch";
 import type { loader } from "../routes/notifications";
 import { ago, timeText, dayText } from "./format";
 import { usePhone } from "./screen";
+import { fadesOut } from "./motion";
 import { useDrop } from "./top";
 
 const KIND: Record<string, string> = { booking: "New booking", request: "Reschedule request", moved: "Booking rescheduled", cancel: "Booking cancelled", late: "Payment arrived late", refund: "Refund request" };
@@ -49,7 +50,7 @@ export function Bell({ start, branches }: { start: Notes; branches: { id: string
   return (
     <span className="bell" ref={box}>
       <button type="button" ref={button} aria-expanded={open} aria-label={label} onClick={() => { setOpen(!open); if (!open) load("/notifications"); }}>{face}</button>
-      {open && <div className="notes" role="region" aria-label="Notifications"><div className="row between"><h2>Notifications</h2>{notes.unread > 0 && <ReadAll />}</div>
+      {open && <div ref={fadesOut} className="notes" role="region" aria-label="Notifications"><div className="row between"><h2>Notifications</h2>{notes.unread > 0 && <ReadAll />}</div>
         <NoteRows notes={{ ...notes, rows: notes.rows.slice(0, 20) }} branches={branches} done={() => setOpen(false)} />{notes.rows.length > 20 && <p><Link to="/notifications" onClick={() => setOpen(false)}>See more</Link></p>}</div>}
     </span>
   );

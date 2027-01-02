@@ -4,7 +4,7 @@ import { Link, redirect, useNavigate, useNavigation, useSubmit } from "react-rou
 import type { Route } from "./+types/booking.move";
 import { dayKey, plural, serviceText, whenText } from "../lib/format";
 import { withoutOwn } from "../lib/calendar";
-import { DayTimes, MonthTimes } from "../lib/pick-time";
+import { PickTime } from "../lib/pick-time";
 import { useWide } from "../lib/screen";
 import { Pop, Split } from "../lib/ui";
 import { explain, isId, must, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
@@ -77,9 +77,9 @@ export default function Move({ loaderData, actionData }: Route.ComponentProps) {
     <Pop title={booked ? "Reschedule" : "Pick a new time"} shop={title} close={home} back={() => go(link)}>
       {wide ? (
         <Split side={<>{now}<div><strong>New time</strong><br />{start ? whenText(start) : <span className="muted">Not chosen yet</span>}</div>{error}{send}<Link className="btn alt" to={link}>Back</Link></>}>
-          <DayTimes {...pick} />{rule}
+          <PickTime {...pick} />{rule}
         </Split>
-      ) : <>{now}<MonthTimes {...pick} />{rule}{error}<div className="go">{send}</div></>}
+      ) : <>{now}<PickTime {...pick} />{rule}{error}<div className="go">{send}</div></>}
     </Pop>
   );
 }

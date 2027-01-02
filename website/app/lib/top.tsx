@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Form, Link, useNavigation } from "react-router";
+import { fadesOut } from "./motion";
 import { Brand } from "./ui";
 
 export const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
@@ -41,7 +42,7 @@ export function TopBar({ place, items, account, bell }: { place: string; items: 
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
             Account{news > 0 && <strong aria-label={`, ${news} new`}>{news}</strong>}
           </button>
-          {open && <nav className="mlinks" aria-label="Account">{account.map((one) => <ItemLink key={one.to} {...one} onClick={() => setOpen(false)} />)}<LogOut /></nav>}
+          {open && <nav ref={fadesOut} className="mlinks" aria-label="Account">{account.map((one) => <ItemLink key={one.to} {...one} onClick={() => setOpen(false)} />)}<LogOut /></nav>}
         </span>
       </div>
       <nav className="go" aria-label="Main menu">{items.map((one) => <ItemLink key={one.words} {...one} />)}</nav>

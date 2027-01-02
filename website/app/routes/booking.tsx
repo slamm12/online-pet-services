@@ -93,8 +93,6 @@ export async function action({ params, request }: Route.ActionArgs) {
         must(await db.rpc("release_hold", { p_token: params.token }));
         return redirect(`/book/call?shop=${branch.slug}`);
       }
-      if (branch.needs_card && answers.some((answer) => answer.id === "vax" && answer.answer === "No")) return { error: `This shop only takes pets with up to date vaccines. Please contact the shop: ${branch.phone}` };
-      if (branch.needs_card && !visit.card) return { error: "Please add a photo of the vaccine card." };
       const saved = await db.rpc("save_details", {
         p_token: params.token, p_visit: visit.id, p_name: you.name.slice(0, 120), p_email: you.email, p_mobile: you.mobile,
         p_pet_name: text(form, "pet").slice(0, 60), p_pet_kind: kind, p_pet_breed: text(form, "breed").slice(0, 60),
@@ -104,7 +102,7 @@ export async function action({ params, request }: Route.ActionArgs) {
       return redirect(here);
     }
     case "picture": {
-      const what = form.get("what") === "card" ? "card" : "photo";
+      const what = "photo";
       if (await tooMany(request, "picture")) return { error: SLOW_DOWN };
       // Nothing is stored for a booking that is over, paid or already being paid.
       if (!["details", "prices"].includes(stepOf(booking))) return { error: "You can no longer add a photo to this booking." };
@@ -235,7 +233,7 @@ function useBack() {
 function Privacy({ shop, title, branch }: Data) {
   return (
     <TextLink words="privacy notice" title="Privacy notice">
-      <p><strong>What we ask for:</strong> your name, email and mobile number, your pet's details and answers, photos, and the vaccine card.</p>
+      <p><strong>What we ask for:</strong> your name, email and mobile number, your pet's details and answers, and photos.</p>
       <p><strong>Why:</strong> to take your booking, contact you, and care for your pet. The shop also keeps a customer list and a history of your pet's visits.</p>
       <p><strong>Who can see it:</strong> {shop.name} and the company that runs this booking site. Other shops cannot see it.</p>
       <p><strong>Your choices:</strong> you can ask us to show, fix or delete your details.</p>
@@ -258,12 +256,13 @@ function Details(props: Props & { home: string }) {
   const kinds = (["Dog", "Cat"] as const).filter((kind) => branch.accepts === "both" || branch.accepts === `${kind.toLowerCase()}s`);
   const [kind, setKind] = useState<"Dog" | "Cat">(visit.pet_kind === "Cat" || kinds[0] === "Cat" ? "Cat" : "Dog");
   const [pet, setPet] = useState(visit.pet_name);
-  const picture = (what: "photo" | "card", label: string) => <AddPhoto key={`${visit.id}-${what}`} visit={visit.id} what={what} label={label} added={visit[what]}/>;
+  const petPhoto = <AddPhoto key={visit.id} visit={visit.id} label="Photo of your pet (optional)" added={visit.photo} />;
   const answers = new Map((visit.answers as { id: string; answer: string }[]).map((answer) => [answer.id, answer.answer]));
   const busy = useNavigation().state !== "idle";
 
   // On a phone the questions about the pet are a second page of the same form.
-  const second = !wide && query.get("part") === "pet";
+  const asks = shop.questions.length > 0;
+  const second = !wide && asks && query.get("part") === "pet";
   const edit = editing ? `edit=${visit.id}` : "";
   const firstPage = `?${edit}`;
   const petPage = `?${edit && `${edit}&`}part=pet`;
@@ -272,7 +271,7 @@ function Details(props: Props & { home: string }) {
   const check = (event: FormEvent) => {
     const found = wrong();
     const onSecond = !!found?.closest("[data-page=pet]");
-    if (!wide && !second && (!found || onSecond)) { event.preventDefault(); return void go(petPage); }
+    if (!wide && !second && asks && (!found || onSecond)) { event.preventDefault(); return void go(petPage); }
     if (!found) return;
     event.preventDefault();
     if (second && !onSecond) { go(firstPage); setTimeout(() => found.reportValidity(), 300); }
@@ -292,11 +291,7 @@ function Details(props: Props & { home: string }) {
   const age = input("age", "Age", { maxLength: 30, defaultValue: visit.pet_age });
   const breed = <label className="f">Breed<select name="breed" key={kind} required defaultValue={kind === visit.pet_kind ? visit.pet_breed : ""}><option value="">Choose</option>{BREEDS[kind].map((one) => <option key={one}>{one}</option>)}</select></label>;
   const gender = <label className="f">Gender<select name="gender" required defaultValue={visit.pet_gender}><option value="">Choose</option>{GENDERS.map((one) => <option key={one}>{one}</option>)}</select></label>;
-  const questions = shop.questions.length === 0 ? <p>This shop has no questions for you.</p> : shop.questions.map((question) => {
-    const ask = <Ask key={question.id} question={question} answer={answers.get(question.id)} />;
-    return question.id !== "vax" ? ask : <div key={question.id} className="stack">{ask}{picture("card", `Photo of the vaccine card${branch.needs_card ? " *" : " (optional)"}`)}</div>;
-  });
-  const petPhoto = picture("photo", "Photo of your pet (optional)");
+  const questions = shop.questions.map((question) => <Ask key={question.id} question={question} answer={answers.get(question.id)} />);
   const star = shop.questions.some((question) => question.required) && <p className="small muted">* Please answer these.</p>;
   const consent = <label className="check"><input type="checkbox" name="consent" required defaultChecked={editing} /><span>I read the <Privacy {...props} /> and agree to how you use my details.</span></label>;
   const test = pretend && <p className="soft">This is a test website, so please use made-up details.</p>;
@@ -321,7 +316,7 @@ function Details(props: Props & { home: string }) {
             {count}{test}
             {first && <section className="box stack"><h2>Your details</h2><div className="three">{you}</div></section>}
             <section className="box stack"><h2>Your pet</h2><div className="three">{petName}{petKind}{age}{breed}{gender}</div>{petPhoto}</section>
-            <section className="box stack" data-page="pet"><h2>About your pet</h2><div className="pair">{questions}</div>{star}</section>
+            {asks && <section className="box stack" data-page="pet"><h2>About your pet</h2><div className="pair">{questions}</div>{star}</section>}
             {first && consent}{remove}
           </Split>
         ) : (
@@ -343,10 +338,10 @@ function Details(props: Props & { home: string }) {
   );
 }
 
-function PriceTable({ service, branch }: { service: ReturnType<typeof pricesOf>; branch: Data["branch"] }) {
+function PriceTable({ service, branch, sizes }: { sizes: boolean; service: ReturnType<typeof pricesOf>; branch: Data["branch"] }) {
   const knots = (price: number) => (price ? `add ${peso(price)}` : "No charge");
   const rows = [
-    [`Small, up to ${branch.kg_small} kg (base price)`, peso(service.price_small)], [`Big, up to ${branch.kg_big} kg`, peso(service.price_big)], [`Very big, over ${branch.kg_big} kg`, peso(service.price_xl)],
+    ...(sizes ? [[`Small, up to ${branch.kg_small} kg (base price)`, peso(service.price_small)], [`Big, up to ${branch.kg_big} kg`, peso(service.price_big)], [`Very big, over ${branch.kg_big} kg`, peso(service.price_xl)]] : [["Base price", peso(service.price_small)]]),
     ["Some knots", knots(service.knots_some)], ["Heavy knots", knots(service.knots_heavy)],
   ];
   return <table><tbody>{rows.map(([name, price]) => <tr key={name}><th scope="row">{name}</th><td className="n">{price}</td></tr>)}</tbody></table>;
@@ -359,7 +354,7 @@ const Rules = ({ branch, visits, tooLate }: Data) => tooLate.length ? (
   <><strong>If plans change</strong><ul><li>{branch.moves === "approve" ? "Ask for a new time for free" : "Free reschedule"} up to {plural(branch.cutoff_hours, "hour")} before, on your booking page.</li><li>No refund if you cancel or for a no-show.</li><li>Typhoon, government suspension or other emergency: a free new time or a refund.</li></ul></>
 );
 /** Sends the photo as soon as it is chosen, made smaller first. The customer sees the copy on their own device, never the saved one. */
-function AddPhoto({ visit, what, label, added }: { visit: string; what: "photo" | "card"; label: string; added: boolean }) {
+function AddPhoto({ visit, label, added }: { visit: string; label: string; added: boolean }) {
   const fetcher = useFetcher<typeof action>();
   const input = useRef<HTMLInputElement>(null);
   const [wrong, setWrong] = useState("");
@@ -368,15 +363,14 @@ function AddPhoto({ visit, what, label, added }: { visit: string; what: "photo" 
   const busy = fetcher.state !== "idle";
   const send = (picture: Blob | null) => {
     const form = new FormData();
-    form.set("do", "picture"); form.set("visit", visit); form.set("what", what);
+    form.set("do", "picture"); form.set("visit", visit);
     if (picture) form.set("picture", picture, "picture.jpg");
     fetcher.submit(form, { method: "post", action: "?", encType: "multipart/form-data" });
   };
   const choose = async (file: File | undefined) => {
     if (!file) return;
     setWrong("");
-    // A card has small words on it, so it stays bigger.
-    const small = await shrink(file, what === "card" ? 1400 : 800);
+    const small = await shrink(file, 800);
     if (input.current) input.current.value = "";
     if (!small) return setWrong("That file is not a picture we can open.");
     setSeen(URL.createObjectURL(small));
@@ -448,12 +442,12 @@ function Prices(props: Props & { home: string }) {
         <Split side={(
           <><Sum {...props} full />{error}<button form="agree" disabled={busy}>Continue to payment</button>{more}<button type="button" className="alt" onClick={back}>Back</button></>
         )}>
-          <div className="cols">{services.map((service) => <section key={service.name} className="box stack tight"><h2>{service.name} prices</h2><PriceTable service={service} branch={branch} /></section>)}<section className="box"><Rules {...props} /></section></div>
+          <div className="cols">{services.map((service) => <section key={service.name} className="box stack tight"><h2>{service.name} prices</h2><PriceTable service={service} branch={branch} sizes={props.shop.asks.size !== null} /></section>)}<section className="box"><Rules {...props} /></section></div>
           {note}<div style={{ maxWidth: 460 }}>{code}</div>{sendTo}{agree}
         </Split>
       ) : (
         <>
-          {services.map((service) => <section key={service.name}><h2>{service.name}</h2><PriceTable service={service} branch={branch} /></section>)}
+          {services.map((service) => <section key={service.name}><h2>{service.name}</h2><PriceTable service={service} branch={branch} sizes={props.shop.asks.size !== null} /></section>)}
           {note}<div className="soft"><Rules {...props} /></div>
           <PayLines {...props} />
           {code}{sendTo}{agree}{error}
@@ -558,7 +552,7 @@ function Booked(props: Props & { home: string }) {
             : !tooLate.includes(visit.id) && <div><Link className="btn alt" to={`/booking/${token}/move/${visit.id}`} aria-label={`Reschedule ${visit.pet_name}`}>Reschedule</Link></div>}</div>
       ))}
       {here && branch.email_message && <p><strong>From the shop:</strong> {branch.email_message}</p>}
-      <p>{paid ? `Paid ${peso(amount)} (base price${extras ? " and extras" : ""})${props.promo ? `, with promo ${props.promo.code}` : ""}.` : here && "You will pay at the shop."}{here && " Additional charges could be added for your pet's size and coat. We will ask for your OK before we start."}</p>
+      <p>{paid ? `Paid ${peso(amount)} (base price${extras ? " and extras" : ""})${props.promo ? `, with promo ${props.promo.code}` : ""}.` : here && "You will pay at the shop."}{here && ` Additional charges could be added for your pet's ${props.shop.asks.size !== null ? "size and " : ""}coat. We will ask for your OK before we start.`}</p>
       <p>{branch.address}<br />{branch.map_url && <><a href={branch.map_url} target="_blank" rel="noopener noreferrer">Open the map</a><br /></>}{branch.phone}</p>
       {here && customer.email && <p style={{ overflowWrap: "anywhere" }}>We sent this to <strong>{customer.email}</strong>. Wrong email? Call the shop: {branch.phone}.</p>}
       {booked.some((visit) => tooLate.includes(visit.id) && !visit.ask_starts_at) && <p>Need to reschedule? Please call the shop.</p>}

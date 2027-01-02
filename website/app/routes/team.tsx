@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Form, Link, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/team";
 import { plural } from "../lib/format";
+import { CANS } from "../lib/cans";
 import { limits } from "../lib/plan";
 import { usePhone } from "../lib/screen";
 import { StaffPage } from "../lib/staff";
-import { Modal, Scroll } from "../lib/ui";
+import { Modal } from "../lib/ui";
 import { myShop, readMyPlan } from "../server/branch";
 import { explain, isEmail, isId, must, serverDb, text } from "../server/db";
 import { sendInvite } from "../server/invites";
@@ -24,7 +25,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   return { people: must(people), branches: must(branches), limit };
 }
 
-const NOT_SENT = "We could not send the email. Press Send again in the list above.";
+const NOT_SENT = "We could not send the email. The person is in the list. Press Send again there.";
 const invited = async (user: string, email: string) => ((await sendInvite(user)).sent ? { error: null, sent: email } : { error: NOT_SENT, sent: null });
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -63,34 +64,62 @@ export async function action({ context, request }: Route.ActionArgs) {
   return invited(id, email);
 }
 
+type Person = Route.ComponentProps["loaderData"]["people"][number];
+/** A table like the one of branches, with what the owner can do on the right. Adding someone opens a window and puts them in the table. */
 export default function Team({ loaderData, actionData }: Route.ComponentProps) {
   const { people, branches, limit } = loaderData;
   const phone = usePhone();
   const busy = useNavigation().state !== "idle";
-  const [leaving, setLeaving] = useState<(typeof people)[number] | null>(null);
-  const line = (name: string) => (phone ? { "data-l": name } : {});
+  const [leaving, setLeaving] = useState<Person | null>(null);
+  const [adding, setAdding] = useState(false);
+  // The window closes once the person is in the list.
+  useEffect(() => { if (actionData && (actionData.sent || actionData.error === NOT_SENT)) setAdding(false); }, [actionData]);
+  const where = (one: Person) => branches.find((branch) => branch.id === one.branch_id)?.name;
+  const status = (one: Person) => (one.invited ? "Invited" : "Active");
+  const sees = (one: Person) => (one.can.length ? `${one.can.length} of ${CANS.length}` : "Calendar only");
+  const actions = (one: Person) => (
+    <>
+      <Link className="btn alt" to={`/staff/${one.user_id}`} aria-label={`Permissions for ${one.name}`}>Permissions</Link>{one.invited && <Again user={one.user_id} />}
+      <button type="button" className="alt" aria-label={`Remove ${one.name}`} onClick={() => setLeaving(one)}>Remove</button>
+    </>
+  );
+  const add = <button type="button" onClick={() => setAdding(true)}>Add a staff member</button>;
   return (
-    <StaffPage on="Staff" title="Staff">
-      <p>Each person logs in with their own email. You choose what they can see.</p>
-      {people.length === 0 ? <p>No staff yet.</p> : (
-        <Scroll label="Staff"><table className={phone ? "cards" : undefined} style={{ minWidth: 640 }}>
-          <thead><tr><th>Name</th><th>Email</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>{people.map((one) => (
-            <tr key={one.user_id}><th scope="row">{one.name || "No name"}</th><td {...line("Email")} style={{ overflowWrap: "anywhere" }}>{one.email}</td><td {...line("Branch")}>{branches.find((branch) => branch.id === one.branch_id)?.name}</td><td {...line("Status")}>{one.invited ? "Invited" : "Active"}</td>
-              <td><div className="row"><Link className="btn alt" to={`/staff/${one.user_id}`}>Permissions</Link>{one.invited && <Again user={one.user_id} />}<button type="button" className="alt" aria-label={`Remove ${one.name}`} onClick={() => setLeaving(one)}>Remove</button></div></td></tr>
-          ))}</tbody></table></Scroll>
-      )}
-      {limit !== null ? (
-        <section className="box stack" style={{ maxWidth: 640 }}><h2>Add a staff member</h2><p>Your plan has {plural(limit, "login")}, and {limit === 1 ? "it is" : "all are"} in use. Remove someone first, or ask us to add a login.</p><div><Link className="btn" to="/messages?about=plan">Message us</Link></div></section>
-      ) : <Form method="post" className="box stack" style={{ maxWidth: 640 }} key={people.length}>
-        <h2>Add a staff member</h2>
-        <div className="two w"><label className="f">Name<input name="name" required maxLength={80} /></label><label className="f">Email<input name="email" type="email" required maxLength={254} /></label></div>
-        <label className="f">Branch<select name="branch">{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label>
-        <p>They get an email to choose their own password.</p>
-        {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
-        <div><button disabled={busy}>Send invite</button></div>
-      </Form>}
+    <StaffPage on="Staff" title="Your staff" side={people.length > 0 && add}>
+      {phone && people.length > 0 && <div>{add}</div>}
       {actionData?.sent && <p className="soft" role="status">We sent an invite to <strong>{actionData.sent}</strong>.</p>}
+      {actionData?.error && !adding && <p className="err" role="alert">{actionData.error}</p>}
+      {people.length === 0 ? (
+        <section className="box stack" style={{ maxWidth: 560 }}><h2>No staff yet</h2><p>Add the people who work with you. Each person logs in with their own email, and you choose what they can see.</p><div>{add}</div></section>
+      ) : phone ? people.map((one) => (
+        <section key={one.user_id} className="box sbox">
+          <div className="line"><h2>{one.name || "No name"}</h2><strong>{status(one)}</strong></div>
+          <p style={{ overflowWrap: "anywhere" }}>{one.email}<br />{where(one)}, {one.can.length ? `${sees(one)} permissions` : "calendar only"}</p>
+          <div className="acts two">{actions(one)}</div>
+        </section>
+      )) : (
+        <table className="ctab">
+          <thead><tr>{["Name", "Email", "Branch", "Permissions", "Status", "Actions"].map((one) => <th key={one} scope="col">{one}</th>)}</tr></thead>
+          <tbody>{people.map((one) => (
+            <tr key={one.user_id}><th scope="row">{one.name || "No name"}</th><td style={{ overflowWrap: "anywhere" }}>{one.email}</td><td>{where(one)}</td><td className="nw">{sees(one)}</td><td>{status(one)}</td>
+              <td><div className="row" style={{ flexWrap: "nowrap", justifyContent: "flex-end" }}>{actions(one)}</div></td></tr>
+          ))}</tbody></table>
+      )}
+      {people.length > 0 && <p>Each person logs in with their own email. “Invited” means they have not chosen a password yet.</p>}
+      <Modal open={adding} onClose={() => setAdding(false)} label="Add a staff member">
+        {limit !== null ? (
+          <div className="stack"><h2>Your plan is full</h2><p>Your plan has {plural(limit, "login")}, and {limit === 1 ? "it is" : "all are"} in use. Remove someone first, or ask us to add a login.</p><div className="row"><Link className="btn" to="/messages?about=plan">Message us</Link><button type="button" className="link" onClick={() => setAdding(false)}>Close</button></div></div>
+        ) : (
+          <Form method="post" className="stack" preventScrollReset>
+            <h2>Add a staff member</h2>
+            <label className="f">Name<input name="name" required maxLength={80} /></label><label className="f">Email<input name="email" type="email" required maxLength={254} /></label>
+            <label className="f">Branch<select name="branch">{branches.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select></label>
+            <p>They get an email to choose their own password. After that, press Permissions to choose what they can do.</p>
+            {actionData?.error && actionData.error !== NOT_SENT && <p className="err" role="alert">{actionData.error}</p>}
+            <div className="row"><button disabled={busy}>Send invite</button><button type="button" className="link" onClick={() => setAdding(false)}>Close</button></div>
+          </Form>
+        )}
+      </Modal>
       <Modal open={leaving !== null} onClose={() => setLeaving(null)}>
         {leaving && (
           <Form method="post" className="stack" onSubmit={() => setLeaving(null)} preventScrollReset>

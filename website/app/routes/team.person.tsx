@@ -1,11 +1,10 @@
 import { Form, Link, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/team.person";
+import { CANS } from "../lib/cans";
 import { StaffPage } from "../lib/staff";
 import { myShop } from "../server/branch";
 import { explain, isId, must, text } from "../server/db";
 import { signedIn } from "../server/session";
-
-const CANS = [["checkin", "Check in pets and save payments"], ["manage", "Add, change and cancel bookings"], ["contact", "See customer names, mobile numbers and emails"], ["dash", "See the dashboard and income"], ["list", "See and download the customer list"]];
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const { db } = context.get(signedIn);

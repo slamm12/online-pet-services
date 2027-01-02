@@ -1,7 +1,8 @@
-import { createContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useRouteLoaderData } from "react-router";
 import type { loader } from "../root";
+import { fadesOut, leave } from "./motion";
 import { useWide } from "./screen";
 
 const CROSS = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" /></svg>;
@@ -35,17 +36,25 @@ export const Facebook = ({ page }: { page: string }) => /^(https?:\/\/)?([a-z]+\
 /** A small window over the page. With `keep`, what is inside stays on the page while closed, such as fields of a form. */
 export function Modal({ open, onClose, id, label, className, keep, children }: { open: boolean; onClose: () => void; id?: string; label?: string; className?: string; keep?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (open && !box.current!.open) box.current!.showModal();
-    if (!open && box.current!.open) box.current!.close();
+  // What was inside stays for the moment of closing, so that the window does not go empty before it fades.
+  const last = useRef<ReactNode>(null);
+  const [full, setFull] = useState(open);
+  if (open && !full) setFull(true);
+  useEffect(() => { if (open) last.current = children; });
+  useLayoutEffect(() => {
+    const window = box.current!;
+    if (open && !window.open) window.showModal();
+    if (!open && window.open) { leave(window); window.close(); }
+    if (!open) setFull(false);
   }, [open]);
+  useLayoutEffect(() => { const window = box.current!; return () => { if (window.open) leave(window); }; }, []);
   return (
-    <dialog ref={box} id={id} className={className} aria-label={label} onClose={(event) => event.target === box.current && onClose()} onMouseDown={(event) => {
+    <dialog ref={box} id={id} className={className} aria-label={label} onClose={(event) => event.target === box.current && onClose()} onCancel={(event) => { if (event.target !== box.current) return; event.preventDefault(); onClose(); }} onMouseDown={(event) => {
       if (event.target !== box.current) return;
       const { left, right, top, bottom } = box.current.getBoundingClientRect();
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();
     }}>
-      {(open || keep) && children}
+      {open || keep ? children : full && last.current}
     </dialog>
   );
 }
@@ -126,7 +135,7 @@ export function Pop({ title, step, back, close, message, shop, children }: {
       <div className={`popbody ${wide && !message ? "wpage" : "stack phone"}`}>{message && name}{children}</div>
     </main>
   );
-  return <div className={wide ? "popw" : undefined} role="dialog" aria-modal="true" aria-labelledby={id}><PageTitle title={title} place={shop} />{main}</div>;
+  return <div ref={fadesOut} className={wide ? "popw" : undefined} role="dialog" aria-modal="true" aria-labelledby={id}><PageTitle title={title} place={shop} />{main}</div>;
 }
 
 /** The page on the left and "Your booking" on the right, on a computer. */

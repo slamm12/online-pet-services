@@ -2,6 +2,7 @@ import { waitUntil } from "cloudflare:workers";
 import { Form, redirect, useNavigate, useNavigation, useSubmit } from "react-router";
 import type { Route } from "./+types/calendar.add";
 import { dayKey, isDay, lengthText, minuteOf, peso, SIZES, sizeText, timeText, visitMinutes } from "../lib/format";
+import { serviceAsks } from "../lib/settings";
 import { Line, Modal } from "../lib/ui";
 import { myBranch, myShop } from "../server/branch";
 import { explain, isEmail, isId, must, serverDb, text } from "../server/db";
@@ -15,11 +16,12 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   const query = url.searchParams;
   // The window starts with the first service and "Not sure", so it can show times at once.
   const service = branch.services.find((one) => one.id === query.get("service")) ?? branch.services[0];
-  const size = SIZES.find((one) => one === query.get("size")) ?? "unsure";
+  const sizes = serviceAsks(must(await db.from("shops").select("questions").eq("id", branch.shop_id).single()).questions).size !== null;
+  const size = sizes ? SIZES.find((one) => one === query.get("size")) ?? "unsure" : "small";
   const extras = branch.extras.filter((extra) => query.getAll("extra").includes(extra.id)).map((extra) => extra.id);
   const day = isDay(query.get("day")) ? query.get("day")! : dayKey();
   const times = service ? must(await db.rpc("staff_times", { p_service: service.id, p_extras: extras, p_size: size, p_day: day })) : [];
-  return { branch, service, size, extras, day, times, at: query.get("at"), view: query.get("view") ?? "", today: dayKey() };
+  return { branch, service, sizes, size, extras, day, times, at: query.get("at"), view: query.get("view") ?? "", today: dayKey() };
 }
 
 export async function action({ context, params, request, url }: Route.ActionArgs) {
@@ -41,7 +43,7 @@ export async function action({ context, params, request, url }: Route.ActionArgs
 }
 
 export default function AddBooking({ loaderData, actionData }: Route.ComponentProps) {
-  const { branch, service, size, extras, day, times, at, view, today } = loaderData;
+  const { branch, service, sizes, size, extras, day, times, at, view, today } = loaderData;
   const go = useNavigate();
   const submit = useSubmit();
   const busy = useNavigation().state !== "idle";
@@ -64,7 +66,8 @@ export default function AddBooking({ loaderData, actionData }: Route.ComponentPr
           <label><input type="radio" name="source" value="phone" defaultChecked />Phone</label><label><input type="radio" name="source" value="walk-in" />Walk-in</label></div></fieldset>
         <label className="f">Service<select name="service" defaultValue={service?.id}>{branch.services.map((one) => <option key={one.id} value={one.id}>{one.name}, {lengthText(one.minutes)}</option>)}</select></label>
         {branch.extras.length > 0 && <fieldset><legend>Extras</legend><div className="opts">{branch.extras.map((extra) => <label key={extra.id}><input type="checkbox" name="extra" value={extra.id} defaultChecked={extras.includes(extra.id)} />{extra.name}</label>)}</div></fieldset>}
-        <label className="f">Pet size<select name="size" defaultValue={size}>{SIZES.map((one) => <option key={one} value={one}>{sizeText(one, branch)}</option>)}</select></label>
+        {!sizes && <input type="hidden" name="size" value="small" />}
+        {sizes && <label className="f">Pet size<select name="size" defaultValue={size}>{SIZES.map((one) => <option key={one} value={one}>{sizeText(one, branch)}</option>)}</select></label>}
         {service && <p><strong>Needs {lengthText(visitMinutes(branch, service, chosen, size))}{branch.clean_minutes > 0 && `, plus ${lengthText(branch.clean_minutes)} for clean-up`}</strong></p>}
         <div className="two">
           <label className="f">Date<input type="date" name="day" required min={today} defaultValue={day} /></label>
@@ -78,7 +81,7 @@ export default function AddBooking({ loaderData, actionData }: Route.ComponentPr
         </div>
         <label className="f">Email, if they have one<input name="email" type="email" maxLength={254} /></label>
         {service && <><h3>Price</h3><div><Line name="Base price"><strong>{peso(chosen.reduce((sum, extra) => sum + extra.price, service.price_small))}</strong></Line></div></>}
-        <p className="muted small">They pay at the shop. Same price as online. Additional charges for size and coat also apply.</p>
+        <p className="muted small">They pay at the shop. Same price as online. Additional charges for {sizes && "size and "}coat also apply.</p>
         <p className="muted small">Before you save, tell the customer all the prices, that there is no refund if they do not come, and how you use their details.</p>
         {actionData?.error && <p className="err" role="alert">{actionData.error}</p>}
         <div className="row"><button disabled={busy || !times.length}>Save booking</button><button type="button" className="link" onClick={close}>Close</button></div>

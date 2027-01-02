@@ -6,6 +6,7 @@ import { atManila, clock, dayNumber, dayText, isDay, longDay, peso, timeText, we
 import { keep, useKept } from "../lib/kept";
 import { looksLikePhone, useWide } from "../lib/screen";
 import { TimeGuide, Times } from "../lib/pick-time";
+import { useGlide } from "../lib/motion";
 import { arrowDays, CalNav } from "../lib/cal-nav";
 import { AdminTop } from "../lib/admin";
 import { Theme } from "../lib/theme";
@@ -105,7 +106,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
               <ul className="strip" style={{ "--c": home.prices.length < 7 ? home.prices.length : Math.min(6, Math.ceil(home.prices.length / 2)) } as React.CSSProperties}>
                 {home.prices.map((one) => <li key={one.name}><span>{one.name}</span><strong>{one.from && <small>from </small>}{peso(one.price)}</strong></li>)}
               </ul>
-              <p>Additional charges may apply for size and coat.</p>
+              <p>Additional charges may apply for {home.sizes && "size and "}coat.</p>
             </>
           )}
           {!wide && cash}
@@ -164,6 +165,7 @@ function Photos({ photos, credit }: { photos: Home["photos"]; credit: boolean })
 
 function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null; choose: (time: string | null) => void }) {
   const wide = useWide();
+  const glide = useGlide<HTMLDivElement>(home.week);
   const [asked, setAsked] = useState<string | null>(null);
   const navigate = useNavigate();
   const go = (day: string) => { setAsked(day); void navigate(`/book?shop=${home.slug}&week=${day}`, { preventScrollReset: true }); };
@@ -183,7 +185,7 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
       </div>
       {!day && <div className="row none"><strong>No available times this week.</strong>{home.nextFree && <button type="button" className="alt" onClick={() => go(home.nextFree!)}>Go to the next free day, {dayText(atManila(home.nextFree))}</button>}</div>}
       {wide ? (
-        <div className="wk" style={{ "--hours": lines } as React.CSSProperties}>
+        <div ref={glide} className="wk" style={{ "--hours": lines } as React.CSSProperties}>
           <div className="ax" aria-hidden="true">{Array.from({ length: lines + 1 }, (_, i) => <span key={i} style={{ top: `${(100 * i) / lines}%` }}>{clock(from + i * 60)}</span>)}</div>
           {home.days.map(({ day, parts, taken, why }) => (
             <div key={day} className={`wd ${day === home.today ? "now" : ""} ${why ? "shutc" : ""}`}>
@@ -207,7 +209,7 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
         </div>
       ) : (
         <>
-          <div className="seven" onKeyDown={arrowDays}>
+          <div ref={glide} className="seven week" onKeyDown={arrowDays}>
             {home.days.map((one) => (
               <button key={one.day} type="button" data-day={one.day} className={`dayb ${one.times.length ? "can" : one.full.length ? "gone" : ""}`} aria-pressed={one.day === day?.day} disabled={one.times.length === 0}
                 onClick={() => { setAsked(one.day); choose(null); }}>{weekday(one.day)}<br /><span className="sr">{monthOf(one.day)} </span><strong>{dayNumber(one.day)}</strong>{one.times.length === 0 && <span className="sr">, {one.why ?? "fully booked"}</span>}</button>

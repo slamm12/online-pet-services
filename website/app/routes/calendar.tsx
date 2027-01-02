@@ -8,6 +8,7 @@ import { usePhone } from "../lib/screen";
 import { StaffPage, Stats, useCan } from "../lib/staff";
 import { Modal, Scroll } from "../lib/ui";
 import { keepList } from "../lib/keep";
+import { useGlide } from "../lib/motion";
 import { useVisitWindow } from "../lib/visit";
 import { countVisits, myBranch, visitsBetween, weekRange } from "../server/branch";
 import { isId, must, text } from "../server/db";
@@ -142,12 +143,13 @@ function MonthCalendar(props: Props) {
   const { weeks, day: asked, today, visits, asks, shop, bar, phone } = props;
   const month = (asked ?? today).slice(0, 7);
   const title = monthName(`${month}-01`);
+  const glide = useGlide<HTMLDivElement>(month);
   const fits = phone ? 0 : 3;
   const total = visits.filter((visit) => dayKey(visit.starts_at).startsWith(month)).length;
   return (
     <>
       {phone ? <><div className="dhead"><div><h1>{title}</h1><span>{plural(total, "booking")}</span></div></div>{bar}</> : <Head {...props} title={title} day={`${month}-01` > today ? `${month}-01` : today} />}
-      <div className="bigm" onKeyDown={arrowDays}>
+      <div ref={glide} className="bigm" onKeyDown={arrowDays}>
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <b key={name} aria-hidden="true">{name}</b>)}
         {weeks.flatMap((week) => Array.from({ length: 7 }, (_, i) => addDays(week, i))).map((day) => {
           const list = [...onDay(visits, day).map((one) => ({ at: one.starts_at, name: one.pet_name, ask: false })), ...onDay(asks, day).map((one) => ({ at: one.starts_at, name: one.pet_name, ask: true }))].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -170,6 +172,7 @@ function MonthCalendar(props: Props) {
 function WeekCalendar(props: Props) {
   const { week, today, visits, asks, shop, open, show } = props;
   const manage = useCan()("manage");
+  const glide = useGlide<HTMLDivElement>(week);
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const hours = days.flatMap((day) => hoursOn(shop.hours, shop.special, day) ?? []);
   const from = Math.floor(Math.min(540, ...hours) / 60);
@@ -180,7 +183,7 @@ function WeekCalendar(props: Props) {
       <Head {...props} title={weekName(week, true)} day={week > today ? week : today} />
       <p className="muted">Press a booking to open it{manage && ", or an empty hour to add a booking or block it. Press a blocked time to remove it"}.</p>
       <Scroll label="Calendar">
-        <div className="cal">
+        <div ref={glide} className="cal">
           <div className="h" style={{ borderLeft: 0 }} />
           {days.map((day) => <div key={day} className={`h ${day === today ? "now" : ""}`}>{weekday(day)} {dayNumber(day)}</div>)}
           <div>{Array.from({ length: to - from }, (_, i) => <div key={i} className="hr">{clock((from + i) * 60)}</div>)}</div>
@@ -239,6 +242,8 @@ function DayCalendar(props: Props) {
   const can = useCan();
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i)).filter((day) => shop.hours[new Date(day).getUTCDay()] || hoursOn(shop.hours, shop.special, day) || onDay(visits, day).length || day === today);
   const day = asked ?? today;
+  const glide = useGlide<HTMLDivElement>(day);
+  const glideWeek = useGlide<HTMLDivElement>(week);
   if (!days.includes(day)) days.push(day);
   days.sort();
   const list = onDay(visits, day);
@@ -267,14 +272,14 @@ function DayCalendar(props: Props) {
       {phone ? <><div className="dhead">
         <div><h1>{title}</h1><span>{day === today && `${dayText(atManila(day))}, `}{plural(list.length, "booking")}</span></div>
       </div>{bar}</> : <Head {...props} title={day === today ? `Today, ${dayText(atManila(day))}` : longDay(day)} day={day > today ? day : today} />}
-      <div className="days" onKeyDown={arrowDays} style={{ "--d": days.length } as React.CSSProperties}>
+      <div ref={glideWeek} className="days" onKeyDown={arrowDays} style={{ "--d": days.length } as React.CSSProperties}>
         {days.map((one) => {
           const count = onDay(visits, one).length;
           const closed = !hoursOn(shop.hours, shop.special, one);
           return <DayButton key={one} day={one} on={one === day} closed={closed} count={count} />;
         })}
       </div>
-      <div className="list">{rows.map((one) => one.row)}{!hours ? <p className="li plain">The shop is closed on this day.</p> : rows.length === 0 && <p className="li plain">No bookings on this day.</p>}</div>
+      <div ref={glide} className="list">{rows.map((one) => one.row)}{!hours ? <p className="li plain">The shop is closed on this day.</p> : rows.length === 0 && <p className="li plain">No bookings on this day.</p>}</div>
       {phone && can("manage") && <div className="foot"><button type="button" onClick={() => open({ day, minute: null })}>+ Add</button></div>}
     </>
   );

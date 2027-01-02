@@ -156,7 +156,7 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
 const LENGTHS = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240];
 const four = { display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))" };
 const NEW_SERVICE: Service = { id: null, name: "", description: "", minutes: 60, price_small: 0, price_big: 0, price_xl: 0, knots_some: 0, knots_heavy: 0, hidden: false };
-export function Services({ data, set, others }: Edit<ServicesData> & { others: { id: string; name: string; services: Service[] }[] }) {
+export function Services({ data, set, others, sizes }: Edit<ServicesData> & { /** Whether the booking form asks for the weight. */ sizes: boolean; others: { id: string; name: string; services: Service[] }[] }) {
   const [note, setNote] = useState("");
   const service = (index: number, part: Partial<Service>) => set({ services: data.services.map((one, i) => (i === index ? { ...one, ...part } : one)) });
   const extra = (index: number, part: Partial<ExtraService>) => set({ extras: data.extras.map((one, i) => (i === index ? { ...one, ...part } : one)) });
@@ -177,17 +177,20 @@ export function Services({ data, set, others }: Edit<ServicesData> & { others: {
             <label className="f">How long *<select value={one.minutes} onChange={(event) => service(i, { minutes: Number(event.target.value) })}>{[...new Set([...LENGTHS, one.minutes])].sort((a, b) => a - b).map((minutes) => <option key={minutes} value={minutes}>{lengthText(minutes)}</option>)}</select></label>
           </div>
           <RichArea label="What is included" maxLength={500} value={one.description} change={(description) => service(i, { description })} />
-          <div style={four}>{price("Small (base) *", one, i, "price_small")}{price("Big *", one, i, "price_big")}{price("Very big *", one, i, "price_xl")}{price("Add for some knots", one, i, "knots_some")}{price("Add for heavy knots", one, i, "knots_heavy")}</div>
+          <div style={four}>{sizes ? <>{price("Small (base) *", one, i, "price_small")}{price("Big *", one, i, "price_big")}{price("Very big *", one, i, "price_xl")}</>
+            : <Num label="Price *" value={one.price_small} change={(value) => service(i, { price_small: value, price_big: Math.max(value, one.price_big), price_xl: Math.max(value, one.price_big, one.price_xl) })} />}{price("Add for some knots", one, i, "knots_some")}{price("Add for heavy knots", one, i, "knots_heavy")}</div>
           <div className="row between"><label className="check"><input type="checkbox" checked={!one.hidden} onChange={(event) => service(i, { hidden: !event.target.checked })} />Show on the booking page</label>
             <button type="button" className="link" aria-label={`Remove this service${one.name && `: ${one.name}`}`} onClick={() => set({ services: data.services.filter((_, j) => j !== i) })}>Remove this service</button></div>
         </section>
       ))}
       <div className="row"><button type="button" className="alt" onClick={() => set({ services: [...data.services, NEW_SERVICE] })}>Add a service</button>{others.map((one) => <button key={one.id} type="button" className="alt" onClick={() => copy(one)}>Copy from {one.name}</button>)}</div>
       {note && <p role="status">{note}</p>}
-      <h2>Pet sizes *</h2><p>Customers see these weights beside the prices.</p>
+      {!sizes && <p className="soft"><strong>One price and one length for each service.</strong> Your booking form does not ask for the weight, so every pet pays the same base price. To price by size, turn that question on in Settings, Booking form.</p>}
+      {sizes && <><h2>Pet sizes *</h2><p>Customers see these weights beside the prices.</p>
       <div className="two" style={{ maxWidth: 480 }}><Num label="Small, up to (kg)" min={1} max={200} value={data.kg_small} change={(kg_small) => set({ kg_small })} /><Num label="Big, up to (kg)" min={1} max={200} value={data.kg_big} change={(kg_big) => set({ kg_big })} /></div>
+      </>}
       <h2>Extra minutes for</h2>
-      <div style={{ ...four, maxWidth: 640 }}><Num label="Big" max={600} value={data.big_minutes} change={(big_minutes) => set({ big_minutes })} /><Num label="Very big" max={600} value={data.xl_minutes} change={(xl_minutes) => set({ xl_minutes })} /><Num label="Some knots" max={600} value={data.some_minutes} change={(some_minutes) => set({ some_minutes })} /><Num label="Heavy knots" max={600} value={data.heavy_minutes} change={(heavy_minutes) => set({ heavy_minutes })} /></div>
+      <div style={{ ...four, maxWidth: 640 }}>{sizes && <><Num label="Big" max={600} value={data.big_minutes} change={(big_minutes) => set({ big_minutes })} /><Num label="Very big" max={600} value={data.xl_minutes} change={(xl_minutes) => set({ xl_minutes })} /></>}<Num label="Some knots" max={600} value={data.some_minutes} change={(some_minutes) => set({ some_minutes })} /><Num label="Heavy knots" max={600} value={data.heavy_minutes} change={(heavy_minutes) => set({ heavy_minutes })} /></div>
       <p className="muted">You check knots at the shop, so they make a visit longer only at check-in.</p>
       <h2>Extras</h2><p>Customers can add these to any service.</p>
       {data.extras.length === 0 && <p className="muted">None yet.</p>}
@@ -203,17 +206,19 @@ export function Services({ data, set, others }: Edit<ServicesData> & { others: {
   );
 }
 
-export function Rules({ data, set }: Edit<RulesData>) {
+export function Rules({ data, set, asks }: Edit<RulesData> & { asks: { size: boolean; bite: boolean } }) {
+  const off = (what: string) => <p className="soft">Your booking form does not ask {what}, so this rule is not used. You can add the question in Settings, Booking form.</p>;
   const side = (children: ReactNode) => <div className="two">{children}</div>;
   return (
     <div className="cols">
       <section className="stack"><h2>Before the customer pays</h2>
         <Area label="Booking disclaimer, customers agree to this *" required maxLength={1000} style={{ minHeight: 150 }} value={data.disclaimer} change={(disclaimer) => set({ disclaimer })} />
         <Pick label="Pets you groom *" name="accepts" options={[["dogs", "Dogs"], ["cats", "Cats"], ["both", "Both"]]} value={data.accepts} change={(accepts) => set({ accepts })} />
-        <Pick label="Do pets need a vaccine card? *" name="card" options={[["yes", "Yes"], ["no", "No"]]} value={data.needs_card ? "yes" : "no"} change={(value) => set({ needs_card: value === "yes" })} />
         <Field label="Message in your emails to customers" maxLength={300} value={data.email_message} change={(email_message) => set({ email_message })} />
         <h2>Customers must call you first if</h2>
+        {!asks.size && off("for the weight")}
         <div style={{ maxWidth: 260 }}><Num label="The pet is heavier than (kg), or leave empty" required={false} min={1} max={200} value={data.kg_max || null} change={(kg_max) => set({ kg_max: kg_max || null })} /></div>
+        {!asks.bite && off("about biting")}
         <Pick label="The pet has bitten someone" name="biters" options={[["no", "Must call"], ["yes", "Can book online"]]} value={data.allow_biters ? "yes" : "no"} change={(value) => set({ allow_biters: value === "yes" })} />
       </section>
       <section className="stack"><h2>Booking times</h2><p>Customers can start every 30 minutes, and finish before your break and closing time.</p>

@@ -4,7 +4,7 @@ import { Form, Link, useNavigation } from "react-router";
 import type { Route } from "./+types/visit.check-in";
 import { clock, dayKey, dayText, hoursOn, lengthText, LIVE, minuteOf, onlinePrice, peso, plural, serviceText, sizeText, STATUS, timeText, whenText, type Extra, type Hours } from "../lib/format";
 import { Pick } from "../lib/settings-forms";
-import { StaffPage, useCan } from "../lib/staff";
+import { StaffPage, useCan, useStaff } from "../lib/staff";
 import { Line } from "../lib/ui";
 import { CardLink, PetPhoto } from "../lib/visit";
 import { matchesFor, myShop, withContacts } from "../server/branch";
@@ -55,6 +55,8 @@ type Data = Route.ComponentProps["loaderData"];
 
 export default function CheckIn({ loaderData, actionData }: Route.ComponentProps) {
   const { visit, before, maybe, today } = loaderData;
+  // A shop that does not ask for the weight has one price for every size.
+  const sizes = useStaff().sizes || visit.size !== "small";
   const contact = useCan()("contact");
   const busy = useNavigation().state !== "idle";
   const [size, setSize] = useState(visit.seen_size ?? (visit.size === "unsure" ? "" : visit.size));
@@ -87,14 +89,14 @@ export default function CheckIn({ loaderData, actionData }: Route.ComponentProps
           <p><strong>{serviceText(visit)}</strong><br />{details && <>{details}<br /></>}{booking.customer_name}{booking.customer_mobile && <><br />{call}</>}</p>
           <div>{answers.map((one) => <Line key={one.question} name={one.question}><strong>{one.answer || "None"}</strong></Line>)}
             {visit.card && <Line name="Vaccine card"><CardLink visit={visit.id} /></Line>}
-            <Line name="Weight"><strong>{sizeText(visit.size, branch)}</strong></Line><Line name="Been here before"><strong>{maybe ? "Maybe" : before.length ? plural(before.length, "visit") : "First visit"}</strong></Line></div>
+            {sizes && <Line name="Weight"><strong>{sizeText(visit.size, branch)}</strong></Line>}<Line name="Been here before"><strong>{maybe ? "Maybe" : before.length ? plural(before.length, "visit") : "First visit"}</strong></Line></div>
           {notes.length > 0 && <div className="soft"><strong>Notes from earlier visits</strong>{notes.map((one) => <span key={one.earlier}><br />{dayText(one.starts_at)}: {one.note}</span>)}</div>}
           {maybe ? <div className="box stack tight"><strong>This may be a pet that came before.</strong><p>Ask the customer. You can also check in now and choose later.</p><div><Link className="btn" to={`/visit/${visit.id}/same-pet`}>Is this the same {maybe}?</Link></div></div>
             : visit.pet_id && <div><Link className="btn alt" to={`/pets/${visit.pet_id}?visit=${visit.id}`}>See pet history</Link></div>}
         </section>
         <section className="box stack"><h2>Check the pet</h2>
           <Form method="post" id="check" className="stack" preventScrollReset><input type="hidden" name="do" value="answer" />
-            <fieldset className="stack" disabled={!open}><Pick label="Size" name="size" options={SIZE} value={size} change={setSize} /><Pick label="Knots" name="knots" options={KNOTS} value={knots} change={setKnots} /></fieldset></Form>
+            <fieldset className="stack" disabled={!open}>{sizes ? <Pick label="Size" name="size" options={SIZE} value={size} change={setSize} /> : <input type="hidden" name="size" value="small" />}<Pick label="Knots" name="knots" options={KNOTS} value={knots} change={setKnots} /></fieldset></Form>
           <div>
             <Line name={paid ? "Already paid online" : `Base price${(visit.extras as Extra[]).length ? " and extras" : ""}${started || status === "ended" ? "" : ", not paid yet"}`}>{peso(base)}</Line>
             {visit.base_only && <Line name="Additional charges">None</Line>}

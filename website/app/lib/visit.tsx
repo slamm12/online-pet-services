@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useFetcher, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { action, loader } from "../routes/visit";
-import { useCan } from "./staff";
+import { useCan, useStaff } from "./staff";
 import { Pick } from "./settings-forms";
 import { dayKey, dayText, LIVE, onlinePrice, peso, serviceText, sizeText, STATUS, timeText, whenText, type Extra } from "./format";
 import { CloseIcon, Modal } from "./ui";
@@ -64,6 +64,7 @@ function Part({ title, className = "vpart", children }: { title: string; classNa
 export function VisitDetails({ visit, started, heading, calendar }: Data & { heading?: boolean; calendar?: boolean }) {
   const booking = visit.bookings;
   const can = useCan();
+  const { sizes } = useStaff();
   const live = LIVE.includes(visit.status);
   const began = ["started", "ready", "done"].includes(visit.status);
   const answers = (visit.answers as { question: string; answer: string }[]).filter((one) => one.answer);
@@ -91,7 +92,7 @@ export function VisitDetails({ visit, started, heading, calendar }: Data & { hea
           <Row name="Type">{[visit.pet_kind, visit.pet_breed].filter(Boolean).join(", ")}</Row>
           <Row name="Gender">{visit.pet_gender}</Row>
           <Row name="Age">{visit.pet_age}</Row>
-          <Row name="Weight">{sizeText(visit.size, visit.branches)}</Row>
+          <Row name="Weight">{(sizes || visit.size !== "small") && sizeText(visit.size, visit.branches)}</Row>
           <Row name="Vaccines">{visit.card && (can("checkin") || can("contact")) && <CardLink visit={visit.id} />}</Row>
           <Row name="Past visits">{visit.pet_id ? <Link to={`/pets/${visit.pet_id}?visit=${visit.id}`}>See pet history</Link> : live && can("checkin") && <Link to={`/visit/${visit.id}/same-pet`}>This may be a pet that came before</Link>}</Row>
         </dl></Part>

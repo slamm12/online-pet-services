@@ -3,7 +3,7 @@ import { lookOf } from "../lib/theme";
 import { data } from "react-router";
 import { blockOn } from "../lib/calendar";
 import { addDays, atManila, dayKey, minuteOf, type Hours } from "../lib/format";
-import type { Question, Settings } from "../lib/settings";
+import { questionsOf, type Settings } from "../lib/settings";
 import { visitsBetween } from "./branch";
 import { isId, must, serverDb } from "./db";
 import type { SessionDb } from "./session";
@@ -14,7 +14,7 @@ export const PRIVATE = "pet-photos";
 /** The public address of a shop's picture. */
 export const pictureUrl = (path: string) => `${env.SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
 
-const COLUMNS = `id, name, slug, address, map_url, phone, facebook, notice_email, info, hours, photos, kg_small, kg_big, kg_max, big_minutes, xl_minutes, some_minutes, heavy_minutes, disclaimer, accepts, email_message, allow_biters, needs_card,
+const COLUMNS = `id, name, slug, address, map_url, phone, facebook, notice_email, info, hours, photos, kg_small, kg_big, kg_max, big_minutes, xl_minutes, some_minutes, heavy_minutes, disclaimer, accepts, email_message, allow_biters,
   capacity, clean_minutes, lead_hours, ahead_days, cutoff_hours, moves, services(*), extras(*), special_days(start_date, end_date, opens, closes)` as const;
 
 /**
@@ -43,10 +43,10 @@ export async function mySettings(db: SessionDb, branchId: string, shopId?: strin
       kg_small: branch.kg_small, kg_big: branch.kg_big, big_minutes: branch.big_minutes, xl_minutes: branch.xl_minutes, some_minutes: branch.some_minutes, heavy_minutes: branch.heavy_minutes,
     },
     rules: {
-      disclaimer: branch.disclaimer, accepts: branch.accepts, email_message: branch.email_message, kg_max: branch.kg_max, allow_biters: branch.allow_biters, needs_card: branch.needs_card, capacity: branch.capacity,
+      disclaimer: branch.disclaimer, accepts: branch.accepts, email_message: branch.email_message, kg_max: branch.kg_max, allow_biters: branch.allow_biters, capacity: branch.capacity,
       clean_minutes: branch.clean_minutes, lead_hours: branch.lead_hours, ahead_days: branch.ahead_days, cutoff_hours: branch.cutoff_hours, moves: branch.moves,
     },
-    form: { questions: shop.questions as Question[], terms: shop.terms, tick: shop.tick },
+    form: { questions: questionsOf(shop.questions), terms: shop.terms, tick: shop.tick },
   };
   return {
     shop: shop.id, branch: branch.id, slug: branch.slug, settings,

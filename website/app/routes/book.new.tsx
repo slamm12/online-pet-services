@@ -6,7 +6,7 @@ import { dayKey, dayText, lengthText, peso, serviceText, SIZES, sizeText, timeTe
 import { RichText } from "../lib/rich";
 import { useWide } from "../lib/screen";
 import type { Days } from "../lib/calendar";
-import { DayTimes, MonthTimes } from "../lib/pick-time";
+import { PickTime } from "../lib/pick-time";
 import { Pop, Split } from "../lib/ui";
 import { explain, isId, must, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
 import { looking } from "../server/session";
@@ -16,11 +16,13 @@ const isSize = (value: string | null): value is Size => SIZES.includes(value as 
 
 export async function loader({ url, context }: Route.LoaderArgs) {
   const query = url.searchParams;
-  const { branch, services, extras, special, title, open } = await findBranch(query.get("shop"));
+  const { branch, shop, services, extras: all, special, title, open } = await findBranch(query.get("shop"));
   if (!open) throw redirect(`/book?shop=${branch.slug}`);
+  const { asks } = shop;
+  const extras = asks.extras ? all : [];
   const service = services.find((one) => one.id === query.get("service")) ?? null;
   const chosen = extras.filter((extra) => query.getAll("extra").includes(extra.id));
-  const size = isSize(query.get("size")) ? (query.get("size") as Size) : null;
+  const size = !asks.size ? "small" : isSize(query.get("size")) ? (query.get("size") as Size) : null;
   // The time pressed on the shop's page, if any. "any" means a free stretch was pressed, so a later time that day is fine too.
   const wanted = query.get("time") && !Number.isNaN(Date.parse(query.get("time")!)) ? new Date(query.get("time")!).toISOString() : null;
   const any = query.has("any");
@@ -39,15 +41,15 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   const token = query.get("more");
   const more = token ? must(await serverDb().from("bookings").select("token, agreed_at, visits(pet_name)").eq("token", token).eq("branch_id", branch.id).limit(1))[0] : null;
   if (token && (!more || more.agreed_at)) throw redirect(more ? `/booking/${token}` : `/book?shop=${branch.slug}`);
-  return { admin: !!context.get(looking), more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, taken, start };
+  return { asks, admin: !!context.get(looking), more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: !!asks.size && query.get("size") === "over" && !!branch.kg_max, wanted, any, days, taken, start };
 }
 
 export async function action({ request }: Route.ActionArgs) {
   if (await tooMany(request, "hold")) return { error: SLOW_DOWN, taken: null };
   const form = await request.formData();
-  const { branch, open } = await findBranch(text(form, "shop"));
+  const { branch, shop, open } = await findBranch(text(form, "shop"));
   if (!open) return { error: "This shop is not taking new online bookings right now.", taken: null };
-  const [service, size, start, extras] = [text(form, "service"), text(form, "size"), text(form, "start"), form.getAll("extra").map(String)];
+  const [service, size, start, extras] = [text(form, "service"), shop.asks.size ? text(form, "size") : "small", text(form, "start"), form.getAll("extra").map(String)];
   if (!isId(service) || !extras.every(isId) || !isSize(size) || Number.isNaN(Date.parse(start))) return { error: "Please check your choices.", taken: null };
   const more = text(form, "more");
   if (more) {
@@ -81,6 +83,8 @@ export default function NewBooking({ loaderData, actionData }: Route.ComponentPr
   const home = `/book?shop=${branch.slug}`;
   const to = (step: string) => { const next = new URLSearchParams(query); if (step) next.set("step", step); else next.delete("step"); return `?${next}`; };
   const step = wide || !service ? "" : loaderData.size ? query.get("step") ?? "" : query.get("step") ? "extras" : "";
+  // Nothing to ask between the service and the time.
+  const plain = !loaderData.asks.size && loaderData.extras.length === 0;
   const [refused, setRefused] = useState(false);
   const hold = (time: string) => {
     // The server refuses it too: see administratorsOnlyLook.
@@ -106,9 +110,9 @@ export default function NewBooking({ loaderData, actionData }: Route.ComponentPr
     );
   }
   if (wide) return <Pop title="Service and time" step={1} shop={title} close={home}><Wide {...pass} /></Pop>;
-  if (step === "extras") return <Pop title="Extras and pet size" step={1} shop={title} close={home} back={() => go(to(""))}><Extras {...pass} /></Pop>;
+  if (step === "extras") return <Pop title={[loaderData.extras.length > 0 && "Extras", loaderData.asks.size && "Pet size"].filter(Boolean).join(" and ").replace("Pet", loaderData.extras.length > 0 ? "pet" : "Pet") || "Your visit"} step={1} shop={title} close={home} back={() => go(to(""))}><Extras {...pass} /></Pop>;
   if (step === "short") return <Short {...pass} home={home} />;
-  if (step === "time") return <Pop title="Pick a day and time" step={1} shop={title} close={home} back={() => go(to("extras"))}><Time {...pass} /></Pop>;
+  if (step === "time") return <Pop title="Pick a day and time" step={1} shop={title} close={home} back={() => go(to(plain ? "" : "extras"))}><Time {...pass} /></Pop>;
   return <Pop title="Choose a service" step={1} shop={title} close={home} back={() => go(loaderData.more ? `/booking/${loaderData.more.token}` : home)}><Service {...pass} /></Pop>;
 }
 
@@ -148,32 +152,27 @@ function Wide(props: Props) {
         {props.more && <Link className="btn alt" to={`/booking/${props.more.token}`}>Back</Link>}
       </>
     )}>
+      <div className="stack steps" style={{ gap: 26 }}>
       <Count {...props} />
       {wanted && !ready && <p><strong>Your time:</strong> {dayText(wanted)}, {any && "from "}{timeText(wanted)}</p>}
       <Form method="get" className="stack" style={{ gap: 22 }} onChange={(event) => submit(event.currentTarget, { replace: true, preventScrollReset: true })}>
         <Hidden {...props} />
         <fieldset className="stack" style={{ gap: 10 }}><legend className="h" style={{ marginBottom: 10 }}>Choose a service</legend><ServiceCards {...props} /></fieldset>
-        <div className="row" style={{ gap: "16px 32px", alignItems: "flex-start" }}>
-          <div style={{ flex: "0 1 270px" }}>
-            <label className="f">About how heavy is your pet?
-              <select name="size" defaultValue={tooBig ? "over" : (size ?? "")}><option value="">Choose</option>{weights(branch).map(([value, words]) => <option key={value} value={value}>{words}</option>)}</select>
-            </label>
-          </div>
-          {extras.length > 0 && (
-            <fieldset><legend>Extras</legend><div className="opts">
-              {extras.map((extra) => <label key={extra.id}><input type="checkbox" name="extra" value={extra.id} defaultChecked={chosen.some((one) => one.id === extra.id)} />{extra.name}, {peso(extra.price)}</label>)}
-            </div></fieldset>
-          )}
-        </div>
+        {props.asks.size && <fieldset className="stack" style={{ gap: 10 }}><legend className="h" style={{ marginBottom: 10 }}>{props.asks.size}</legend>
+          <p>A guess is fine. We check at the shop.</p>
+          <div className="picks">{weights(branch).map(([value, words]) => <label key={value} className="svc"><input type="radio" name="size" value={value} defaultChecked={tooBig ? value === "over" : value === size} /><span>{words}</span></label>)}</div></fieldset>}
+        {extras.length > 0 && <fieldset className="stack" style={{ gap: 10 }}><legend className="h" style={{ marginBottom: 10 }}>{props.asks.extras}</legend>
+          <div className="picks">{extras.map((extra) => <label key={extra.id} className="svc"><input type="checkbox" name="extra" value={extra.id} defaultChecked={chosen.some((one) => one.id === extra.id)} /><span>{extra.name}</span><strong>{peso(extra.price)}</strong></label>)}</div></fieldset>}
       </Form>
       {tooBig ? (
         <div className="soft stack tight"><strong>Please call the shop first</strong><p>Pets over {branch.kg_max} kg cannot be booked online. The shop may still be able to help.</p><p className="big">{branch.phone}</p></div>
       ) : ready && days ? (
         <>
           {wanted && !props.start && <NoFit {...props} />}
-          <DayTimes key={`${service.id}${size}${chosen.length}`} {...props} days={days} minutes={needs(props)} />
+          <PickTime key={`${service.id}${size}${chosen.length}`} {...props} days={days} minutes={needs(props)} />
         </>
-      ) : <p className="soft">{service ? "Choose your pet’s weight" : size ? "Choose a service" : "Choose a service and your pet’s weight"} to see the available times.</p>}
+      ) : <p className="soft">{service ? "Choose your pet’s weight" : !props.asks.size || size ? "Choose a service" : "Choose a service and your pet’s weight"} first. Then the days and times show here.</p>}
+      </div>
     </Split>
   );
 }
@@ -192,10 +191,10 @@ function Service(props: Props) {
       <Count {...props} />
       {props.wanted && <p className="yourtime"><span>Your time</span><strong>{whenText(props.wanted)}</strong></p>}
       <Form method="get" className="stack">
-        <Hidden {...props} /><input type="hidden" name="step" value="extras" />
+        <Hidden {...props} /><input type="hidden" name="step" value={!props.asks.size && !props.extras.length && !props.wanted ? "time" : "extras"} />
         {props.chosen.map((extra) => <input key={extra.id} type="hidden" name="extra" value={extra.id} />)}{props.size && <input type="hidden" name="size" value={props.size} />}
         <fieldset className="stack" style={{ gap: 10 }}><legend className="sr">Service</legend><ServiceCards {...props} /></fieldset>
-        <p>These are base prices. Additional charges may apply for size and coat. You will see all prices before you pay.</p>
+        <p>These are base prices. Additional charges may apply for {props.asks.size && "size and "}coat. You will see all prices before you pay.</p>
         <div className="go"><button>Continue</button></div>
       </Form>
     </>
@@ -216,16 +215,16 @@ function Extras(props: Props) {
     <Form method="get" className="stack" onChange={(event) => submit(event.currentTarget, { replace: true, preventScrollReset: true })} onSubmit={(event) => { event.preventDefault(); next(); }}>
       <Hidden {...props} /><input type="hidden" name="step" value="extras" /><input type="hidden" name="service" value={service!.id} />
       {extras.length > 0 && (
-        <fieldset className="stack" style={{ gap: 10 }}><legend style={{ fontSize: 20, marginBottom: 10 }}>Add to your {service!.name.toLowerCase()}</legend>
+        <fieldset className="stack" style={{ gap: 10 }}><legend style={{ fontSize: 20, marginBottom: 10 }}>{props.asks.extras}</legend>
           {extras.map((extra) => (
             <label key={extra.id} className="svc"><input type="checkbox" name="extra" value={extra.id} defaultChecked={chosen.some((one) => one.id === extra.id)} />
               <span><strong>{extra.name}</strong><br /><span className="muted">{lengthText(extra.minutes)}</span></span><span><strong>{peso(extra.price)}</strong></span></label>
           ))}
         </fieldset>
       )}
-      <fieldset><legend>About how heavy is your pet?</legend><p className="muted">A guess is fine. We check at the shop.</p>
+      {props.asks.size && <fieldset><legend>{props.asks.size}</legend><p className="muted">A guess is fine. We check at the shop.</p>
         <div>{weights(branch).map(([value, words]) => <label key={value} className="check"><input type="radio" name="size" value={value} required defaultChecked={tooBig ? value === "over" : value === size} />{words}</label>)}</div>
-      </fieldset>
+      </fieldset>}
       <p className="soft"><strong>Your visit takes {lengthText(needs(props))}</strong></p>
       {error}
       <div className="go"><button disabled={busy}>{wanted ? "Continue" : "Choose a time"}</button></div>
@@ -257,7 +256,7 @@ function Time(props: Props) {
   return (
     <>
       {!!days?.length && <p>{serviceText({ service_name: service!.name, extras: chosen })}, {lengthText(needs(props))}</p>}
-      <MonthTimes {...props} days={days ?? []} minutes={needs(props)} />
+      <PickTime {...props} days={days ?? []} minutes={needs(props)} />
       {error}
       {!!days?.length && <div className="go"><button type="button" disabled={!start || busy} onClick={() => hold(start!)}>Continue</button></div>}
     </>

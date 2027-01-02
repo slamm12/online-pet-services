@@ -661,6 +661,6 @@ test("a shop's border and font choices take only plain words and colors, and sta
 });
 
 test("an unknown look becomes the usual look", () => {
-  expect(lookOf({ border_color: "red", border_size: "constructor", font: "toString" })).toEqual({ border_color: "", border_size: "medium", font: "standard" });
+  expect(lookOf({ border_color: "red", border_size: "constructor", font: "toString" })).toEqual({ border_color: "", border_size: "medium", font: "playful" });
   expect(lookOf(null)).toEqual(lookOf({}));
 });

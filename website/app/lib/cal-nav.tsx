@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { addDays, dayKey, mondayOf, monthName } from "./format";
+import { fadesOut } from "./motion";
 import { useDrop } from "./top";
 import { BACK, NEXT } from "./ui";
 
@@ -34,7 +35,7 @@ export function CalNav({ unit, on, go, min, max, limit, exact, children }: {
       <button type="button" className="alt arr" aria-label={`Previous ${unit}`} disabled={!!min && start(on) <= start(min)} onClick={() => go(inside(before))}>{BACK}</button>
       <span className="drop" ref={box}>
         <button type="button" className="alt mon" ref={button} aria-expanded={open} aria-controls={open ? id : undefined} onClick={show}><span className="sr">Choose a month, now </span>{monthName(on)}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5" /></svg></button>
-        {open && <div className="jump" id={id} role="group" aria-label="Choose a month">
+        {open && <div ref={fadesOut} className="jump" id={id} role="group" aria-label="Choose a month">
           <div className="yrs">
             <button type="button" className="arr" aria-label="Earlier years" disabled={!!min && first <= Number(min.slice(0, 4))} onClick={() => setFirst(first - SPAN)}>{BACK}</button>
             {Array.from({ length: SPAN }, (_, i) => first + i).map((one) => <button key={one} type="button" aria-pressed={one === year} onClick={() => setYear(one)}>{one}</button>)}
