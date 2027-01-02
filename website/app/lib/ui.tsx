@@ -105,6 +105,16 @@ export function CopyButton({ text, children }: { text: string; children: ReactNo
   return <button type="button" className="alt" onClick={copy}><span aria-live="polite">{done || children}</span></button>;
 }
 
+/** The four steps of a booking. */
+const STEPS = ["Service", "Details", "Rules", "Pay"];
+const DONE = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5" /></svg>;
+/** Numbered circles joined by a line. Finished steps have a check mark, and the step the customer is on is filled. */
+const StepBar = ({ step }: { step: number }) => (
+  <ol className="stepbar" aria-label={`Step ${step} of ${STEPS.length}`}>{STEPS.map((name, i) => (
+    <li key={name} className={i + 1 < step ? "done" : undefined} aria-current={i + 1 === step ? "step" : undefined}><b>{i + 1 < step ? DONE : i + 1}</b><span>{name}{i + 1 < step && <span className="sr">, done</span>}</span></li>
+  ))}</ol>
+);
+
 /**
  * The booking pop-up. It fills the screen on a phone and sits over the shop's home page on a computer.
  * "message" is for short pages, whose long title stays inside the page.
@@ -131,9 +141,10 @@ export function Pop({ title, step, back, close, message, shop, children }: {
     <main id="page" className={`pop in ${wide ? "w" : ""} ${message ? "msg" : ""}`}>
       <div className="popbar">
         {back && !wide && <button type="button" className="pbtn bk" aria-label="Back" onClick={back}>{BACK}</button>}
-        <div>{message ? <strong>{shop}</strong> : name}{(step || !message) && <span>{step ? `Step ${step} of 4` : shop}</span>}</div>
+        <div>{message ? <strong>{shop}</strong> : name}{!message && !step && <span>{shop}</span>}</div>
         <Link className="btn pbtn" to={close} preventScrollReset={wide} aria-label="Close">{CROSS}</Link>
       </div>
+      {step && <StepBar step={step} />}
       <div className={`popbody ${wide && !message ? "wpage" : "stack phone"}`}>{message && name}{children}</div>
     </main>
   );
