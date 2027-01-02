@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Form, Link, useFetcher, useRouteLoaderData } from "react-router";
+import { Link, useFetcher, useRouteLoaderData } from "react-router";
 import type { loader } from "../routes/admin";
 import type { action } from "../routes/admin.shop";
 import { dayKey, longDay, peso } from "./format";
 import { bill, isOver, limits, PAUSE_REASONS, PAY_WAYS, type AdminShop } from "./plan";
 import { usePhone } from "./screen";
-import { BACK, Brand, BURGER, CloseIcon, CopyButton, Modal, PageTitle } from "./ui";
-
-const LogOut = () => <Form method="post" action="/logout"><button>Log out</button></Form>;
+import { ItemLink, LogOut, TopBar, type Item } from "./top";
+import { BACK, BURGER, CloseIcon, CopyButton, Modal, PageTitle } from "./ui";
 
 /** A page for the system administrator. Same bar as the owner's pages, with other links. */
 export function AdminPage({ on, title, back, phone, head = true, children }: { on?: "Shops" | "Messages" | "Default plan"; title: string; back?: string; phone?: boolean; head?: boolean; children: ReactNode }) {
@@ -17,21 +16,19 @@ export function AdminPage({ on, title, back, phone, head = true, children }: { o
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const heading = <h1 tabIndex={-1}>{title}</h1>;
-  const links = [["/admin", "Shops"], ["/admin/messages", "Messages"], ["/admin/default-plan", "Default plan"], ...(myShop ? [["/branches", "My shop"]] : [])].map(([to, words]) => (
-    <Link key={to} to={to} onClick={close} aria-current={words === on ? "page" : undefined}>{words}{words === "Messages" && unread > 0 && <strong aria-label={`, ${unread} new`}>{unread}</strong>}</Link>
-  ));
+  const items: Item[] = [{ to: "/admin", words: "Shops" }, { to: "/admin/messages", words: "Messages", count: unread, waiting: "new" }, { to: "/admin/default-plan", words: "Default plan" }].map((one) => ({ ...one, on: one.words === on }));
+  const account = myShop ? [{ to: "/branches", words: "My shop" }] : [];
   return (
     <>
       <PageTitle title={title} place="System administrator" />
-      <header className="top">
-        {small ? back ? <><Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link>{heading}</>
-          : <><button type="button" className="ibtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>{BURGER}</button><strong>System administrator</strong></>
-          : <><Brand /><strong>System administrator</strong><nav>{links}<LogOut /></nav></>}
-      </header>
+      {!small ? <TopBar place="System administrator" items={items} account={account} /> : <header className="top">
+        {back ? <><Link className="btn ibtn" to={back} aria-label="Back">{BACK}</Link>{heading}</>
+          : <><button type="button" className="ibtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>{BURGER}</button><strong>System administrator</strong></>}
+      </header>}
       {open && createPortal(
         <Modal open onClose={close} id="menu" label="Menu">
           <div className="mhead"><div><strong>System administrator</strong><br /><span className="brand" /></div><button type="button" className="pbtn" aria-label="Close menu" onClick={close}>{CloseIcon}</button></div>
-          <nav className="mlinks" aria-label="Menu">{links}<LogOut /></nav>
+          <nav className="mlinks" aria-label="Menu">{[...items, ...account].map((one) => <ItemLink key={one.to} {...one} onClick={close} />)}<LogOut /></nav>
         </Modal>, document.body)}
       <main id="page" className={`stack ${phone ? "phone" : ""}`}>{head && !(small && back) && heading}{children}</main>
     </>

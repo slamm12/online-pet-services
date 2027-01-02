@@ -4,10 +4,11 @@ import type { Route } from "./+types/root";
 import { looksLikePhone } from "./lib/screen";
 import { SiteTop } from "./lib/ui";
 import { paymentsArePretend } from "./server/payments";
+import { hasSession } from "./server/session";
 import styles from "./app.css?url";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: styles }];
-export const loader = ({ request }: Route.LoaderArgs) => ({ test: paymentsArePretend(), phone: looksLikePhone(request) });
+export const loader = ({ request }: Route.LoaderArgs) => ({ test: paymentsArePretend(), phone: looksLikePhone(request), inside: hasSession(request) });
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const test = useRouteLoaderData<typeof loader>("root")?.test;

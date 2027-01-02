@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useRouteLoaderData } from "react-router";
+import type { loader } from "../root";
 import { useWide } from "./screen";
 
 const CROSS = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" /></svg>;
@@ -13,7 +14,10 @@ export const Brand = () => <Link className="home" to="/" aria-label="Home page">
 /** The name on the browser's tab, and the first thing a screen reader says. React moves it to the top of the page. */
 export const PageTitle = ({ title, place }: { title: string; place?: string }) => <title>{`${title} | ${place || "Online Pet Services"}`}</title>;
 /** The top of pages that belong to no shop, such as the home page and Log in. */
-export const SiteTop = ({ title, inside }: { title: string; inside?: boolean }) => <><PageTitle title={title} /><header className="top"><Brand /><nav className="out"><Link to="/login">{inside ? "Go to my pages" : "Log in"}</Link></nav></header></>;
+export function SiteTop({ title }: { title: string }) {
+  const inside = useRouteLoaderData<typeof loader>("root")?.inside;
+  return <><PageTitle title={title} /><header className="top"><Brand /><nav className="out"><Link className="btn alt" to="/login">{inside ? "Go to my pages" : "Log in"}</Link></nav></header></>;
+}
 
 export const Line = ({ name, children, className = "" }: { name: ReactNode; children: ReactNode; className?: string }) =>
   <div className={`line ${className}`}><span>{name}</span><span>{children}</span></div>;
