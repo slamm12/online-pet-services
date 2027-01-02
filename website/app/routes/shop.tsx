@@ -71,7 +71,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
   ) : (
     <>
       {!wide && wanted && <div className="keep sel">Your time: <strong>{whenText(wanted)}</strong></div>}
-      <Link className="btn ready" to={ready}>{home.labels.button}</Link>
+      <Link className="btn ready" to={ready}>Ready for booking</Link>
     </>
   );
   const hours = (
@@ -89,7 +89,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
         {!home.open && <div className="box"><strong>{shut}</strong>{admin && <p>{home.paused ? "You paused this shop. To open it again, press Resume in your list of shops." : `The shop still needs: ${home.needs.join(", ")}. The owner adds this in Settings.`}</p>}</div>}
         <div className="intro">
           <section className="lead">
-            <h2 className="h">{home.labels.about}</h2>
+            <h2 className="h">About us</h2>
             <RichText text={home.description || `Welcome to ${home.title}.`} />
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
@@ -102,7 +102,7 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
         {(home.prices.length > 0 || !wide) && <section className="offer">
           {home.prices.length > 0 && (
             <>
-              <h2 className="h">{home.labels.services}</h2>
+              <h2 className="h">Services and prices</h2>
               <ul className="strip" style={{ "--c": home.prices.length < 7 ? home.prices.length : Math.min(6, Math.ceil(home.prices.length / 2)) } as React.CSSProperties}>
                 {home.prices.map((one) => <li key={one.name}><span>{one.name}</span><strong>{one.from && <small>from </small>}{peso(one.price)}</strong></li>)}
               </ul>
@@ -126,7 +126,7 @@ function Where({ home, hours }: { home: Home; hours: React.ReactNode }) {
   const place = encodeURIComponent(point ? `${point[1]},${point[2]}` : home.address);
   return (
     <section className="where">
-      <h2 className="h">{home.address ? home.labels.where : "Open hours"}</h2>
+      <h2 className="h">{home.address ? "Where we are" : "Open hours"}</h2>
       {home.address && <iframe title={`Map of ${home.title}`} src={`https://www.google.com/maps?q=${place}&z=16&output=embed`} loading="lazy" referrerPolicy="no-referrer" allowFullScreen />}
       <div className="facts">
         {home.address && <div><p><strong>{home.address}</strong></p>
@@ -179,7 +179,7 @@ function FreeWeek({ home, wanted, choose }: { home: Home; wanted: string | null;
   return (
     <>
       <div className="calhead">
-        <div><h2 className="h">{home.labels.times}</h2><p className="dates">{weekName(home.week)}</p></div>
+        <div><h2 className="h">Available times</h2><p className="dates">{weekName(home.week)}</p></div>
         {wide && <TimeGuide />}
         <CalNav unit="week" on={home.on} go={go} min={home.today} max={home.last} limit={`This shop takes online bookings until ${longDay(home.last)}. Later months are not open yet.`} />
       </div>

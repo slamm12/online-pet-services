@@ -1,7 +1,6 @@
 import { waitUntil } from "cloudflare:workers";
 import type { Route } from "./+types/settings";
 import { dayKey, isDay, longDay, plural } from "../lib/format";
-import { ownLabels } from "../lib/labels";
 import { clean, isTab, problem, stillNeeded, type Page, type Promo, type Saved, type Settings, type Tab } from "../lib/settings";
 import { SettingsView } from "../lib/settings-page";
 import { StaffPage } from "../lib/staff";
@@ -36,7 +35,7 @@ export async function action({ context, params, request }: Route.ActionArgs): Pr
     const error = problem[tab](data, { kg_big: settings.services.kg_big, kg_max: settings.rules.kg_max });
     if (error) return { error };
     const result = await ({
-      business: () => db.rpc("save_business", { p_shop: shop, p_data: { ...data, labels: ownLabels((data as Settings["business"]).labels) } }), branch: () => db.rpc("save_branch", { p_branch: branch, p_data: data }),
+      business: () => db.rpc("save_business", { p_shop: shop, p_data: data }), branch: () => db.rpc("save_branch", { p_branch: branch, p_data: data }),
       services: () => db.rpc("save_services", { p_branch: branch, p_data: data }), rules: () => db.rpc("save_rules", { p_branch: branch, p_data: data }),
       form: () => db.rpc("save_form", { p_shop: shop, p_data: data }),
     } as const)[tab]();
