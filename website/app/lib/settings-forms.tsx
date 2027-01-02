@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, useFetcher } from "react-router";
 import type { action } from "../routes/settings";
 import { addDays, dayKey, lengthText } from "./format";
@@ -7,6 +7,7 @@ import { shrink } from "./picture";
 import { RichArea } from "./rich";
 import { usePhone } from "./screen";
 import { colorWarning, PLAIN } from "./theme";
+import { Looking } from "./ui";
 
 export type Edit<T> = { data: T; set: (part: Partial<T>) => void; action: string };
 
@@ -40,6 +41,7 @@ function AddPicture({ label, longest, action: to, add }: { label: string; longes
     fetcher.submit(form, { method: "post", action: to, encType: "multipart/form-data" });
   };
   const wrong = error || fetcher.data?.error;
+  if (useContext(Looking)) return label === "Logo" ? <p><strong>{label}</strong><br />None yet.</p> : null;
   return (
     <div><label className="f">{label}<input type="file" accept="image/*" disabled={fetcher.state !== "idle"} onChange={(event) => choose(event.target)} /></label>
       <p role="status">{fetcher.state !== "idle" && "Adding the picture…"}</p>{wrong && <p className="err" role="alert">{wrong}</p>}</div>
@@ -72,7 +74,7 @@ const minuteFrom = (time: string) => (time === "23:59" ? 1440 : Number(time.slic
 const Time = ({ label, value, change }: { label: string; value: number; change: (minute: number) => void }) =>
   <input type="time" required aria-label={label} value={clockOf(value)} style={{ width: 125 }} onChange={(event) => event.target.value && change(minuteFrom(event.target.value))} />;
 
-export function Branch({ data, set, action, pictures, slug, calendar }: Edit<BranchData> & { pictures: string; slug: string; calendar: string }) {
+export function Branch({ data, set, action, pictures, slug, calendar }: Edit<BranchData> & { pictures: string; slug: string; calendar: string | null }) {
   const phone = usePhone();
   const hoursOf = (day: number, hours: [number, number] | null) => set({ hours: data.hours.map((one, i) => (i === day ? hours : one)) });
   // What a closed day had before, so ticking it again brings its times back.
@@ -92,9 +94,9 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
         <div className="two w"><Field label="Phone number *" type="tel" required maxLength={40} value={data.phone} change={(phone) => set({ phone })} /><Field label="Facebook page" maxLength={200} value={data.facebook} change={(facebook) => set({ facebook })} /></div>
         <Field label="Email for notifications *" type="email" required maxLength={254} value={data.notice_email} change={(notice_email) => set({ notice_email })} />
         <Area label="Good to know, such as parking" rows={4} maxLength={1000} value={data.info} change={(info) => set({ info })} />
-        <div className="stack tight"><strong>Photos, up to five</strong>
+        <div className="stack tight"><strong>Photos</strong><p>You can add up to {MAX_PHOTOS}. They take turns on your booking page. We make big photos smaller for you, and wide photos look best.</p>
           {data.photos.length > 0 && <div className="row">{data.photos.map((photo, i) => <Picture key={photo} src={pictures + photo} alt={`photo ${i + 1}`} remove={() => set({ photos: data.photos.filter((one) => one !== photo) })} />)}</div>}
-          {data.photos.length < MAX_PHOTOS && <AddPicture label="Add a photo" longest={1600} action={action} add={(photo) => set({ photos: [...data.photos, photo] })} />}</div>
+          {data.photos.length < MAX_PHOTOS && <AddPicture label="Add a photo" longest={1440} action={action} add={(photo) => set({ photos: [...data.photos, photo] })} />}</div>
       </section>
       <section className="stack"><h2>Open hours *</h2>
         {[1, 2, 3, 4, 5, 6, 0].map((day) => {
@@ -107,7 +109,7 @@ export function Branch({ data, set, action, pictures, slug, calendar }: Edit<Bra
           );
         })}
         <label className="check"><input type="checkbox" checked={data.lunch} onChange={(event) => set({ lunch: event.target.checked })} />Close for lunch, 12 PM to 1 PM</label>
-        <p>For other breaks, use <Link to={calendar}>Block time</Link> on the calendar and repeat it every day.</p>
+        <p>For other breaks, use {calendar ? <Link to={calendar}>Block time</Link> : "Block time"} on the calendar and repeat it every day.</p>
         <h2>Holidays and special days</h2>
         {data.special.length === 0 && <p className="muted">None yet.</p>}
         {data.special.map((one, i) => (

@@ -16,12 +16,16 @@ export const pictureUrl = (path: string) => `${env.SUPABASE_URL}/storage/v1/obje
 const COLUMNS = `id, name, slug, address, map_url, phone, facebook, notice_email, info, hours, photos, kg_small, kg_big, kg_max, big_minutes, xl_minutes, some_minutes, heavy_minutes, disclaimer, accepts, email_message, allow_biters, needs_card,
   capacity, clean_minutes, lead_hours, ahead_days, cutoff_hours, moves, services(*), extras(*), special_days(start_date, end_date, opens, closes)` as const;
 
-/** Everything on the settings pages. Only the shop's owner gets it, and staff see "We can't find that page". */
-export async function mySettings(db: SessionDb, branchId: string) {
+/**
+ * Everything on the settings pages. Only the shop's owner gets it, and staff see "We can't find that page".
+ * "shopId" is for an administrator, who may look at any shop: the page checks that and brings a connection with full access.
+ */
+export async function mySettings(db: SessionDb, branchId: string, shopId?: string) {
   const missing = () => data(null, { status: 404 });
-  if (!isId(branchId)) throw missing();
-  const shop = must(await db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`).eq("members.role", "owner"))
-    .find((one) => one.members.length > 0 && one.branches.some((branch) => branch.id === branchId));
+  if (!isId(branchId) || (shopId !== undefined && !isId(shopId))) throw missing();
+  const shops = db.from("shops").select(`id, name, description, logo, button_color, button_text, page_color, text_color, questions, terms, tick, promos(id, code, percent, amount, start_date, end_date, active), members(role), branches(${COLUMNS})`);
+  const shop = must(await (shopId ? shops.eq("id", shopId) : shops.eq("members.role", "owner")))
+    .find((one) => (shopId || one.members.length > 0) && one.branches.some((branch) => branch.id === branchId));
   const branch = shop?.branches.find((one) => one.id === branchId);
   if (!shop || !branch) throw missing();
   const byPlace = (a: { position: number }, b: { position: number }) => a.position - b.position;
@@ -73,7 +77,7 @@ export async function setLunch(db: SessionDb, branch: string, closed: boolean) {
 /** Saves a picture that the browser already made smaller. Call it only after a check that the person may add it. */
 export async function addPicture(shop: string, file: unknown, bucket = BUCKET): Promise<{ path: string; error?: never } | { path?: never; error: string }> {
   const wrong = { error: "That file is not a picture we can open." };
-  if (!(file instanceof File) || file.size > 2_000_000) return wrong;
+  if (!(file instanceof File) || file.size > 1_200_000) return wrong;
   const bytes = new Uint8Array(await file.arrayBuffer());
   // Every JPEG picture starts with these three numbers.
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return wrong;

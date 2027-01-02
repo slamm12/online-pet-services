@@ -78,16 +78,18 @@ function ShopHome({ home, behind, admin }: { home: Home; behind: boolean; admin:
       </header>
       <Main id={behind ? undefined : "page"} className={`stack shop ${home.open ? "" : "noweb"} ${behind ? "bgm" : ""}`}>
         {!home.open && <div className="box"><strong>{shut}</strong></div>}
-        <section className="about">
-          <div className="lead">
+        <div className="intro">
+          <section className="lead">
             <h2 className="h">About us</h2>
             <RichText text={home.description || `Welcome to ${home.title}.`} />
             {home.info && <p className="pre">{home.info}</p>}
             {wide && cash}
-          </div>
-          {home.photos.length > 0 && <Photos photos={home.photos} title={home.title} />}
-        </section>
-        <Where home={home} hours={hours} />
+          </section>
+          {home.photos.length > 0 ? <Photos photos={home.photos} title={home.title} /> : wide && (
+            <div className="pics few"><div className="soft nopic">{home.logo ? <img className="logo" src={home.logo} alt="" /> : <div className="logo" aria-hidden="true">{home.code.slice(0, 2)}</div>}No shop photos yet</div></div>
+          )}
+          <Where home={home} hours={hours} />
+        </div>
         <section className="offer">
           <h2 className="h">Services and prices</h2>
           {home.prices.length > 0 && (
@@ -131,6 +133,9 @@ function Photos({ photos, title }: { photos: string[]; title: string }) {
   const [on, setOn] = useState(0);
   const [held, setHeld] = useState(false);
   const touch = useRef<number | null>(null);
+  // Only the photo on screen and the next one are loaded, so the page opens fast.
+  const [far, setFar] = useState(0);
+  useEffect(() => setFar((old) => Math.max(old, on + 1)), [on]);
   const show = (next: number) => setOn((next + photos.length) % photos.length);
   useEffect(() => {
     if (held || photos.length < 2 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -141,7 +146,7 @@ function Photos({ photos, title }: { photos: string[]; title: string }) {
     <div className={`pics ${photos.length < 2 ? "few" : ""}`} role="group" aria-label="Shop photos">
       <div className="track" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onTouchStart={(event) => { touch.current = event.touches[0].clientX; setHeld(true); }}
         onTouchEnd={(event) => { const moved = event.changedTouches[0].clientX - (touch.current ?? 0); setHeld(false); if (Math.abs(moved) > 40) show(on + (moved < 0 ? 1 : -1)); }}>
-        {photos.map((photo, i) => <img key={photo} className={i === on ? "on" : ""} src={photo} alt={`${title}, photo ${i + 1}`} />)}
+        {photos.map((photo, i) => <img key={photo} className={i === on ? "on" : ""} src={i <= far || i === on ? photo : undefined} alt={`${title}, photo ${i + 1}`} />)}
       </div>
       <div className="dots">{photos.map((photo, i) => <button key={photo} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-current={i === on || undefined} onClick={() => show(i)} />)}</div>
     </div>

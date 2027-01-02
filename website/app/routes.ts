@@ -21,7 +21,7 @@ export default [
   route("welcome/:key", "routes/welcome.tsx"),
   route("new-password", "routes/new-password.tsx"),
 
-  // Owners and staff
+  // Owners and staff. An administrator login cannot open these.
   layout("routes/staff.tsx", [
     route("branches", "routes/branches.tsx"),
     route("calendar/:branch", "routes/calendar.tsx", [
@@ -57,6 +57,7 @@ export default [
     route("shops/:shop/contact", "routes/admin.contact.tsx"),
     route("shops/:shop/plan", "routes/admin.plan.tsx"),
     route("shops/:shop/users", "routes/admin.users.tsx"),
+    route("shops/:shop/settings/:branch/:tab?", "routes/admin.settings.tsx"),
     route("messages/:id?", "routes/admin.messages.tsx"),
     route("default-plan", "routes/admin.default-plan.tsx"),
   ]),

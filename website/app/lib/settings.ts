@@ -37,6 +37,9 @@ export const TICK = "I agree to these prices and rules, and to the shop's terms 
 /** The booking rules use these answers, so they stay Yes and No. */
 export const YES_NO = ["vax", "bite"];
 
+/** What happened after Save. "ready" means that this was the last thing customers were waiting for. */
+export type Saved = { error?: string; notice?: string; picture?: string; ready?: boolean } | undefined;
+
 /** What a shop still needs before customers can book. */
 export const stillNeeded = (branch: { address: string; phone: string; notice_email: string; hours: unknown }, services: { hidden: boolean }[]): [string, Tab][] => [
   !branch.address && ["the address", "branch"], !branch.phone && ["the phone number", "branch"], !branch.notice_email && ["the email for notifications", "branch"],

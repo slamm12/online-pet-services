@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Looking } from "./ui";
 
 /**
  * Text with bold, italic and lists. It is saved as plain text with small marks: **bold**, __italic__, and "- " before each
@@ -79,7 +80,9 @@ function fromBox(box: Element) {
 const LIST = <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" fill="currentColor"><circle cx="2" cy="2" r="2" /><circle cx="2" cy="8" r="2" /><circle cx="2" cy="14" r="2" /><path d="M7 1h13v2H7zM7 7h13v2H7zM7 13h13v2H7z" /></svg>;
 const TOOLS: [string, string, ReactNode][] = [["bold", "Bold", <b key="b">B</b>], ["italic", "Italic", <i key="i">I</i>], ["insertUnorderedList", "Bulleted list", LIST]];
 
-export function RichArea({ label, value, change, maxLength }: { label: string; value: string; change: (value: string) => void; maxLength: number }) {
+type Area = { label: string; value: string; change: (value: string) => void; maxLength: number };
+export const RichArea = (props: Area) => (useContext(Looking) ? <div className="rich"><strong className="small">{props.label}</strong><div className="edit"><RichText text={props.value || "Nothing yet."} /></div></div> : <Box {...props} />);
+function Box({ label, value, change, maxLength }: Area) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [first] = useState(() => toHtml(value));

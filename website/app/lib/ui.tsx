@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useRouteLoaderData } from "react-router";
 import type { loader } from "../root";
@@ -49,6 +49,9 @@ export function Modal({ open, onClose, id, label, keep, children }: { open: bool
     </dialog>
   );
 }
+
+/** True inside pages that someone may only look at. */
+export const Looking = createContext(false);
 
 /** An orange line above a shop's booking page while a system administrator looks at it. */
 export const ViewingAsAdmin = ({ title }: { title: string }) => (

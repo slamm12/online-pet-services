@@ -1,4 +1,4 @@
-/** Makes a picture smaller in the browser, so it loads fast on a phone. */
+/** Makes a picture smaller in the browser, so it loads fast on a phone. A picture with very much detail is saved a little less sharp, to stay under about 500 KB. */
 export async function shrink(file: File, longest: number): Promise<Blob | null> {
   const picture = await createImageBitmap(file).catch(() => null);
   if (!picture) return null;
@@ -10,5 +10,10 @@ export async function shrink(file: File, longest: number): Promise<Blob | null> 
   draw.fillStyle = "#fff";
   draw.fillRect(0, 0, canvas.width, canvas.height);
   draw.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.8));
+  let blob: Blob | null = null;
+  for (const quality of [0.8, 0.7, 0.6, 0.5]) {
+    blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
+    if (!blob || blob.size <= 500_000) break;
+  }
+  return blob;
 }

@@ -10,11 +10,11 @@ The first working version. It uses React Router and TypeScript on Cloudflare Wor
 - **Owners and staff:** log in, reset a password, branches with totals, a weekly calendar, bookings by phone and walk-ins, blocked time, check-in and prices at the shop, reschedule requests, cancelling with a reason, pet history, the notification bell, lists, the dashboard, settings, promo codes, logins for staff, the shop's plan and messages.
 - **After a shop cancels:** the customer picks a free new time or asks for a full refund. The shop sends the money itself, then presses Refund sent.
 - **Pet photos and vaccine cards:** private. Only the shop's own logins can open them, through `app/routes/visit.photo.ts`.
-- **Administrators:** add shops and logins, change plans, record payments, and answer messages, at `/admin`.
+- **Administrators:** add shops and logins, change plans, record payments, answer messages, and look at a shop's settings, at `/admin`. An administrator login cannot open the pages of owners and staff, so use another login to own a shop.
 
 ## Not built yet
 
-PayMongo: real payments, automatic refunds, and connecting a shop's payment account. Prices and Subscribe on the home page. A page for administrators with the bookings of every shop.
+PayMongo: real payments, automatic refunds, and connecting a shop's payment account. Prices and Subscribe on the home page.
 
 ## Run it on your computer
 

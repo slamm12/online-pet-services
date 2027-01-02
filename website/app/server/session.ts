@@ -42,6 +42,21 @@ export const requireLogin: MiddlewareFunction<Response> = async ({ request, url,
   return response;
 };
 
+/** The pages of owners and staff are not for an administrator. Whoever opens one with that login goes to the administrator's pages. */
+export const shopsOnly: MiddlewareFunction<Response> = async ({ request, context }, next) => {
+  const check = Promise.resolve(context.get(signedIn).db.rpc("is_admin"));
+  const pass = async () => {
+    const { data: admin, error } = await check;
+    if (error) throw new Error(error.message);
+    if (admin === true) throw redirect("/admin");
+  };
+  // As in requireAdmin: a page is sent only after the check passes, and a change waits for it.
+  if (request.method !== "GET") await pass();
+  const response = await next();
+  await pass();
+  return response;
+};
+
 /** True while a system administrator looks at a shop's booking page. */
 export const looking = createContext(false);
 
