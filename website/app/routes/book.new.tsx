@@ -5,17 +5,18 @@ import { Summary } from "../lib/booking";
 import { dayKey, dayText, lengthText, peso, serviceText, SIZES, sizeText, timeText, visitMinutes, whenText, type Size } from "../lib/format";
 import { RichText } from "../lib/rich";
 import { useWide } from "../lib/screen";
+import type { Days } from "../lib/calendar";
 import { DayTimes, MonthTimes } from "../lib/pick-time";
 import { Pop, Split } from "../lib/ui";
 import { explain, isId, must, serverDb, SLOW_DOWN, text, tooMany } from "../server/db";
 import { looking } from "../server/session";
-import { findBranch, freeTimes } from "../server/shop";
+import { findBranch, freeTimes, goneTimes } from "../server/shop";
 
 const isSize = (value: string | null): value is Size => SIZES.includes(value as Size);
 
 export async function loader({ url, context }: Route.LoaderArgs) {
   const query = url.searchParams;
-  const { branch, services, extras, title, open } = await findBranch(query.get("shop"));
+  const { branch, services, extras, special, title, open } = await findBranch(query.get("shop"));
   if (!open) throw redirect(`/book?shop=${branch.slug}`);
   const service = services.find((one) => one.id === query.get("service")) ?? null;
   const chosen = extras.filter((extra) => query.getAll("extra").includes(extra.id));
@@ -24,10 +25,13 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   const wanted = query.get("time") && !Number.isNaN(Date.parse(query.get("time")!)) ? new Date(query.get("time")!).toISOString() : null;
   const any = query.has("any");
 
-  let days: [string, string[]][] | null = null;
+  let days: Days | null = null;
+  let taken: Days = [];
   let start: string | null = null;
   if (service && size) {
-    days = await freeTimes(branch, visitMinutes(branch, service, chosen, size));
+    const minutes = visitMinutes(branch, service, chosen, size);
+    days = await freeTimes(branch, minutes);
+    taken = await goneTimes({ ...branch, special }, days, minutes, { days: branch.ahead_days, wait: branch.lead_hours * 60 });
     const times = wanted ? (days.find(([day]) => day === dayKey(wanted))?.[1] ?? []) : [];
     start = (any ? (times.find((time) => Date.parse(time) >= Date.parse(wanted!)) ?? times[0]) : times.find((time) => Date.parse(time) === Date.parse(wanted ?? ""))) ?? null;
   }
@@ -35,7 +39,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   const token = query.get("more");
   const more = token ? must(await serverDb().from("bookings").select("token, agreed_at, visits(pet_name)").eq("token", token).eq("branch_id", branch.id).limit(1))[0] : null;
   if (token && (!more || more.agreed_at)) throw redirect(more ? `/booking/${token}` : `/book?shop=${branch.slug}`);
-  return { admin: context.get(looking), more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, start };
+  return { admin: context.get(looking), more: more ? { token: more.token, pet: more.visits.length + 1 } : null, branch, title, services, extras, service, chosen, size, tooBig: query.get("size") === "over" && !!branch.kg_max, wanted, any, days, taken, start };
 }
 
 export async function action({ request }: Route.ActionArgs) {
