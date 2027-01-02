@@ -45,7 +45,8 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
   const busy = useNavigation().state !== "idle";
   return (
     <>
-      <SiteTop title="Log in" />
+      {/* No Log in button on top here: it would only open this page again, and look as if logging in does nothing. */}
+      <SiteTop title="Log in" login={false} />
       <main id="page" className="stack phone">
         <h1>Log in</h1>
         {loaderData.changed && <p className="soft" role="status"><strong>Password changed.</strong> You can now log in with your new password.</p>}
